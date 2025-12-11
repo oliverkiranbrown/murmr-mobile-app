@@ -4,7 +4,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 /// alias to avoid widget conflict issues
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn; 
 import '../../../utils/datetime_formatter.dart';
-//import 'home_controller.dart';
 import 'day_controller.dart';
 import 'create_event_form.dart';
 
@@ -13,8 +12,10 @@ class HomeScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    //final listViewChoice = ref.watch(listViewFilter);
+    /// Current day.
     final selectedDate = ref.watch(dayProvider);
+    // Initial page to view in widget body.
+    final controller = PageController(initialPage: 0);
 
     return Scaffold(
       appBar: AppBar(
@@ -34,11 +35,21 @@ class HomeScreen extends HookConsumerWidget {
           ),
         ],
       ),
-      body: shadcn.ShadcnUI(
-        // Column to separate the full page nav from the view
-        child: Center(
-          child: Text(DateFormatter.full(selectedDate)),
-        ),
+      body: PageView(
+        controller: controller,
+        /// TODO: check this works well on mobile.
+        onPageChanged: (index) {
+          if (index == 1) {
+            ref.read(dayProvider.notifier).nextDay();
+          } else if (index == -1) {
+            ref.read(dayProvider.notifier).previousDay();
+          }
+          // Reset page to center for endless swiping. 
+          controller.jumpToPage(0);
+        },
+        children: [
+          Center(child: Text(DateFormatter.full(selectedDate)),),
+        ],
       ),
       floatingActionButton: shadcn.IconButton.primary(
         icon: Icon(Icons.add),
