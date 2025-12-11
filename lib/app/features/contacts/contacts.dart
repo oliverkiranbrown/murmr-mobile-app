@@ -1,20 +1,46 @@
-import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:flutter/material.dart';
+import 'get_contacts.dart';
+import 'package:riverpod/riverpod.dart';
 
-class ContactsScreen extends StatelessWidget {
+/// Screen for contacts page
+/// 
+/// TODO: 
+/// - Ability to import contacts from phone.
+/// - Manupulating and viewing the list of contacts.
+/// - Better permissions handling
+class ContactsScreen extends ConsumerWidget {
   const ContactsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final contacts = ref.watch(contactsProvider);
+
     return Scaffold(
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Contacts Page'),
-            Icon(BootstrapIcons.people)
-          ],
+      appBar: AppBar(
+        title: shadcn.Text('Contacts').h4,
+      ),
+      body: shadcn.ShadcnUI(
+        // Needs .when to unpack async value.
+        child: contacts.when(
+          data: (contacts) {
+            return ListView.builder(
+              itemCount: contacts.length,
+              itemBuilder: (context, i) {
+                final contact = contacts[i];
+                return ListTile(
+                  title: Text(contact.displayName),
+                );
+              },
+            );
+          }, 
+          error: (err, stack) => Center(child: Text('Error: $err')), 
+          loading: () => const Center(child: CircularProgressIndicator(),)
         ),
-      )
+      ),
     );
   }
+    
 }
+

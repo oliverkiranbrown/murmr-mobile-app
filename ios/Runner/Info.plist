@@ -45,5 +45,7 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSContactsUsageDescription</key>
+    <string>So you can send events to your pre-existing contacts without needing follow them on the app already.</string>
 </dict>
 </plist>
