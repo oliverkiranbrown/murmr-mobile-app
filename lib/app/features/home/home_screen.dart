@@ -16,15 +16,65 @@ class HomeScreen extends HookConsumerWidget {
     final selectedDate = ref.watch(dayProvider);
     // Initial page to view in widget body.
     final controller = PageController(initialPage: 0);
+    // View type
+    bool _typeDrawer = true;
 
     return Scaffold(
       appBar: AppBar(
-        title: shadcn.Text(DateFormatter.homeViewDate(selectedDate)).h4,
+        /// Central button which can be selected to change length view.
+        title: shadcn.TextButton(
+          onPressed: () {
+            shadcn.showDropdown(
+              context: context, 
+              builder: (context)  {
+                return const shadcn.DropdownMenu(
+                  children: [
+                    shadcn.MenuButton(child: Text('Hello'))
+                  ],
+                );
+              }
+            );
+          },
+          /// Body of the app
+          child: Text(DateFormatter.homeViewDate(selectedDate)).h4,
+        ),
         leading: IconButton(
           icon: Icon(Icons.arrow_left),
           onPressed: () {
             ref.read(dayProvider.notifier).previousDay();
           },
+        ),
+        /// Icons to switch between views.
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(50), 
+          /// Row to select event view (map / list / timeline)
+          child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  /// Select the map view.
+                  IconButton(
+                    onPressed: () {
+                      print('hello');
+                    }, 
+                    icon: Icon(shadcn.BootstrapIcons.map)
+                  ),
+                  /// Select the list view.
+                  IconButton(
+                    onPressed: () {
+                      print('hello');
+                    }, 
+                    icon: Icon(shadcn.BootstrapIcons.list)
+                  ),
+                  /// Select the timeline view. 
+                  IconButton(
+                    onPressed: () {
+                      print('hello');
+                    }, 
+                    icon: Icon(shadcn.BootstrapIcons.clockHistory
+                    )
+                  ),
+                ], 
+              ),
         ),
         actions: [
           IconButton(
