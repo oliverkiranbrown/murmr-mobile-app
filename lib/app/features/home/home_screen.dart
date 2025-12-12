@@ -4,7 +4,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 /// alias to avoid widget conflict issues
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn; 
 import '../../../utils/datetime_formatter.dart';
-import 'day_controller.dart';
+import '../../../utils/time_view.dart';
+import 'home_controller.dart';
 import 'create_event_form.dart';
 
 class HomeScreen extends HookConsumerWidget {
@@ -16,74 +17,105 @@ class HomeScreen extends HookConsumerWidget {
     final selectedDate = ref.watch(dayProvider);
     // Initial page to view in widget body.
     final controller = PageController(initialPage: 0);
-    // View type
-    bool _typeDrawer = true;
+    /// [TimeView] selection
+    final selectedTimeView = ref.watch(timeViewProvider);
+    /// [EventView] selection (map, list or timeline)
+    final selectedEventView = ref.watch(eventViewProvider);
 
     return Scaffold(
       appBar: AppBar(
         /// Central button which can be selected to change length view.
-        title: shadcn.TextButton(
+        title: TextButton(
+          /// Update which date granularity to view events.
           onPressed: () {
-            shadcn.showDropdown(
-              context: context, 
-              builder: (context)  {
-                return const shadcn.DropdownMenu(
-                  children: [
-                    shadcn.MenuButton(child: Text('Hello'))
-                  ],
-                );
-              }
-            );
+            ref.read(timeViewProvider.notifier).cycle();
+            print(selectedTimeView.toString());
           },
-          /// Body of the app
-          child: Text(DateFormatter.homeViewDate(selectedDate)).h4,
+          /// Make the central title black always. 
+          style: ButtonStyle(
+            textStyle: WidgetStatePropertyAll(
+              TextStyle(color: Colors.black)
+            ),
+            foregroundColor: WidgetStatePropertyAll(Colors.black),
+          ),
+          /// App title text
+          child: shadcn.Text(
+            DateFormatter.homeViewDate(selectedDate, selectedTimeView, false),//, selectedTimeView),
+            selectionColor: Colors.black
+          ).h4,
         ),
+        /// Move backwards in time
         leading: IconButton(
           icon: Icon(Icons.arrow_left),
           onPressed: () {
-            ref.read(dayProvider.notifier).previousDay();
+            if (selectedTimeView == TimeView.day) {
+              ref.read(dayProvider.notifier).previousDay();
+            } else if (selectedTimeView == TimeView.week) {
+              ref.read(dayProvider.notifier).previousWeek();
+            } else {
+              ref.read(dayProvider.notifier).previousMonth();
+            }
           },
         ),
+        /// Move forwards in time. 
+        actions: [
+          IconButton(
+            icon: Icon(Icons.arrow_right),
+            onPressed: () {
+              if (selectedTimeView == TimeView.day) {
+                ref.read(dayProvider.notifier).nextDay();
+              } else if (selectedTimeView == TimeView.week) {
+                ref.read(dayProvider.notifier).nextWeek();
+              } else {
+                ref.read(dayProvider.notifier).nextMonth();
+              }
+            },
+          ),
+        ],
         /// Icons to switch between views.
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(50), 
+          preferredSize: const Size.fromHeight(60), 
           /// Row to select event view (map / list / timeline)
-          child: Row(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   /// Select the map view.
                   IconButton(
                     onPressed: () {
-                      print('hello');
+                      /// TODO: Implement map view.
+                      ref.read(eventViewProvider.notifier).setMap();
+                      print(selectedEventView.toString());
                     }, 
                     icon: Icon(shadcn.BootstrapIcons.map)
                   ),
                   /// Select the list view.
                   IconButton(
                     onPressed: () {
-                      print('hello');
+                      /// TODO: Implement list view.
+                      ref.read(eventViewProvider.notifier).setList();
+                      print(selectedEventView.toString());
                     }, 
                     icon: Icon(shadcn.BootstrapIcons.list)
                   ),
                   /// Select the timeline view. 
                   IconButton(
                     onPressed: () {
-                      print('hello');
+                      /// TODO: Implement list view. 
+                      ref.read(eventViewProvider.notifier).setTimeline();
+                      print(selectedEventView.toString());
                     }, 
                     icon: Icon(shadcn.BootstrapIcons.clockHistory
                     )
                   ),
                 ], 
               ),
+              Divider()
+            ],
+          )
         ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.arrow_right),
-            onPressed: () {
-              ref.read(dayProvider.notifier).nextDay();
-            },
-          ),
-        ],
       ),
       body: PageView(
         controller: controller,
@@ -97,8 +129,11 @@ class HomeScreen extends HookConsumerWidget {
           // Reset page to center for endless swiping. 
           controller.jumpToPage(0);
         },
+        /// Main body of [HomeScreen].
         children: [
-          Center(child: Text(DateFormatter.full(selectedDate)),),
+          Center(
+            child: Text('$selectedTimeView $selectedEventView'),
+          ),
         ],
       ),
       floatingActionButton: shadcn.IconButton.primary(

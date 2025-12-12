@@ -1,3 +1,5 @@
+import 'time_view.dart';
+
 /// Utility class to print out dates. 
 class DateFormatter {
   /// Example: "Monday 11th September"
@@ -10,23 +12,57 @@ class DateFormatter {
   }
 
   /// Example: "Sunday 22nd Nov"
-  static String shortMonth(DateTime date) {
+  static String shortMonth(DateTime date, bool monthOn) {
     final weekday = _weekdayName(date.weekday);
     final day = date.day;
     final month = _shortMonthName(date.month);
-
-    return "$weekday $day${_ordinalSuffix(day)} $month";
+    if (monthOn) {
+      return "$weekday $day${_ordinalSuffix(day)} $month";
+    } else {
+      return "$weekday $day${_ordinalSuffix(day)}";
+    }
   }
 
-  static String homeViewDate(DateTime date) {
-    final DateTime today = DateTime.now();
-    final DateTime yesterday = today.subtract(Duration(days: 1));
-    final DateTime tomorrow = today.add(Duration(days: 1));
+  /// Utility to format central title on [HomeScreen].
+  static String homeViewDate(DateTime date, TimeView view, bool viewMonth) {
 
-    if (_isSameDay(date, today) == true) return 'Today';
-    if (_isSameDay(date, yesterday) == true) return 'Yesterday';
-    if (_isSameDay(date, tomorrow) == true) return 'Tomorrow';
-    return full(date);
+    final DateTime today = DateTime.now();
+    
+    /// User selected day view on [HomeScreen]
+    if (view == TimeView.day) {
+
+      final DateTime yesterday = today.subtract(Duration(days: 1));
+      final DateTime tomorrow = today.add(Duration(days: 1));
+
+      if (_isSameDay(date, today) == true) return 'Today';
+      if (_isSameDay(date, yesterday) == true) return 'Yesterday';
+      if (_isSameDay(date, tomorrow) == true) return 'Tomorrow';
+      return shortMonth(date, viewMonth);
+
+    /// User selected week view on [HomeScreen]
+    } else if (view == TimeView.week) {
+
+      /// Compute week difference via quotient.
+      final Duration weekDiff = date.difference(today);
+      final int relativeWeek = weekDiff.inDays ~/ 7;
+
+      if (relativeWeek < -1) {
+        return '${relativeWeek*-1} Weeks Ago';
+      } else if (relativeWeek == -1) {
+        return 'Last Week';
+      } else if (relativeWeek == 0) {
+        return 'This Week';
+      } else if (relativeWeek == 1) {
+        return 'Next Week';
+      } else {
+        return 'In $relativeWeek Weeks';
+      }
+
+    } else {
+      /// TODO: Some kind of handling for months very far away.
+      return _monthName(date.month);
+    }
+    
   }
 
   // --------------------------
