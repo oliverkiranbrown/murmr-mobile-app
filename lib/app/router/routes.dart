@@ -3,7 +3,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../ui/components/navbar.dart';
 import '../features/home/home_screen.dart';
 import '../features/settings/settings_screen.dart';
-import '../features/contacts/contacts.dart';
+import '../features/contacts/contacts_screen.dart';
+import '../features/auth/login_signup.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -21,6 +22,8 @@ final GoRouter router = GoRouter(
   initialLocation: '/home',
   debugLogDiagnostics: true,
   routes: <RouteBase>[
+
+    /// Main NavBar
     ShellRoute(
       navigatorKey: _shellNavigatorKey,
       builder: (BuildContext context, GoRouterState state, Widget child) {
@@ -42,15 +45,6 @@ final GoRouter router = GoRouter(
           builder: (BuildContext context, GoRouterState state) {
             return HomeScreen();
           },
-          // routes: <RouteBase>[
-          //   // inner page navigtion inside of home
-          //   GoRoute(
-          //     path: 'day_view',
-          //     builder: (BuildContext context, GoRouterState state) {
-          //       return DayScreen();
-          //     }
-          //   ) 
-          // ]
         ),
 
         /// Third item in nav bar
@@ -60,8 +54,14 @@ final GoRouter router = GoRouter(
             return SettingsScreen();
           },
         )
-
-      ]
+      ],
+    ),
+    /// Log out route
+    GoRoute(
+      path: '/login_signup',
+      builder: (BuildContext context, GoRouterState state) {
+        return LoginSignupScreen();
+      },
     )
   ]
 );
