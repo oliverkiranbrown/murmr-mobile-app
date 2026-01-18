@@ -60,6 +60,11 @@ class MatrixService {
       username: username,
       password: password,
       initialDeviceDisplayName: 'Initial Device Display Name',
+      /// TODO: Add auth to the payload
+      auth: AuthenticationData(
+        type: 'm.login.registration_token',
+        session: 
+      )
       );
       print(res.toString());
     } catch (e) {
