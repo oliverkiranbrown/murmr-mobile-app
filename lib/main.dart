@@ -1,3 +1,4 @@
+import 'package:hudl_mobile_app/matrix/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'app/router/routes.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -8,17 +9,32 @@ void main() {
 }
 
 /// The main app.
-class MyApp extends StatelessWidget {
-  /// Constructs a [Home]
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShadcnApp.router(
-      routerConfig: router, 
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        colorScheme: ColorSchemes.lightOrange
+  Widget build(BuildContext context, WidgetRef ref) {
+    /// Make the connection to ESS
+    final matrixInit = ref.watch(matrixInitProvider);
+
+    return matrixInit.when(
+      /// Main app entry point. 
+      data: (_) => ShadcnApp.router(
+        routerConfig: router,
+        title: 'Murmr: actually *social* media',
+        theme: ThemeData(
+          colorScheme: ColorSchemes.lightOrange
+        ),
+      ),
+      error: (e, _) => ShadcnApp(
+        home: Scaffold(child: Center(
+          child: Text("Initialisation Error: $e"),
+        )),
+      ), 
+      loading: () => ShadcnApp(
+        home: Scaffold(child: Center(
+          child: CircularProgressIndicator()
+        )),
       ),
     );
   }

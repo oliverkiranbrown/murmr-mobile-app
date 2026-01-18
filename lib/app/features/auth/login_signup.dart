@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:go_router/go_router.dart';
+import '../../../matrix/matrix_service.dart';
+import '../../../matrix/matrix_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final isLoginViewProvider = NotifierProvider<LoginViewProvider, bool>(LoginViewProvider.new);
 /// [Notifier] is the base class for a provider with a mutatable state.
@@ -22,7 +25,13 @@ class LoginViewProvider extends Notifier<bool> {
     state = false;
   }
 
+  void setLoading() {
+    state = false;
+  }
+
 }
+
+
 
 
 class LoginSignupScreen extends ConsumerWidget {
@@ -33,7 +42,7 @@ class LoginSignupScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isLogin = ref.watch(isLoginViewProvider);
+    final loginState = ref.watch(isLoginViewProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -45,7 +54,7 @@ class LoginSignupScreen extends ConsumerWidget {
         child: Center(
           child: shadcn.Card(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(0),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 365),
                 child: shadcn.Form(
@@ -76,7 +85,7 @@ class LoginSignupScreen extends ConsumerWidget {
                       const SizedBox(height: 20),
 
                       // Signup Button
-                      _signupButton(context, theme),
+                      _signupButton(context, theme, ref),
                       const SizedBox(height: 24),
 
                       // Already have account
@@ -141,7 +150,7 @@ class LoginSignupScreen extends ConsumerWidget {
   // -------------------
   // Signup Button
   // -------------------
-  Widget _signupButton(BuildContext context, ThemeData theme) {
+  Widget _signupButton(BuildContext context, ThemeData theme, WidgetRef ref) {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 18),
@@ -150,8 +159,29 @@ class LoginSignupScreen extends ConsumerWidget {
         elevation: 6,
         shadowColor: theme.colorScheme.primary.withValues(alpha: 0.3),
       ),
-      onPressed: () {
-        GoRouter.of(context).go('/home');
+      onPressed: () async {
+        // Sign the user up to a matrix account
+        // Create some state for loading with a rotating screen...
+        try {
+          final matrix = ref.read(matrixServiceProvider);
+
+          print(_emailController.text);
+          
+          await matrix.register( 
+            username: _emailController.text, 
+            password: _passwordController.text
+          );
+
+          await matrix.startSync();
+
+          
+          GoRouter.of(context).go('/home');
+
+        } catch (e) {
+          print('Error: ${e}');
+        } finally {
+          // set the loading state to false
+        }
       },
       child: Text(
         'Sign Up',
