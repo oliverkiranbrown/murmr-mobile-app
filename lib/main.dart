@@ -15,9 +15,11 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     /// Make the connection to ESS
-    final matrixInit = ref.watch(matrixInitProvider);
+    final matrix = ref.watch(matrixServiceProvider);
 
-    return matrixInit.when(
+    print(matrix.toString());
+
+    return matrix.when(
       /// Main app entry point. 
       data: (_) => ShadcnApp.router(
         routerConfig: router,

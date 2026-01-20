@@ -41,10 +41,21 @@ class MatrixService {
       database: database
       // TODO: add encryption later...
     );
+    
+    /// Check the homeserver. Needed for [login]
+    final (wellKnown, versions, loginFlows, authMetadata) = await _client.checkHomeserver(
+      Uri.parse('http://murmr.localhost').stripTrailingSlash()
+    );
+
+    print(wellKnown);
+    print(versions);
+    print(loginFlows);
+    print(authMetadata);
 
     /// Connect to the homeserver!
     /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
-    _client.homeserver = Uri.parse('http://murmr.localhost').stripTrailingSlash();
+    //_client.homeserver = Uri.parse('http://murmr.localhost').stripTrailingSlash();
+
   }
 
   /// User registration 
@@ -57,14 +68,14 @@ class MatrixService {
 
     try {
       final res = await _client.register(
-      username: username,
-      password: password,
-      initialDeviceDisplayName: 'Initial Device Display Name',
-      /// TODO: Add auth to the payload
-      auth: AuthenticationData(
-        type: 'm.login.registration_token',
-        session: 
-      )
+        username: username,
+        password: password,
+        initialDeviceDisplayName: 'Initial Device Display Name',
+        /// TODO: Add auth to the payload
+        // auth: AuthenticationData(
+        //   type: 'm.login.registration_token',
+        //   session: 
+        // )
       );
       print(res.toString());
     } catch (e) {
