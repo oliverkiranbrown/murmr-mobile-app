@@ -165,18 +165,10 @@ class LoginSignupScreen extends ConsumerWidget {
         try {
           final matrix = await ref.read(matrixServiceProvider.future);
 
-          print(_emailController.text);
-          print(_passwordController.text);
-          
           await matrix.register( 
             username: _emailController.text, 
             password: _passwordController.text
           );
-
-          print('worked.');
-
-          //await matrix.startSync();
-
           
           GoRouter.of(context).go('/home');
 

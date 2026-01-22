@@ -15,10 +15,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     /// Make the connection to ESS
-    print('hello');
     final matrix = ref.watch(matrixServiceProvider);
-
-    print(matrix.toString());
 
     return matrix.when(
       /// Main app entry point. 
