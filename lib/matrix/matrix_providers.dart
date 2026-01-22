@@ -7,9 +7,3 @@ final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
   await service.init();
   return service;
 });
-
-/// Ensure you init MatrixService only once
-// final matrixInitProvider = FutureProvider<void>((ref) async {
-//   final matrix = ref.read(matrixServiceProvider);
-//   await matrix.init(); // makes the connection to ESS
-// });

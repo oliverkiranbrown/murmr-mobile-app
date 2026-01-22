@@ -41,10 +41,16 @@ class MatrixService {
       database: database
       // TODO: add encryption later...
     );
+    print('past client?');
+
+    //_client.homeserver = Uri.parse('http://murmr.localhost').stripTrailingSlash();
+
+    
     
     /// Check the homeserver. Needed for [login]
     final (wellKnown, versions, loginFlows, authMetadata) = await _client.checkHomeserver(
-      Uri.parse('http://murmr.localhost').stripTrailingSlash()
+      Uri.parse('http://murmr.localhost').stripTrailingSlash(),
+      fetchAuthMetadata: true
     );
 
     print(wellKnown);
@@ -65,6 +71,9 @@ class MatrixService {
     required String username,
     required String password,
   }) async {
+
+    print(username);
+    print(password);
 
     try {
       final res = await _client.register(
