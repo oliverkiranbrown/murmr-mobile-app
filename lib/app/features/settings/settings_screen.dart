@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -81,14 +82,17 @@ class SettingsScreen extends StatelessWidget {
                   _PlainSettingsRow(
                     label: 'How to',
                     route: '/login_signup',
+                    logOut: false,
                   ),
                   _PlainSettingsRow(
                     label: 'Share this app',
                     route: '/login_signup',
+                    logOut: false,
                   ),
                   _PlainSettingsRow(
                     label: 'Log out',
-                    route: '/login_signup',
+                    route: '',
+                    logOut: true,
                   ),
                 ],
               )
@@ -138,16 +142,26 @@ class _SettingsRow extends ConsumerWidget {
 class _PlainSettingsRow extends ConsumerWidget {
   final String label;
   final String route;
+  final bool logOut;
 
   const _PlainSettingsRow({
     required this.label,
-    required this.route
+    required this.route,
+    required this.logOut
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return shadcn.Button(
-      onPressed: () => _goTo(context),
+      onPressed: () {
+        if (logOut == false) {
+          _goTo(context); 
+        }
+        else {
+          // Update the state
+          ref.watch(authStateProvider.notifier).signOut(); 
+        }
+      } ,
       style: shadcn.ButtonVariance.ghost,
       child: Align(
         alignment: Alignment.centerLeft,

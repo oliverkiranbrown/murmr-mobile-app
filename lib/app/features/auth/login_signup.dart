@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:go_router/go_router.dart';
 import '../../../matrix/matrix_service.dart';
@@ -180,15 +181,20 @@ class LoginSignupScreen extends ConsumerWidget {
           //   password: _passwordController.text
           // );
 
-          await matrix.login(
-            username: _emailController.text, 
-            password: _passwordController.text
+          await ref.read(authStateProvider.notifier).signIn(
+            _emailController.text, 
+            _passwordController.text
           );
+
+          // await matrix.login(
+          //   username: _emailController.text, 
+          //   password: _passwordController.text
+          // );
 
           print('Success!');
 
 
-          GoRouter.of(context).go('/home');
+          //GoRouter.of(context).go('/home');
 
         } catch (e) {
           print('Error: ${e}');

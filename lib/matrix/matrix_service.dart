@@ -27,6 +27,15 @@ class MatrixService {
     );
   }
 
+  /// Check homeserver
+  Future<void> _prepareHomeserver() async {
+    await _client.checkHomeserver(
+      Uri.parse('http://murmr.localhost').stripTrailingSlash(),
+      fetchAuthMetadata: true
+    );
+  }
+
+  
   /// Initalise the matrix client.
   /// 
   /// Prepares the client instance. 
@@ -44,51 +53,47 @@ class MatrixService {
     
     /// Check the homeserver. Needed for [login]
     /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
-    final (wellKnown, versions, loginFlows, authMetadata) = await _client.checkHomeserver(
-      Uri.parse('http://murmr.localhost').stripTrailingSlash(),
-      fetchAuthMetadata: true
-    );
-
+    await _prepareHomeserver();
+  
   }
 
   /// User registration 
   /// 
   /// Want an easy and quick signup process
-  Future<void> register({
-    required String username,
-    required String password,
-  }) async {
+  // Future<void> register({
+  //   required String username,
+  //   required String password,
+  // }) async {
 
-    try {
-      final res = await _client.register(
-        username: username,
-        password: password,
-        initialDeviceDisplayName: 'Initial Device Display Name',
-        auth: AuthenticationData(
-          type: 'm.login.application_service'
-        )
-        /// TODO: Add auth to the payload
-        // auth: AuthenticationData(
-        //   type: 'm.login.registration_token',
-        //   session: 
-        // )
-      );
-      print(res.toString());
-    } catch (e) {
-      print('Error $e');
-    }
-
-
-
-  }
+  //   try {
+  //     final res = await _client.register(
+  //       username: username,
+  //       password: password,
+  //       initialDeviceDisplayName: 'Initial Device Display Name',
+  //       auth: AuthenticationData(
+  //         type: 'm.login.application_service'
+  //       )
+  //       /// TODO: Add auth to the payload
+  //       // auth: AuthenticationData(
+  //       //   type: 'm.login.registration_token',
+  //       //   session: 
+  //       // )
+  //     );
+  //     print(res.toString());
+  //   } catch (e) {
+  //     print('Error $e');
+  //   }
+  // }
 
   /// Log the user in with password auth
   /// 
   /// TODO: Add better auth after properly understanding account persistance in matrix
-  Future<void> login({
+  Future<LoginResponse> login({
     required String username,
     required String password,
   }) async {
+    /// Ensure homeserver context exists
+    await _prepareHomeserver();
 
     final res = await _client.login(
       LoginType.mLoginPassword,
@@ -98,14 +103,13 @@ class MatrixService {
 
     // Set internally but will set explicly for debugging
     //_client.getUser = response.userId;
-    print(res.userId);
+    return res;
   }
 
-
-  Future<void> testingMSC2964({
-    required String username,
-    required String password,
-  }) async {
+  // Future<void> testingMSC2964({
+  //   required String username,
+  //   required String password,
+  // }) async {
 
     /// Trying to implement next gen auth as per the docs from the sdk 
     /// https://github.com/famedly/matrix-dart-sdk/blob/main/doc/oidc-login.md
@@ -131,35 +135,35 @@ class MatrixService {
     // );
 
     /// 2. Dynamic client registration 
-    final oidcClientData = await client.registerOidcClient(
-      /// TODO: proper URLs setup following
-      /// https://github.com/sandhose/matrix-spec-proposals/blob/msc/sandhose/oauth2-dynamic-registration/proposals/2966-oauth2-dynamic-registration.md#redirect-uri-validation
-      redirectUris: [
-        Uri.parse('http://localhost'),
-      ], 
-      applicationType: OidcApplicationType.native, 
-      clientInformation: OidcClientInformation(
-        clientName: "Murmr Mobile", 
-        clientUri: Uri.https("murmr.localhost"), 
-        logoUri: Uri.https("murmr.localhost"), 
-        tosUri: Uri.https("murmr.localhost"), 
-        policyUri: Uri.https("murmr.localhost"), 
-      )
-    );
+//     final oidcClientData = await client.registerOidcClient(
+//       /// TODO: proper URLs setup following
+//       /// https://github.com/sandhose/matrix-spec-proposals/blob/msc/sandhose/oauth2-dynamic-registration/proposals/2966-oauth2-dynamic-registration.md#redirect-uri-validation
+//       redirectUris: [
+//         Uri.parse('http://localhost'),
+//       ], 
+//       applicationType: OidcApplicationType.native, 
+//       clientInformation: OidcClientInformation(
+//         clientName: "Murmr Mobile", 
+//         clientUri: Uri.https("murmr.localhost"), 
+//         logoUri: Uri.https("murmr.localhost"), 
+//         tosUri: Uri.https("murmr.localhost"), 
+//         policyUri: Uri.https("murmr.localhost"), 
+//       )
+//     );
 
-    print(oidcClientData.clientId);
-    print(oidcClientData.clientInformation);
+//     print(oidcClientData.clientId);
+//     print(oidcClientData.clientInformation);
 
-    final session = await client.initOidcLoginSession(
-        oidcClientData: oidcClientData,
-        redirectUri: Uri.parse('http://localhost'),
-    );
-    print(session.oidcClientData);
+//     final session = await client.initOidcLoginSession(
+//         oidcClientData: oidcClientData,
+//         redirectUri: Uri.parse('http://localhost'),
+//     );
+//     print(session.oidcClientData);
   
-  }
+//   }
 
 
-  //final BasicEventWithSender eventWithSender = BasicEventWithSender(type: type, content: content, senderId: senderId)
+//   //final BasicEventWithSender eventWithSender = BasicEventWithSender(type: type, content: content, senderId: senderId)
 
 
 
