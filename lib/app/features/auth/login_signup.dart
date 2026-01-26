@@ -66,11 +66,11 @@ class LoginSignupScreen extends ConsumerWidget {
 
                       /// Email Field
                       _inputField(
-                        label: 'Email Address',
-                        hint: 'example@gmail.com',
+                        label: 'Username',
+                        hint: 'Enter your username',
                         theme: theme,
                         controller: _emailController,
-                        icon: Icons.email_outlined,
+                        icon: Icons.person,
                       ),
                       const SizedBox(height: 20),
 
@@ -86,7 +86,7 @@ class LoginSignupScreen extends ConsumerWidget {
                       const SizedBox(height: 20),
 
                       // Signup Button
-                      _signupButton(context, theme, ref),
+                      _signInButton(context, theme, ref),
                       const SizedBox(height: 24),
 
                       // Already have account
@@ -94,8 +94,8 @@ class LoginSignupScreen extends ConsumerWidget {
                       const shadcn.Button(
                         style: shadcn.ButtonVariance.ghost, 
                         child: Text('Sign up')
+                        // implement user registration later
                       )
-
                     ],
                   ),
                 ),
@@ -156,7 +156,7 @@ class LoginSignupScreen extends ConsumerWidget {
   // -------------------
   // Signup Button
   // -------------------
-  Widget _signupButton(BuildContext context, ThemeData theme, WidgetRef ref) {
+  Widget _signInButton(BuildContext context, ThemeData theme, WidgetRef ref) {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 18),
@@ -171,30 +171,10 @@ class LoginSignupScreen extends ConsumerWidget {
         try {
           final matrix = await ref.read(matrixServiceProvider.future);
 
-          // await matrix.register( 
-          //   username: _emailController.text, 
-          //   password: _passwordController.text
-          // );
-          
-          // await matrix.testingMSC2964(
-          //   username: _emailController.text, 
-          //   password: _passwordController.text
-          // );
-
           await ref.read(authStateProvider.notifier).signIn(
             _emailController.text, 
             _passwordController.text
           );
-
-          // await matrix.login(
-          //   username: _emailController.text, 
-          //   password: _passwordController.text
-          // );
-
-          print('Success!');
-
-
-          //GoRouter.of(context).go('/home');
 
         } catch (e) {
           print('Error: ${e}');
