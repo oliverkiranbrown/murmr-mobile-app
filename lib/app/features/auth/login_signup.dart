@@ -90,6 +90,11 @@ class LoginSignupScreen extends ConsumerWidget {
 
                       // Already have account
                       //_signinText(context, theme),
+                      const shadcn.Button(
+                        style: shadcn.ButtonVariance.ghost, 
+                        child: Text('Sign up')
+                      )
+
                     ],
                   ),
                 ),
@@ -165,11 +170,24 @@ class LoginSignupScreen extends ConsumerWidget {
         try {
           final matrix = await ref.read(matrixServiceProvider.future);
 
-          await matrix.register( 
+          // await matrix.register( 
+          //   username: _emailController.text, 
+          //   password: _passwordController.text
+          // );
+          
+          // await matrix.testingMSC2964(
+          //   username: _emailController.text, 
+          //   password: _passwordController.text
+          // );
+
+          await matrix.login(
             username: _emailController.text, 
             password: _passwordController.text
           );
-          
+
+          print('Success!');
+
+
           GoRouter.of(context).go('/home');
 
         } catch (e) {
@@ -179,7 +197,7 @@ class LoginSignupScreen extends ConsumerWidget {
         }
       },
       child: Text(
-        'Sign Up',
+        'Login',
         style: theme.textTheme.bodyLarge?.copyWith(
           color: theme.colorScheme.onPrimary,
           fontWeight: FontWeight.bold,

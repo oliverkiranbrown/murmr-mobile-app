@@ -49,10 +49,6 @@ class MatrixService {
       fetchAuthMetadata: true
     );
 
-    print(loginFlows[0].getLoginToken);
-    print(loginFlows[1].getLoginToken);
-    print(loginFlows[2].getLoginToken);
-
   }
 
   /// User registration 
@@ -105,13 +101,65 @@ class MatrixService {
     print(res.userId);
   }
 
-  Future<void> startSync() async {
-    await _client.sync();
+
+  Future<void> testingMSC2964({
+    required String username,
+    required String password,
+  }) async {
+
+    /// Trying to implement next gen auth as per the docs from the sdk 
+    /// https://github.com/famedly/matrix-dart-sdk/blob/main/doc/oidc-login.md
+    /// We want to be a next-gen auth native client
+    /// See: https://areweoidcyet.com
+    
+    /// Following the get started docs
+    /// https://github.com/famedly/matrix-dart-sdk/blob/main/doc/get-started.md
+    // final dbPath = await getDatabasesPath();
+    // final path = join(dbPath, 'murmr_matrix.db');
+    
+    // final client = Client(
+    //   'murmr',
+    //   database: await MatrixSdkDatabase.init(
+    //     'murmr_matrix_db',
+    //     database: await openDatabase(path)
+    //   )
+    // );
+
+    // /// 1. Fetch auth metadata from ESS
+    // final (_,_,_,authMetadata) = await client.checkHomeserver(
+    //   Uri.https('murmr.localhost')
+    // );
+
+    /// 2. Dynamic client registration 
+    final oidcClientData = await client.registerOidcClient(
+      /// TODO: proper URLs setup following
+      /// https://github.com/sandhose/matrix-spec-proposals/blob/msc/sandhose/oauth2-dynamic-registration/proposals/2966-oauth2-dynamic-registration.md#redirect-uri-validation
+      redirectUris: [
+        Uri.parse('http://localhost'),
+      ], 
+      applicationType: OidcApplicationType.native, 
+      clientInformation: OidcClientInformation(
+        clientName: "Murmr Mobile", 
+        clientUri: Uri.https("murmr.localhost"), 
+        logoUri: Uri.https("murmr.localhost"), 
+        tosUri: Uri.https("murmr.localhost"), 
+        policyUri: Uri.https("murmr.localhost"), 
+      )
+    );
+
+    print(oidcClientData.clientId);
+    print(oidcClientData.clientInformation);
+
+    final session = await client.initOidcLoginSession(
+        oidcClientData: oidcClientData,
+        redirectUri: Uri.parse('http://localhost'),
+    );
+    print(session.oidcClientData);
+  
   }
 
-  //final BasicEventWithSender eventWithSender = BasicEventWithSender(type: type, content: content, senderId: senderId);
 
-
+  //final BasicEventWithSender eventWithSender = BasicEventWithSender(type: type, content: content, senderId: senderId)
 
 
 
