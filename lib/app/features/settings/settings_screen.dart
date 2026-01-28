@@ -25,7 +25,11 @@ class SettingsScreen extends StatelessWidget {
           child: Column(
             children: [
               // -------- Top Third --------------------
-              Row(
+              GestureDetector(
+                onTap: () {
+                  GoRouter.of(context).go('/settings/profile_settings');
+                },
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     shadcn.Avatar(
@@ -34,8 +38,9 @@ class SettingsScreen extends StatelessWidget {
                       initials: 'OB',
                       provider: const NetworkImage(
                           'https://avatars.githubusercontent.com/u/64018564?v=4'),
+                      size: 100,
                     ),
-                    SizedBox(width: 32+16,),
+                    SizedBox(width: 32,),
                     Column(
                       children: [
                         /// Display Name
@@ -48,8 +53,9 @@ class SettingsScreen extends StatelessWidget {
                     )
                   ],
                 ),
-                SizedBox(height: 30,),
+              ),
 
+              SizedBox(height: 30),
               // ----------- Middle Third -------------
               Column(
                 children: [

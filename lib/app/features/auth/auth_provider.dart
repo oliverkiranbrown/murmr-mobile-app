@@ -1,24 +1,68 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
+import 'package:matrix/matrix.dart';
 import 'dart:async';
 import '../../../matrix/matrix_providers.dart';
 
 /// All the possible login states
 enum AuthState { unknown, unauthenticated, authenticated }
 
-final authStateProvider = AsyncNotifierProvider<AuthController, AuthState>(AuthController.new);
+final authStateProvider = 
+  AsyncNotifierProvider<AuthController, AuthState>(AuthController.new);
+
+final userIdProvider = 
+  NotifierProvider<UserIdNotifier, String?>(UserIdNotifier.new);
+
+final userProfileProvider = FutureProvider<UserProfile>((ref) async {
+  final userId = ref.watch(userIdProvider);
+
+  if (userId == null) {
+    throw StateError('User not authenticated');
+  }
+
+  final matrix = await ref.read(matrixServiceProvider.future);
+  final cached = await matrix.client.getUserProfile(userId);
+
+  // convert mxc URI to https
+  
+  
+  return UserProfile(
+    displayname: cached.displayname,
+    avatarUrl: cached.avatarUrl
+  );
+});
+
+class UserIdNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String userId) {
+    state = userId;
+  }
+  
+  void clear() {
+    state = null;
+  }
+}
 
 class AuthController extends AsyncNotifier<AuthState> {
 
   @override
   Future<AuthState> build() async {
-    // TODO: implement build
     final matrix = await ref.read(matrixServiceProvider.future);
-    
+    // neat if else
+
     if (matrix.client.isLogged()) {
+      // Rehydrate identity on app restart
+      ref
+        .read(userIdProvider.notifier)
+        .set(matrix.client.userID!);
+
       return AuthState.authenticated;
     }
 
     return AuthState.unauthenticated;
+    
   }
 
   Future<void> signIn(
@@ -29,7 +73,13 @@ class AuthController extends AsyncNotifier<AuthState> {
 
     try {
       final matrix = await ref.read(matrixServiceProvider.future);
-      await matrix.login(username: username, password: password);
+      final loginResponse = 
+        await matrix.login(username: username, password: password);
+
+        // Persit userId in dedicated provider
+        ref
+          .read(userIdProvider.notifier)
+          .set(loginResponse.userId);
       
       state = const AsyncData(AuthState.authenticated);
     } catch (e, st) {
@@ -40,8 +90,11 @@ class AuthController extends AsyncNotifier<AuthState> {
 
   Future<void> signOut() async {
     final matrix = await ref.read(matrixServiceProvider.future);
+    
     await matrix.client.logout();
     await matrix.client.clearCache();
+
+    ref.read(userIdProvider.notifier).clear();
 
     state = const AsyncData(AuthState.unauthenticated);
   }
