@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import '../../../ui/components/warning_popup.dart';
 
 /// Screen for Settings
 /// 
@@ -165,38 +166,17 @@ class _PlainSettingsRow extends ConsumerWidget {
         }
         else {
           // Update the state
-          shadcn.showDialog(
-            context: context, 
-            builder: (context) {
-              return shadcn.AlertDialog(
-                title: const Text('Are you sure?'),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Do you want to log out of your profile?'),
-                    const SizedBox(height: 16,),
-                  ],
-                ),
-                actions: [
-                  shadcn.GhostButton(
-                    child: Text('Cancel'),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                  shadcn.DestructiveButton(
-                    child: Text('Log Out'),
-                    onPressed: () {
-                      ref.watch(authStateProvider.notifier).signOut(); 
-                    }
-                  )
-                ],
-              );
-            }
-          ); 
+          showConfirmDialog(
+            context: context,
+            title: 'Are you sure?',
+            description: 'Do you want to log out of your profile?',
+            confirmLabel: 'Log Out',
+            onConfirm: () {
+              ref.read(authStateProvider.notifier).signOut();
+            },
+          );
         }
-      } ,
+      },
       style: shadcn.ButtonVariance.ghost, 
       child: Align(
         alignment: Alignment.centerLeft,
