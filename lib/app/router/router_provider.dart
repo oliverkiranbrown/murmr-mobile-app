@@ -8,7 +8,10 @@ import '../features/home/home_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/contacts/contacts_screen.dart';
 import '../features/auth/login_signup.dart';
-import '../features/settings/accounts/accounts_screen.dart';
+import '../features/settings/profile/profile_screen.dart';
+import '../features/settings/account/account_screen.dart';
+import '../features/settings/notifications/notifications_config_screen.dart';
+import '../features/settings/location/location_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -54,6 +57,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/profile_settings',
                 builder: (context, state) => ProfileSettingsScreen(),
+              ),
+              GoRoute(
+                path: '/account_settings',
+                builder: (context, state) => AccountSettingsScreen(),
+              ),
+              GoRoute(
+                path: '/notifications_config_settings',
+                builder: (context, state) => NotificationsSettingsScreen(),
+              ),
+              GoRoute(
+                path: '/location_settings',
+                builder: (context, state) => LocationSettingsScreen(),
               ),
             ]
           )

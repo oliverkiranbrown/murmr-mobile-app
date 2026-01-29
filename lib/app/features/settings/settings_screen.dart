@@ -62,19 +62,19 @@ class SettingsScreen extends StatelessWidget {
                   _SettingsRow(
                     icon: shadcn.BootstrapIcons.person,
                     label: 'Account',
-                    route: '/home',
+                    route: '/settings/account_settings',
                     showArrow: true,
                   ),
                   _SettingsRow(
                     icon: shadcn.BootstrapIcons.bell, 
                     label: 'Notifications', 
-                    route: '/contacts',
+                    route: '/settings/notifications_config_settings',
                     showArrow: true
                   ),
                   _SettingsRow(
                     icon: shadcn.BootstrapIcons.house, 
                     label: 'Location', 
-                    route: '/home',
+                    route: '/settings/location_settings',
                     showArrow: true
                   ),
                 ],
@@ -165,10 +165,39 @@ class _PlainSettingsRow extends ConsumerWidget {
         }
         else {
           // Update the state
-          ref.watch(authStateProvider.notifier).signOut(); 
+          shadcn.showDialog(
+            context: context, 
+            builder: (context) {
+              return shadcn.AlertDialog(
+                title: const Text('Are you sure?'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Do you want to log out of your profile?'),
+                    const SizedBox(height: 16,),
+                  ],
+                ),
+                actions: [
+                  shadcn.GhostButton(
+                    child: Text('Cancel'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                  shadcn.DestructiveButton(
+                    child: Text('Log Out'),
+                    onPressed: () {
+                      ref.watch(authStateProvider.notifier).signOut(); 
+                    }
+                  )
+                ],
+              );
+            }
+          ); 
         }
       } ,
-      style: shadcn.ButtonVariance.ghost,
+      style: shadcn.ButtonVariance.ghost, 
       child: Align(
         alignment: Alignment.centerLeft,
         child: shadcn.Text(label),
