@@ -23,6 +23,7 @@ class AccountSettingsScreen extends HookConsumerWidget {
             padding: EdgeInsetsGeometry.all(16),
             child: Center(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   shadcn.Avatar(
@@ -38,7 +39,18 @@ class AccountSettingsScreen extends HookConsumerWidget {
                   _inputPopup(
                     label: 'Username',
                     data: user.displayname ?? 'No Display Name'
+                  ),
+                  SizedBox(height: 32,),
+                  /// Want this set once at user registration...
+                  shadcn.PhoneInput(
+                    initialCountry: shadcn.Country.unitedKingdom,
+                    onChanged: (value) {
+                      // set the state
+                      // save to matrix backend
+                    },
                   )
+
+
                 ],
               ),
             )
