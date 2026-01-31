@@ -20,7 +20,7 @@ final userProfileProvider = FutureProvider<UserProfile>((ref) async {
     throw StateError('User not authenticated');
   }
 
-  final matrix = await ref.read(matrixServiceProvider.future);
+  final matrix = await ref.watch(matrixServiceProvider.future);
   final cached = await matrix.client.getUserProfile(userId);
 
   // convert mxc URI to https

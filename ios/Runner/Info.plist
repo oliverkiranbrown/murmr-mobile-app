@@ -47,5 +47,9 @@
 	<true/>
 	<key>NSContactsUsageDescription</key>
     <string>So you can send events to your pre-existing contacts without needing follow them on the app already.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To select a photo from your gallery for your profile</string>
+	<key>NSCameraUsageDescription</key>
+	<string>To take a photo for your profile</string>
 </dict>
 </plist>

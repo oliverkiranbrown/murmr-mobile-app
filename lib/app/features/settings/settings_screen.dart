@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
+import 'package:hudl_mobile_app/matrix/matrix_providers.dart';
+import 'package:hudl_mobile_app/ui/atoms/buildAvatar.dart';
+import 'package:matrix/matrix_api_lite/generated/model.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../ui/components/warning_popup.dart';
@@ -10,11 +13,20 @@ import '../../../ui/components/warning_popup.dart';
 /// TODO:
 /// - Add a profile management section once user authentication working. 
 /// - Ability to update main location / location preferences. 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends HookConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+
+    // Assuming user logged in, could throw an error?
+    final user = ref.watch(userProfileProvider).requireValue;
+    //final userId = ref.watch(userIdProvider);
+
+    // grab client
+    //final matrix = ref.watch(matrixServiceProvider).requireValue;
+    final userId = ref.watch(userIdProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: shadcn.Text('Settings').h4,
@@ -27,29 +39,51 @@ class SettingsScreen extends StatelessWidget {
             children: [
               // -------- Top Third --------------------
               GestureDetector(
-                onTap: () {
+                onTap: () async {
                   GoRouter.of(context).go('/settings/profile_settings');
+                  //print("Avatar Url ${user.avatarUrl}");
+
+                  //if (userId == null) return;
+                  //final userProfile = matrix.client.getProfileField(userId.toString(), 'avatar_url')
+
+                  //final matrix = await ref.watch(matrixServiceProvider.future);
+
+                  // final result = await matrix.client.getProfileField(
+                  //   userId ?? 'no user id', 'avatar_url');
+
+                  // print(result.entries);
+
+                  // final result1 = await matrix.client.getProfileField(
+                  //   userId ?? 'no user id', 'displayname');
+
+                  // print(result1.entries);
+
+                  print(user.avatarUrl);
+
+                
                 },
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    shadcn.Avatar(
-                      backgroundColor: Colors.red,
-                      // Helper to derive initials from a username or full name.
-                      initials: 'OB',
-                      provider: const NetworkImage(
-                          'https://avatars.githubusercontent.com/u/64018564?v=4'),
-                      size: 100,
-                    ),
-                    SizedBox(width: 32,),
+                    // buildAvatar(
+                    //   matrix.client.getProfileField(userId, 'displayname'),
+                    //   matrix.client.getProfileField(userId, 'avatar_url')
+                    // ),
+                    SizedBox(width: 16,),
                     Column(
                       children: [
                         /// Display Name
-                        Text('Joe Bloggs').h3,
+                        Text(
+                          user.displayname ??
+                          'No display name'
+                        ).h3,
                         /// Server handle
-                        Text('@admin:example.org'),
+                        Text(
+                          userId ??
+                          'No user id'
+                        ),
                         /// Noot-noot
-                        Text('big-fish-melted'),
+                        //Text('big-fish-melted'),
                       ],
                     )
                   ],
