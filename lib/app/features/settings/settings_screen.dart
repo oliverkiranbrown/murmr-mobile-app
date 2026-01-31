@@ -20,12 +20,14 @@ class SettingsScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
 
     // Assuming user logged in, could throw an error?
-    final user = ref.watch(userProfileProvider).requireValue;
+    //final user = ref.watch(userProfileProvider).requireValue;
     //final userId = ref.watch(userIdProvider);
 
     // grab client
-    //final matrix = ref.watch(matrixServiceProvider).requireValue;
+    //final matrix = await ref.watch(matrixServiceProvider.future);
     final userId = ref.watch(userIdProvider);
+
+    //final user = matrix.client.
 
     return Scaffold(
       appBar: AppBar(
@@ -49,7 +51,7 @@ class SettingsScreen extends HookConsumerWidget {
                   //final matrix = await ref.watch(matrixServiceProvider.future);
 
                   // final result = await matrix.client.getProfileField(
-                  //   userId ?? 'no user id', 'avatar_url');
+                  //    userId ?? 'no user id', 'avatar_url');
 
                   // print(result.entries);
 
@@ -58,7 +60,7 @@ class SettingsScreen extends HookConsumerWidget {
 
                   // print(result1.entries);
 
-                  print(user.avatarUrl);
+                  //print(user.avatarUrl);
 
                 
                 },
@@ -74,7 +76,7 @@ class SettingsScreen extends HookConsumerWidget {
                       children: [
                         /// Display Name
                         Text(
-                          user.displayname ??
+                          //user.displayname ??
                           'No display name'
                         ).h3,
                         /// Server handle
@@ -135,12 +137,30 @@ class SettingsScreen extends HookConsumerWidget {
                     route: '',
                     logOut: true,
                   ),
+                  SizedBox(width: 32,),
+                  _testWidget()
                 ],
               )
             ],
           ),
         )
       ),
+    );
+  }
+}
+
+
+
+class _testWidget extends HookConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+
+    final userProfileAsync = ref.watch(userProfileProvider);
+    // TODO: implement build
+    return userProfileAsync.when(
+      data: (user) => buildAvatar(user), 
+      error: (e, _) => CircularProgressIndicator(), 
+      loading: () => Icon(Icons.error)
     );
   }
 }

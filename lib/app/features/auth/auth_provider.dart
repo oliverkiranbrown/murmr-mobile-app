@@ -21,14 +21,17 @@ final userProfileProvider = FutureProvider<UserProfile>((ref) async {
   }
 
   final matrix = await ref.watch(matrixServiceProvider.future);
-  final cached = await matrix.client.getUserProfile(userId);
+
+  // Get latest infomation from server
+  final displayname = await matrix.client.getProfileField(userId, 'displayname');
+  final avatarUrl = await matrix.client.getProfileField(userId, 'avatar_url');
+
+  //final cached = await matrix.client.getUserProfile(userId);
 
   // convert mxc URI to https
-  
-  
   return UserProfile(
-    displayname: cached.displayname,
-    avatarUrl: cached.avatarUrl
+    displayname: Map.fromEntries(displayname.entries)['displayname'] as String?,
+    avatarUrl: Map.fromEntries(avatarUrl.entries)['avatar_url'] as Uri?
   );
 });
 

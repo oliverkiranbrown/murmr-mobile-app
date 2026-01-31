@@ -8,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 
 Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
 
-
   return shadcn.ShadcnUI(
     child: SizedBox(
       height: 300,
@@ -43,7 +42,7 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
                 await matrix.client.setAvatar(matrixFile);
 
                 // Refresh profile UI
-                ref.invalidate(userProfileProvider);
+                //ref.invalidate(userProfileProvider);
 
                 final userId = ref.watch(userIdProvider);
 
@@ -55,11 +54,20 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
 
                 print(result.entries);
                 print(userId);
-                
 
+                final test = await matrix.client.getUserProfile(userId);
+                print(test.avatarUrl);
+                print(test.displayname);
 
+                final test2 = await ref.watch(userProfileProvider.future);
+                print(test2.displayname);
+                print(test2.avatarUrl);
 
+                // now try access profile
+                //final userProfile = await ref.watch(userProfileProvider.future);
 
+                //print(userProfile.avatarUrl);
+          
 
               },
               child: Text('Choose Photo')
