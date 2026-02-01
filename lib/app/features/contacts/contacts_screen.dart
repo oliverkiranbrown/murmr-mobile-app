@@ -28,7 +28,44 @@ class ContactsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: shadcn.Text('Contacts').h4,
+        title: SafeArea(
+          top: true,
+          child: shadcn.Text('Contacts').h4,
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(80),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: shadcn.Card(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  // Open search sheet here
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        shadcn.RadixIcons.magnifyingGlass,
+                        size: 18,
+                        color: Colors.grey[600],
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Search for contacts',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
       body: shadcn.ShadcnUI(
         // Needs .when to unpack async value.
@@ -50,6 +87,5 @@ class ContactsScreen extends ConsumerWidget {
       ),
     );
   }
-    
 }
 

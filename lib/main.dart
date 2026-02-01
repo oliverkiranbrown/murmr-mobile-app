@@ -2,7 +2,6 @@ import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 //import 'app/router/router_provider.dart';
 import 'app/router/router_provider.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// Ran flutter_rust_bridge_codegen integrate

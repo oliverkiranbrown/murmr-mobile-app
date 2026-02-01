@@ -2,8 +2,6 @@
 
 import 'dart:io';
 
-import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
-
 /// Split
 /// 
 /// Example
