@@ -6,7 +6,16 @@ import 'package:riverpod/riverpod.dart';
 
 /// Screen for contacts page
 /// 
-/// TODO: 
+/// TODO (shorter-term):
+/// - Add a search bar so you can add friends from across the matrix network
+/// - Make those new friends appear in the contact UI
+/// - Have some difference between the people who are just on your contact list
+///   and the people who you've added through the app
+/// - Make the search list also include people from the contact list
+/// - Create some ability to send a friend request
+/// - Store pending contacts on the contacts page
+/// 
+/// TODO (longer-term): 
 /// - Ability to import contacts from phone.
 /// - Manupulating and viewing the list of contacts.
 /// - Better permissions handling

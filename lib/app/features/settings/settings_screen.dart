@@ -22,7 +22,11 @@ class SettingsScreen extends HookConsumerWidget {
 
     final userId = ref.watch(userIdProvider);
     //final user = matrix.client.
-    final displayname = ref.watch(userDisplayNameProvider);
+    final displayname 
+      = ref.watch(userDisplayNameProvider).requireValue
+      ?? 'No Display Name';
+
+    final profilePhoto = ref.watch(UserProfilePhotoProvider).requireValue;
 
     return Scaffold(
       appBar: AppBar(
@@ -38,44 +42,21 @@ class SettingsScreen extends HookConsumerWidget {
               GestureDetector(
                 onTap: () async {
                   GoRouter.of(context).go('/settings/profile_settings');
-                  //print("Avatar Url ${user.avatarUrl}");
-
-                  //if (userId == null) return;
-                  //final userProfile = matrix.client.getProfileField(userId.toString(), 'avatar_url')
-
-                  //final matrix = await ref.watch(matrixServiceProvider.future);
-
-                  // final result = await matrix.client.getProfileField(
-                  //    userId ?? 'no user id', 'avatar_url');
-
-                  // print(result.entries);
-
-                  // final result1 = await matrix.client.getProfileField(
-                  //   userId ?? 'no user id', 'displayname');
-
-                  // print(result1.entries);
-
-                  //print(user.avatarUrl);
-
-                
                 },
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // buildAvatar(
-                    //   matrix.client.getProfileField(userId, 'displayname'),
-                    //   matrix.client.getProfileField(userId, 'avatar_url')
-                    // ),
+                    shadcn.Avatar(
+                      initials: displayname[0],
+                      provider: MemoryImage(profilePhoto.data),
+                      size: 90
+                    ),
                     SizedBox(width: 16,),
                     Column(
                       children: [
                         /// Display Name
                         Text(
-                          displayname.when(
-                            data: (name) => name ?? 'No display name', 
-                            error: (e, _) => 'Error: $e', 
-                            loading: () => 'Loading'
-                          )
+                          displayname
                         ).h3,
                         /// Server handle
                         Text(

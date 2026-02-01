@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
-//import 'package:hudl_mobile_app/app/features/home/home_screen.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import './edit_profile_photo_sheet.dart';
@@ -21,6 +21,8 @@ class ProfileSettingsScreen extends HookConsumerWidget {
 
     final userId = ref.watch(userIdProvider) ?? '';
 
+    final userProfilePhotoAsync = ref.watch(UserProfilePhotoProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: shadcn.Text('Profile').h4,
@@ -32,18 +34,25 @@ class ProfileSettingsScreen extends HookConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               GestureDetector(
-                onTap: () {
-                  // Enable a full sized view of profile photo
-                  print('enable view of profile photo');
+                onTap: () async {
+                  GoRouter.of(context).go('/settings/profile_settings/profile_picture');
                 },
                 child: Center(
-                  child: shadcn.Avatar(
-                    initials: 'N/A',
-                    provider: const NetworkImage(
-                      'https://avatars.githubusercontent.com/u/64018564?v=4',
+                  child: userProfilePhotoAsync.when(
+                    data: (photo) => shadcn.Avatar(
+                      initials: displayname[0],
+                      provider: MemoryImage(photo.data),
+                      size: 132,
                     ),
-                    size: 128,
-                  ),
+                    error: (e, _) { 
+                      return shadcn.Avatar(
+                        initials: displayname[0],
+                        provider: null,
+                        size: 128
+                      );
+                    },
+                    loading: () => CircularProgressIndicator(),
+                  )
                 )
               ),
               GestureDetector(
@@ -63,7 +72,7 @@ class ProfileSettingsScreen extends HookConsumerWidget {
               SizedBox(height: 32,),
               //Text(user.displayname ?? 'No Display Name').h4
               _inputPopup(
-                label: 'Username',
+                label: 'Display Name',
                 data: displayname,
                 context: context,
                 ref: ref,
@@ -145,15 +154,13 @@ class ProfileSettingsScreen extends HookConsumerWidget {
     );
   }
 
-
+  /// Sheet at the bottom of the settings screen to change display name
   Widget _buildDisplayNameSheet(
     BuildContext context,
     WidgetRef ref,
     String initialValue
   ) {
     final controller = TextEditingController(text: initialValue);
-
-    
     return SafeArea(
       top: false,
       child: Padding(
@@ -164,6 +171,8 @@ class ProfileSettingsScreen extends HookConsumerWidget {
           children: [
             // --- Top bar ---
             Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 shadcn.Button.text(
                   onPressed: () => shadcn.closeSheet(context),
@@ -202,14 +211,19 @@ class ProfileSettingsScreen extends HookConsumerWidget {
             SizedBox(height: 32,),
 
             // --- Background text
-            Text(
-              'This is the name that will see'
-            ).muted
+            Padding(
+              padding: EdgeInsetsGeometry.all(16),
+              child: Text(
+                'This is the name other users will see',
+                style: TextStyle(
+                  fontSize: 16
+                ),
+              ).muted,
+            )
           ],
         ),
       )
     );
   }
-  
 }
 

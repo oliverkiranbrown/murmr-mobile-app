@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
+import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
+import 'package:matrix/matrix.dart';
+import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import 'package:matrix/matrix_api_lite/generated/model.dart';
 import '../matrix/matrix_service.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// Provide a single instance of MatrixService
 final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
@@ -12,6 +16,7 @@ final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
   return service;
 });
 
+/// Grab user display name
 final userDisplayNameProvider = 
   AsyncNotifierProvider<UserDisplayNameNotifier, String?>(UserDisplayNameNotifier.new);
 
@@ -26,11 +31,13 @@ class UserDisplayNameNotifier extends AsyncNotifier<String?> {
       throw StateError('User ID not found');
     }
 
+    /// Following: https://spec.matrix.org/v1.17/client-server-api/#get_matrixclientv3profileuseridkeyname
     final displayname = await matrix.client.getProfileField(userId, 'displayname');
 
     return Map.fromEntries(displayname.entries)['displayname'] as String?;
   }
 
+  /// Method to update display name (accessed in settings UI)
   Future<void> set(String? displayname) async {
 
     final matrix = await ref.read(matrixServiceProvider.future);
@@ -53,55 +60,55 @@ class UserDisplayNameNotifier extends AsyncNotifier<String?> {
   }
 }
 
-// final userProfileProviderBetter = 
-//   AsyncNotifierProvider<userProfileNotifier, Profile>(userProfileNotifier.new);
+/// Method 
+final UserProfilePhotoProvider =
+  AsyncNotifierProvider<UserProfilePhotoNotifier, FileResponse>(UserProfilePhotoNotifier.new);
 
-// class userProfileNotifier extends AsyncNotifier<Profile> {
-//   @override
-//   Future<Profile> build() async {
-//     final userId = ref.watch(userIdProvider);
+class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse> {
+  @override
+  FutureOr<FileResponse> build() async {
+    
+    final matrix = await ref.read(matrixServiceProvider.future);
+    final userId = ref.read(userIdProvider);
 
-//     if (userId == null) {
-//       throw StateError('User not authenticated');
-//     }
+    if (userId == null) {
+      throw StateError('User ID not found');
+    }
 
-//     final matrix = await ref.watch(matrixServiceProvider.future);
+    /// Following: https://spec.matrix.org/v1.17/client-server-api/#get_matrixclientv3profileuseridkeyname 
+    final avatarUrl = await matrix.client.getProfileField(
+      userId, 'avatar_url'
+    );
 
-//     final profile = matrix.client.getProfileFromUserId(
-//       userId,
-//       timeout: Duration(seconds: 1)
-//     );
+    /// Unpack Map<String, Object?> structure
+    final uri = Map.fromEntries(avatarUrl.entries)['avatar_url'] as String?;
 
-//     return profile;
-//   }
+    /// grab media id from uri
+    final [serverName, mediaId] = mxcToHttp(uri);
 
-//   Future<void> updateDisplayName(
-//     String displayname
-//   ) async {
+    /// Get the FileResponse from the API to view the result
+    final fileResponse = await matrix.client.getContent(serverName, mediaId);
+    
+    return fileResponse;
+  }
 
-//     state = const AsyncLoading();
+  /// Method to update the profile photo (accessed in settings UI)
+  Future<void> set(XFile image) async {
 
-//     try {
-      
-//       final matrix = await ref.read(matrixServiceProvider.future);
-//       final userId = ref.read(userIdProvider);
-      
-//       if (userId == null) {
-//         throw StateError('No user id');
-//       }
+    final bytes = await image.readAsBytes();
 
-//     matrix.client.setProfileField(
-//       userId, 
-//       'displayname',
-//       {
-//         'displayname': displayname
-//       });
+    final matrixFile = MatrixFile(
+      bytes: bytes, 
+      name: image.name
+    );
 
-//     state = await displayname;
+    final matrix = await ref.read(matrixServiceProvider.future);
 
-//     }
+    await matrix.client.setAvatar(matrixFile);
 
-//   }
-
-
-// }
+    state = AsyncData(FileResponse(
+      contentType: image.mimeType,
+      data: bytes
+    )); 
+  }
+}

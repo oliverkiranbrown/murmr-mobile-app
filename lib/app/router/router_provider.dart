@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/app/features/settings/profile/profile_picture_screen.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/providers/router_refresh_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -57,6 +58,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/profile_settings',
                 builder: (context, state) => ProfileSettingsScreen(),
+                routes: [
+                  GoRoute(
+                    path: '/profile_picture',
+                    builder: (context, state) => ProfilePictureScreen(),
+                  )
+                ]
               ),
               GoRoute(
                 path: '/account_settings',
