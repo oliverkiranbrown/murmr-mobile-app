@@ -21,12 +21,12 @@ class SettingsScreen extends HookConsumerWidget {
 
 
     final userId = ref.watch(userIdProvider);
-    //final user = matrix.client.
+    
     final displayname 
       = ref.watch(userDisplayNameProvider).requireValue
       ?? 'No Display Name';
 
-    final profilePhoto = ref.watch(UserProfilePhotoProvider).requireValue;
+    final aysncProfilePhoto = ref.watch(userProfilePhotoProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -46,10 +46,18 @@ class SettingsScreen extends HookConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    shadcn.Avatar(
-                      initials: displayname[0],
-                      provider: MemoryImage(profilePhoto.data),
-                      size: 90
+                    aysncProfilePhoto.when(
+                      data: (image) {
+                        return shadcn.Avatar(
+                          initials: displayname[0].toUpperCase(),
+                          provider: image != null 
+                            ? MemoryImage(image.data)
+                            : null,
+                          size: 90
+                        );
+                      },
+                      error: (e, _) => Text('Error $e'),
+                      loading: () => CircularProgressIndicator(),
                     ),
                     SizedBox(width: 16,),
                     Column(

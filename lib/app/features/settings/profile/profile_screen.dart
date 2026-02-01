@@ -21,7 +21,7 @@ class ProfileSettingsScreen extends HookConsumerWidget {
 
     final userId = ref.watch(userIdProvider) ?? '';
 
-    final userProfilePhotoAsync = ref.watch(UserProfilePhotoProvider);
+    final userProfilePhotoAsync = ref.watch(userProfilePhotoProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -40,8 +40,10 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                 child: Center(
                   child: userProfilePhotoAsync.when(
                     data: (photo) => shadcn.Avatar(
-                      initials: displayname[0],
-                      provider: MemoryImage(photo.data),
+                      initials: displayname[0].toUpperCase(),
+                      provider: photo != null
+                        ? MemoryImage(photo.data)
+                        : null,
                       size: 132,
                     ),
                     error: (e, _) { 

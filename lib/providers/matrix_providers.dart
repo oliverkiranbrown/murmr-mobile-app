@@ -61,12 +61,12 @@ class UserDisplayNameNotifier extends AsyncNotifier<String?> {
 }
 
 /// Method 
-final UserProfilePhotoProvider =
-  AsyncNotifierProvider<UserProfilePhotoNotifier, FileResponse>(UserProfilePhotoNotifier.new);
+final userProfilePhotoProvider =
+  AsyncNotifierProvider<UserProfilePhotoNotifier, FileResponse?>(UserProfilePhotoNotifier.new);
 
-class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse> {
+class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
   @override
-  FutureOr<FileResponse> build() async {
+  FutureOr<FileResponse?> build() async {
     
     final matrix = await ref.read(matrixServiceProvider.future);
     final userId = ref.read(userIdProvider);
@@ -82,6 +82,10 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse> {
 
     /// Unpack Map<String, Object?> structure
     final uri = Map.fromEntries(avatarUrl.entries)['avatar_url'] as String?;
+
+    if (uri == null) {
+      return null;
+    }
 
     /// grab media id from uri
     final [serverName, mediaId] = mxcToHttp(uri);

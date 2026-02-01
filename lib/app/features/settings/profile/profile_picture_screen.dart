@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'edit_profile_photo_sheet.dart';
@@ -11,7 +12,19 @@ class ProfilePictureScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     
-    final aysncImage = ref.watch(UserProfilePhotoProvider); 
+    final aysncImage = ref.watch(userProfilePhotoProvider); 
+    // Get either a display name or username
+    final displayName 
+      = ref.watch(userDisplayNameProvider).requireValue;
+
+    final userId = ref.watch(userIdProvider);
+
+    // Get a single character to display
+    final nameForInital = displayName?.trim().isNotEmpty == true
+      ? displayName!
+      : userId ?? '?';
+
+      
 
     return Scaffold(
       appBar: AppBar(
@@ -37,10 +50,24 @@ class ProfilePictureScreen extends HookConsumerWidget {
             return Center(
               child: AspectRatio(
                 aspectRatio: 1,
-                child: Image(
-                  image: MemoryImage(image.data),
-                  fit: BoxFit.cover,
-                ),
+                child: image != null
+                  // Profile photo to display
+                  ? Image(
+                    image: MemoryImage(image.data),
+                    fit: BoxFit.cover,
+                  )
+                  // no profile photo to display
+                  : Container(
+                    width: double.infinity,
+                    //color: Theme.of(context).colorScheme.inversePrimary,
+                    color: Colors.grey.shade200,
+                    alignment: Alignment.center,
+                    child: Text(
+                      nameForInital[0].toUpperCase(),
+                      style: Theme.of(context).textTheme.displayLarge,
+                    ),
+                  )
+
               ),
             );
           }, 

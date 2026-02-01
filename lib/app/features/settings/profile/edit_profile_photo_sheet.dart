@@ -29,7 +29,7 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
                 print(image.name);
 
                 await ref
-                  .read(UserProfilePhotoProvider.notifier)
+                  .read(userProfilePhotoProvider.notifier)
                   .set(image);
 
                 shadcn.closeSheet(context);
@@ -49,7 +49,7 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
                 print(image.name);
 
                 await ref
-                  .read(UserProfilePhotoProvider.notifier)
+                  .read(userProfilePhotoProvider.notifier)
                   .set(image);
 
                 shadcn.closeSheet(context);
