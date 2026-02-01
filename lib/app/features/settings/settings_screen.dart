@@ -19,15 +19,10 @@ class SettingsScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
 
-    // Assuming user logged in, could throw an error?
-    //final user = ref.watch(userProfileProvider).requireValue;
-    //final userId = ref.watch(userIdProvider);
 
-    // grab client
-    //final matrix = await ref.watch(matrixServiceProvider.future);
     final userId = ref.watch(userIdProvider);
-
     //final user = matrix.client.
+    final displayname = ref.watch(userDisplayNameProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -76,8 +71,11 @@ class SettingsScreen extends HookConsumerWidget {
                       children: [
                         /// Display Name
                         Text(
-                          //user.displayname ??
-                          'No display name'
+                          displayname.when(
+                            data: (name) => name ?? 'No display name', 
+                            error: (e, _) => 'Error: $e', 
+                            loading: () => 'Loading'
+                          )
                         ).h3,
                         /// Server handle
                         Text(
@@ -97,7 +95,7 @@ class SettingsScreen extends HookConsumerWidget {
               Column(
                 children: [
                   _SettingsRow(
-                    icon: shadcn.BootstrapIcons.person,
+                    icon: shadcn.BootstrapIcons.key,
                     label: 'Account',
                     route: '/settings/account_settings',
                     showArrow: true,
@@ -138,7 +136,6 @@ class SettingsScreen extends HookConsumerWidget {
                     logOut: true,
                   ),
                   SizedBox(width: 32,),
-                  _testWidget()
                 ],
               )
             ],
@@ -149,21 +146,6 @@ class SettingsScreen extends HookConsumerWidget {
   }
 }
 
-
-
-class _testWidget extends HookConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-
-    final userProfileAsync = ref.watch(userProfileProvider);
-    // TODO: implement build
-    return userProfileAsync.when(
-      data: (user) => buildAvatar(user), 
-      error: (e, _) => CircularProgressIndicator(), 
-      loading: () => Icon(Icons.error)
-    );
-  }
-}
 
 class _SettingsRow extends ConsumerWidget {
   final IconData icon;

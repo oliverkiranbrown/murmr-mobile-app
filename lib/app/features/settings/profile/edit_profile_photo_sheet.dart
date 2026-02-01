@@ -41,9 +41,6 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
 
                 await matrix.client.setAvatar(matrixFile);
 
-                // Refresh profile UI
-                //ref.invalidate(userProfileProvider);
-
                 final userId = ref.watch(userIdProvider);
 
                 if (userId == null) return;
@@ -52,23 +49,7 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
                   userId, 'avatar_url'
                 );
 
-                print(result.entries);
-                print(userId);
-
-                final test = await matrix.client.getUserProfile(userId);
-                print(test.avatarUrl);
-                print(test.displayname);
-
-                final test2 = await ref.watch(userProfileProvider.future);
-                print(test2.displayname);
-                print(test2.avatarUrl);
-
-                // now try access profile
-                //final userProfile = await ref.watch(userProfileProvider.future);
-
-                //print(userProfile.avatarUrl);
-          
-
+                print('photo selected');
               },
               child: Text('Choose Photo')
             )
