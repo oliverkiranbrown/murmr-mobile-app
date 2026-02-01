@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hooks_riverpod/legacy.dart';
 import 'package:matrix/matrix.dart';
 import 'dart:async';
 import 'matrix_providers.dart';

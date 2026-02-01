@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-import 'package:go_router/go_router.dart';
-import '../../../matrix/matrix_service.dart';
-import '../../../providers/matrix_providers.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final isLoginViewProvider = NotifierProvider<LoginViewProvider, bool>(LoginViewProvider.new);
 /// [Notifier] is the base class for a provider with a mutatable state.
@@ -43,7 +39,7 @@ class LoginSignupScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final loginState = ref.watch(isLoginViewProvider);
+    
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -169,7 +165,6 @@ class LoginSignupScreen extends ConsumerWidget {
         // Sign the user up to a matrix account
         // Create some state for loading with a rotating screen...
         try {
-          final matrix = await ref.read(matrixServiceProvider.future);  
 
           await ref.read(authStateProvider.notifier).signIn(
             _emailController.text, 

@@ -5,7 +5,6 @@ import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
-import 'package:matrix/matrix_api_lite/generated/model.dart';
 import '../matrix/matrix_service.dart';
 import 'package:image_picker/image_picker.dart';
 
