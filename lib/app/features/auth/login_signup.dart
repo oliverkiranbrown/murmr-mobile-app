@@ -169,7 +169,7 @@ class LoginSignupScreen extends ConsumerWidget {
         // Sign the user up to a matrix account
         // Create some state for loading with a rotating screen...
         try {
-          final matrix = await ref.read(matrixServiceProvider.future);
+          final matrix = await ref.read(matrixServiceProvider.future);  
 
           await ref.read(authStateProvider.notifier).signIn(
             _emailController.text, 

@@ -10,9 +10,6 @@ enum AuthState { unknown, unauthenticated, authenticated }
 final authStateProvider = 
   AsyncNotifierProvider<AuthController, AuthState>(AuthController.new);
 
-final userIdProvider = 
-  NotifierProvider<UserIdNotifier, String?>(UserIdNotifier.new);
-
 final userProfileProvider = FutureProvider<UserProfile>((ref) async {
   final userId = ref.watch(userIdProvider);
 
@@ -35,6 +32,9 @@ final userProfileProvider = FutureProvider<UserProfile>((ref) async {
     displayname: Map.fromEntries(displayname.entries)['displayname'] as String?,    
   );
 });
+
+final userIdProvider = 
+  NotifierProvider<UserIdNotifier, String?>(UserIdNotifier.new);
 
 class UserIdNotifier extends Notifier<String?> {
   @override
