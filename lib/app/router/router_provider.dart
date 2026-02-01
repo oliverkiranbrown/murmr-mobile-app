@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
-import 'package:hudl_mobile_app/app/router/router_refresh_provider.dart';
+import 'package:hudl_mobile_app/providers/auth_provider.dart';
+import 'package:hudl_mobile_app/providers/router_refresh_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../ui/components/navbar.dart';
 import '../features/home/home_screen.dart';

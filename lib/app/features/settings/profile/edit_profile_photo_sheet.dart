@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
-import 'package:hudl_mobile_app/matrix/matrix_providers.dart';
+import 'package:hudl_mobile_app/providers/auth_provider.dart';
+import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:image_picker/image_picker.dart';
@@ -21,7 +21,7 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
               onPressed: () async {
                 // choose a photo
                 print('choosing photo');
-
+ 
                 final picker = ImagePicker();
 
                 final XFile? image = 

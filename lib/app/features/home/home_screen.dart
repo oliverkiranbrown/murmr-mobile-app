@@ -5,7 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn; 
 import '../../../utils/datetime_formatter.dart';
 import '../../../utils/time_view.dart';
-import 'home_providers.dart';
+import '../../../providers/home_providers.dart';
 import 'create_event_form.dart';
 
 class HomeScreen extends HookConsumerWidget {

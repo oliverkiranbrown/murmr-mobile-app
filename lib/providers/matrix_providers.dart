@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
+import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:matrix/matrix_api_lite/generated/model.dart';
-import 'matrix_service.dart';
+import '../matrix/matrix_service.dart';
 
 /// Provide a single instance of MatrixService
 final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {

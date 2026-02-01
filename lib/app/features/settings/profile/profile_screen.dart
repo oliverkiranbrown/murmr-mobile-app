@@ -2,9 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
+import 'package:hudl_mobile_app/providers/auth_provider.dart';
 //import 'package:hudl_mobile_app/app/features/home/home_screen.dart';
-import 'package:hudl_mobile_app/matrix/matrix_providers.dart';
+import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import './edit_profile_photo_sheet.dart';
 

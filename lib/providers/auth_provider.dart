@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hooks_riverpod/legacy.dart';
 import 'package:matrix/matrix.dart';
 import 'dart:async';
-import '../../../matrix/matrix_providers.dart';
+import 'matrix_providers.dart';
 
 /// All the possible login states
 enum AuthState { unknown, unauthenticated, authenticated }

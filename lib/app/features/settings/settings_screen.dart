@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hudl_mobile_app/app/features/auth/auth_provider.dart';
-import 'package:hudl_mobile_app/matrix/matrix_providers.dart';
+import 'package:hudl_mobile_app/providers/auth_provider.dart';
+import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/ui/atoms/buildAvatar.dart';
 import 'package:matrix/matrix_api_lite/generated/model.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;

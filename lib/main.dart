@@ -1,4 +1,4 @@
-import 'package:hudl_mobile_app/matrix/matrix_providers.dart';
+import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 //import 'app/router/router_provider.dart';
 import 'app/router/router_provider.dart';
