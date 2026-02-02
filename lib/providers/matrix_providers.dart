@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
 import 'package:matrix/matrix.dart';
@@ -115,3 +116,64 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
     )); 
   }
 }
+
+
+/// Ability to search through user directory
+/// 
+/// Following Riverpod's example
+/// https://riverpod.dev/docs/concepts2/family 
+final directorySearchProvider = 
+  AsyncNotifierProvider.autoDispose.family<
+    DirectorySearchNotifier,
+    List<Profile>,
+    String
+  >(DirectorySearchNotifier.new,);
+class DirectorySearchNotifier extends AsyncNotifier<List<Profile>> {
+  // Initalise the query values to use
+  DirectorySearchNotifier(this.query);
+  final String query;
+
+  @override
+  Future<List<Profile>> build() async {
+    if (query.isEmpty) return [];
+
+    final matrix = await ref.read(matrixServiceProvider.future);
+
+    final result = await matrix.client.searchUserDirectory(
+      query,
+      limit: 20
+    );
+
+    return result.results;
+  }
+}
+
+// Small provider to store the query used to search the user directory
+final searchQueryProvider = NotifierProvider<SearchQueryNotifier, String>(SearchQueryNotifier.new);
+
+class SearchQueryNotifier extends Notifier<String> {
+  @override
+  // There's always a string value, not null, just ''.
+  String build() => '';
+
+  void set(String query) {
+    state = query;
+  }
+
+  void clear() {
+    state = '';
+  }
+}
+
+// provider to store the state of the search results
+final searchQueryResultsProvider = NotifierProvider<SearchQueryResultsNotifier, List<Profile>>(SearchQueryResultsNotifier.new);
+
+class SearchQueryResultsNotifier extends Notifier<List<Profile>> {
+  @override
+  List<Profile> build() => [];
+
+  void set(List<Profile> list) {
+    state = list;
+  }
+}
+
