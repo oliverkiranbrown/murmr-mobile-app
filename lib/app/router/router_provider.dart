@@ -13,6 +13,8 @@ import '../features/settings/profile/profile_screen.dart';
 import '../features/settings/account/account_screen.dart';
 import '../features/settings/notifications/notifications_config_screen.dart';
 import '../features/settings/location/location_screen.dart';
+import '../features/contacts/profile_page.dart';
+import '../features/contacts/search_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -49,7 +51,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         navigatorKey: _shellNavigatorKey,
         builder: (context, state, child) => ScaffoldWithtNavBar(child: child),
         routes: [
-          GoRoute(path: '/contacts', builder:(context, state) => ContactsScreen()),
+          GoRoute(
+            path: '/contacts', 
+            builder:(context, state) => ContactsScreen(),
+            routes: [
+              GoRoute(
+                path: '/search',
+                builder: (context, state) => SearchScreen(),
+                routes: [
+                  GoRoute(
+                    path: '/:userId',
+                    builder: (context, state) {
+                      final userId = state.pathParameters['userId']!;
+                      return ProfilePage(userId: userId);
+                    },
+                  )
+                ]
+              )
+            ]
+          ),
           GoRoute(path: '/home', builder: (context, state) => HomeScreen()),
           GoRoute(
             path: '/settings', 

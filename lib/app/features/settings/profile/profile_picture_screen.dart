@@ -12,7 +12,7 @@ class ProfilePictureScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     
-    final aysncImage = ref.watch(userProfilePhotoProvider); 
+    final asyncPhoto = ref.watch(userProfilePhotoProvider); 
     // Get either a display name or username
     final displayName 
       = ref.watch(userDisplayNameProvider).requireValue;
@@ -45,7 +45,7 @@ class ProfilePictureScreen extends HookConsumerWidget {
         ]
       ),
       body: shadcn.ShadcnUI(
-        child: aysncImage.when(
+        child: asyncPhoto.when(
           data: (image) {
             return Center(
               child: AspectRatio(

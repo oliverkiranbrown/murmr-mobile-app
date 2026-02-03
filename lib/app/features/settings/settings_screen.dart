@@ -20,9 +20,8 @@ class SettingsScreen extends HookConsumerWidget {
 
     final userId = ref.watch(userIdProvider);
     
-    final displayname 
-      = ref.watch(userDisplayNameProvider).requireValue
-      ?? 'No Display Name';
+    final asyncDisplayName 
+      = ref.watch(userDisplayNameProvider);
 
     final aysncProfilePhoto = ref.watch(userProfilePhotoProvider);
 
@@ -41,40 +40,48 @@ class SettingsScreen extends HookConsumerWidget {
                 onTap: () async {
                   GoRouter.of(context).go('/settings/profile_settings');
                 },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    aysncProfilePhoto.when(
-                      data: (image) {
-                        return shadcn.Avatar(
-                          initials: displayname[0].toUpperCase(),
-                          provider: image != null 
-                            ? MemoryImage(image.data)
-                            : null,
-                          size: 90
-                        );
-                      },
-                      error: (e, _) => Text('Error $e'),
-                      loading: () => CircularProgressIndicator(),
-                    ),
-                    SizedBox(width: 16,),
-                    Column(
+                child: asyncDisplayName.when(
+                  data: (displayname) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        /// Display Name
-                        Text(
-                          displayname
-                        ).h3,
-                        /// Server handle
-                        Text(
-                          userId ??
-                          'No user id'
+                        aysncProfilePhoto.when(
+                          data: (image) {
+                            return shadcn.Avatar(
+                              initials: displayname != null 
+                                ? displayname[0].toUpperCase()
+                                : userId![0].toUpperCase(),
+                              provider: image != null 
+                                ? MemoryImage(image.data)
+                                : null,
+                              size: 90
+                            );
+                          },
+                          error: (e, _) => Text('Error $e'),
+                          loading: () => CircularProgressIndicator(),
                         ),
-                        /// Noot-noot
-                        //Text('big-fish-melted'),
+                        SizedBox(width: 16,),
+                        Column(
+                          children: [
+                            /// Display Name
+                            Text(
+                              displayname ?? userId!
+                            ).h3,
+                            /// Server handle
+                            Text(
+                              userId ??
+                              'No user id'
+                            ),
+                            /// Noot-noot
+                            //Text('big-fish-melted'),
+                          ],
+                        )
                       ],
-                    )
-                  ],
-                ),
+                    );
+                  }, 
+                  error: (e, _) => Center(child: Text('Error: $e'),), 
+                  loading: () => Center(child: CircularProgressIndicator(),)
+                )
               ),
 
               SizedBox(height: 30),

@@ -1,7 +1,8 @@
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:flutter/material.dart';
-import '../../../providers/contract_providers.dart';
+import '../../../providers/contact_providers.dart';
 import 'package:riverpod/riverpod.dart';
 import 'search_screen.dart';
 
@@ -42,13 +43,7 @@ class ContactsScreen extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(12),
                 onTap: () {
                   // Open search sheet here
-                  shadcn.openSheet(
-                    context: context, 
-                    builder: (context) {
-                      return BuildSearchSheet();
-                    }, 
-                    position: shadcn.OverlayPosition.bottom
-                  );
+                  GoRouter.of(context).go('/contacts/search');
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
