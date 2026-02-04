@@ -15,6 +15,7 @@ import '../features/settings/notifications/notifications_config_screen.dart';
 import '../features/settings/location/location_screen.dart';
 import '../features/contacts/profile_page.dart';
 import '../features/contacts/search_screen.dart';
+import '../features/contacts/profile_picture.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -65,6 +66,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                       final userId = state.pathParameters['userId']!;
                       return ProfilePage(userId: userId);
                     },
+                    routes: [
+                      GoRoute(
+                        path: '/profile_photo_:userId',
+                        builder: (context, state) {
+                          final userId = state.pathParameters['userId']!;
+                          return ProfilePicturePage(userId: userId);
+                        },
+                      )
+                    ]
                   )
                 ]
               )

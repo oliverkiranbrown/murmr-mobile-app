@@ -24,8 +24,6 @@ class ProfilePictureScreen extends HookConsumerWidget {
       ? displayName!
       : userId ?? '?';
 
-      
-
     return Scaffold(
       appBar: AppBar(
         title: shadcn.Text('Profile Photo').h4,

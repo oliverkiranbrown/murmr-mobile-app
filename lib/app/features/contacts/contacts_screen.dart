@@ -3,8 +3,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:flutter/material.dart';
 import '../../../providers/contact_providers.dart';
-import 'package:riverpod/riverpod.dart';
-import 'search_screen.dart';
 
 /// Screen for contacts page
 /// 

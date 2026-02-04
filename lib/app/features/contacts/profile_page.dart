@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -26,22 +27,27 @@ class ProfilePage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  asyncProfilePhoto.when(
-                    data: (image) {
-                      return shadcn.Avatar(
-                        initials: profile.displayName != null 
-                          ? profile.displayName![0].toUpperCase()
-                          : userId[0].toUpperCase(),
-                        provider: image != null 
-                          ? MemoryImage(image.data)
-                          : null,
-                        size: 130,
-                      );
-                    }, 
-                    error: (e, _) {
-                      return Center(child: Text('Error: $e'));
-                    }, 
-                    loading: () => Center(child: CircularProgressIndicator(),)
+                  GestureDetector(
+                    onTap: () {
+                      GoRouter.of(context).go('/contacts/search/$userId/profile_photo_$userId');
+                    },
+                    child: asyncProfilePhoto.when(
+                      data: (image) {
+                        return shadcn.Avatar(
+                          initials: profile.displayName != null 
+                            ? profile.displayName![0].toUpperCase()
+                            : userId[0].toUpperCase(),
+                          provider: image != null 
+                            ? MemoryImage(image.data)
+                            : null,
+                          size: 130,
+                        );
+                      }, 
+                      error: (e, _) {
+                        return Center(child: Text('Error: $e'));
+                      }, 
+                      loading: () => Center(child: CircularProgressIndicator(),)
+                    ),
                   ),
                   SizedBox(height: 16,),
                   Text(
