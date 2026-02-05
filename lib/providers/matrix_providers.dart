@@ -7,6 +7,7 @@ import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import '../matrix/matrix_service.dart';
 import 'package:image_picker/image_picker.dart';
+import '../utils/user_status.dart';
 
 /// Provide a single instance of MatrixService
 final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
@@ -256,5 +257,76 @@ class ProfileNotifier extends AsyncNotifier<Profile> {
     final profile = await matrix.client.getProfileFromUserId(userId);
     
     return profile;
+  }
+}
+
+/// Check the status of one user with another
+/// 
+/// Will make use of the [UserStatus] enum
+final userRelationshipProvider = 
+  AsyncNotifierProvider.family<
+    UserRelationshipNotifier,
+    UserStatus,
+    String
+  >(UserRelationshipNotifier.new);
+
+class UserRelationshipNotifier extends AsyncNotifier<UserStatus> {
+  UserRelationshipNotifier(this.userId);
+  final String userId;
+
+  @override
+  FutureOr<UserStatus> build() async {
+    
+    final matrix = await ref.watch(matrixServiceProvider.future);
+
+    /// Have these two users got a DM going already?
+    final roomId = matrix.client.getDirectChatFromUserId(userId);
+    
+    if (roomId == null) {
+      /// TODO: Add a check for whether the user is pending an invite
+      /// Return [UserStatus.requested]
+      return UserStatus.uncontacted;
+    }
+
+    /// Since room does exist, see if users are blocked
+    /// final room = matrix.client.getRoomById(roomId);
+
+    /// TODO: implement some check to see if the user is banned or not
+    /// If the user is banned, return [UserStatus.banned]
+    
+    /// User is not uncontacted, requested or banned
+    return UserStatus.friends;
+  }
+
+  /// Send a friendship request to this user
+  /// 
+  /// TODO: implement proper checks for banned users
+  FutureOr<String?> sendRequest() async {
+    
+    final matrix = await ref.read(matrixServiceProvider.future);
+
+    final currentStatus = state.value!;
+
+    if (
+      currentStatus == UserStatus.uncontacted && 
+      currentStatus != UserStatus.blocked
+    ) {
+      /// No chat and not blocked so allow friend request
+      final roomId = await matrix.client.createRoom(
+        invite: [userId],
+        isDirect: true,
+      );
+
+      /// Update state to show requested
+      state = AsyncData(UserStatus.requested);
+
+      return roomId;
+    } else {
+      /// If already mates, sends the known room Id
+      /// TODO: come up with better logic
+      /// This is a function to make a friend request,
+      /// not check on pre-existing friends?
+      return matrix.client.getDirectChatFromUserId(userId);
+    }
   }
 }
