@@ -58,36 +58,55 @@ Widget buildFriendInviteDrawer(
                 mainAxisAlignment: MainAxisAlignment.center,
                 /// Column of buttons (send invite and cancel)
                 children: [
-                  /// Send
-                  shadcn.Button.primary(
-                    child: Padding(
-                      padding: EdgeInsetsGeometry.all(8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(shadcn.BootstrapIcons.personAdd),
-                          SizedBox(width: 8,),
-                          Text('Send Request')
-                        ],
-                      )
-                    ),
-                    
-                    /// -------------------------------
-                    /// --- Send friendshup invite ----
-                    /// -------------------------------
-                    
-                    onPressed: () async {
-                      /// Send out room invite via provider
-                      asyncUserRelationship.when(
-                        data: (userRelationship) {
-                          /// TODO: Need to work out the logic here
-                          userRelationship.sendRequest();
-                        }, 
-                        error: error, 
-                        loading: loading)
-                      
-                    },
+
+                  asyncUserRelationship.when(
+                    data: (userRelationship) {
+                      return shadcn.Button.primary(
+                        enabled: userRelationship == UserStatus.uncontacted,
+                        child: Padding(
+                          padding: EdgeInsetsGeometry.all(8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(shadcn.BootstrapIcons.personAdd),
+                              SizedBox(width: 8,),
+                              Text(
+                                userRelationship == UserStatus.uncontacted 
+                                ? 'Send Request'
+                                : 'Cannot contact'
+                              )
+                            ],
+                          )
+                        ),
+                        
+                        /// -------------------------------
+                        /// --- Send friendshup invite ----
+                        /// -------------------------------
+                        
+                        onPressed: () async {
+                          /// Send out room invite via provider
+                          final userRelationship = await ref.read(userRelationshipProvider(userId).future);
+
+                          if (userRelationship == UserStatus.uncontacted) {
+                            ref
+                              .read(userRelationshipProvider(userId).notifier)
+                              .sendRequest();
+
+                            print('message sent');
+                            final newRel = await ref.watch(userRelationshipProvider(userId).future);
+                            print('Updated user rel is $newRel');
+                          }
+
+                          print(userRelationship);
+                          
+                        },
+                      );
+                    }, 
+                    error: (e, _) => Center(child: Text('Error: $e')), 
+                    loading: () => Center(child: CircularProgressIndicator(),)
                   ),
+                  /// Send
+                  
                   SizedBox(height: 8,),
 
                   /// Cancel
