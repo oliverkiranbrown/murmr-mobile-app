@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/app/features/contacts/requests_screen.dart';
 import 'package:hudl_mobile_app/app/features/settings/profile/profile_picture_screen.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/providers/router_refresh_provider.dart';
@@ -77,6 +78,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ]
                   )
                 ]
+              ),
+              GoRoute(
+                path: '/requests',
+                builder: (context, state) => RequestsScreen(),
               )
             ]
           ),

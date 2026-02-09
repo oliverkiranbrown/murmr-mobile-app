@@ -42,7 +42,7 @@ class UserDisplayNameNotifier extends AsyncNotifier<String?> {
   Future<void> set(String? displayname) async {
 
     final matrix = await ref.read(matrixServiceProvider.future);
-    final userId = ref.read(userIdProvider);
+    final userId = matrix.client.userID;
 
     if (userId == null) {
       state = AsyncError(StateError('No user id'), StackTrace.current);
@@ -75,7 +75,7 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
   FutureOr<FileResponse?> build() async {
     
     final matrix = await ref.read(matrixServiceProvider.future);
-    final userId = ref.read(userIdProvider);
+    final userId = matrix.client.userID;
 
     if (userId == null) {
       throw StateError('User ID not found');
@@ -260,7 +260,7 @@ class ProfileNotifier extends AsyncNotifier<Profile> {
   }
 }
 
-/// Check the status of one user with another
+/// Check the relationship with just one user 
 /// 
 /// Will make use of the [UserStatus] enum
 final userRelationshipProvider = 
@@ -276,8 +276,14 @@ class UserRelationshipNotifier extends AsyncNotifier<UserStatus> {
 
   @override
   FutureOr<UserStatus> build() async {
+
+    // If we know requested, don't recompute state
+    if (state.hasValue && state.value == UserStatus.requested) {
+      return UserStatus.requested;
+    }
     
     final matrix = await ref.watch(matrixServiceProvider.future);
+    await matrix.client.onSync.stream.first; // Wait to sync
 
     /// Have these two users got a DM going already?
     final roomId = matrix.client.getDirectChatFromUserId(userId);
@@ -287,6 +293,37 @@ class UserRelationshipNotifier extends AsyncNotifier<UserStatus> {
       /// Return [UserStatus.requested]
       return UserStatus.uncontacted;
     }
+
+    final room = matrix.client.getRoomById(roomId);
+    final members = room?.getParticipants();
+
+    if (members == null) {
+      throw StateError('Room has no members');
+    }
+
+    if (members.length != 2) {
+      throw StateError('DM room had more than two participants');
+    }
+
+    for (final member in members) {
+      print("The member ID is ${member.id}");
+      print("The client user ID is ${matrix.client.userID}\n");
+      if (member.id == matrix.client.userID) continue;
+
+      if (member.membership == Membership.invite) {
+        return UserStatus.requested;
+      }
+
+      if (member.membership == Membership.join) {
+        return UserStatus.friends;
+      }
+
+      if (member.membership == Membership.ban) {
+        return UserStatus.blocked;
+      }
+    }
+
+
 
     /// Since room does exist, see if users are blocked
     /// final room = matrix.client.getRoomById(roomId);
@@ -320,6 +357,9 @@ class UserRelationshipNotifier extends AsyncNotifier<UserStatus> {
       /// Update state to show requested
       state = AsyncData(UserStatus.requested);
 
+      /// Update linked providers
+      ref.invalidate(outgoingRequestsProvider);
+
       return roomId;
     } else {
       /// If already mates, sends the known room Id
@@ -328,5 +368,54 @@ class UserRelationshipNotifier extends AsyncNotifier<UserStatus> {
       /// not check on pre-existing friends?
       return matrix.client.getDirectChatFromUserId(userId);
     }
+  }
+
+  /// View your friend requests
+  // FutureOr<void> viewRequests() async {
+    
+  //   final matrix = await ref.read(matrixServiceProvider.future);
+
+  //   final allDirectChats = matrix.client.directChats;
+
+  //   //final uri = Map.fromEntries(avatarUrl.entries)['avatar_url'] as String?;
+
+  //   print(allDirectChats);
+    
+  // }
+}
+
+final outgoingRequestsProvider = 
+  AsyncNotifierProvider<OutgoingRequestsNotifier, List<Room>>(
+    OutgoingRequestsNotifier.new,
+  );
+
+class OutgoingRequestsNotifier extends AsyncNotifier<List<Room>> {
+  @override
+  FutureOr<List<Room>> build() async {
+    
+    final matrix = await ref.watch(matrixServiceProvider.future);
+
+    final rooms = matrix.client.rooms;
+
+    final pending = <Room>[];
+
+    for (final room in rooms) {
+      // Skip if groupchat
+      if (!room.isDirectChat) continue;
+
+      final members = room.getParticipants();
+
+      // DM check
+      if (members.length != 2) continue;
+
+      for (final member in members) {
+        if (member.id == matrix.client.userID) continue;
+
+        if (member.membership == Membership.invite) {
+          pending.add(room);
+        }
+      }
+    }
+    return pending;
   }
 }

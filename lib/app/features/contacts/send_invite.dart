@@ -93,7 +93,7 @@ Widget buildFriendInviteDrawer(
                               .sendRequest();
 
                             print('message sent');
-                            final newRel = await ref.watch(userRelationshipProvider(userId).future);
+                            final newRel = await ref.read(userRelationshipProvider(userId).future);
                             print('Updated user rel is $newRel');
                           }
 

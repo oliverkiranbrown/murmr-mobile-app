@@ -32,6 +32,16 @@ class ContactsScreen extends ConsumerWidget {
           top: true,
           child: shadcn.Text('Contacts').h4,
         ),
+        actions: [
+          shadcn.IconButton.link(
+            icon: Icon(shadcn.BootstrapIcons.personAdd),
+            size: shadcn.ButtonSize(1.2),
+            onPressed: () {
+              // Open friend requests screen
+              GoRouter.of(context).go('/contacts/requests');
+            },
+          )
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(80),
           child: Padding(
