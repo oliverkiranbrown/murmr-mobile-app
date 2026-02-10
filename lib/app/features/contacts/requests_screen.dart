@@ -22,26 +22,6 @@ class RequestsScreen extends ConsumerWidget {
               ],
             )
           ),
-          actions: [
-            IconButton(
-              onPressed: () {
-                /// Test
-                asyncRequests.when(
-                  error: (e, _) => Center(
-                    child: Text('Error: $e'),
-                  ), 
-                  loading: () => Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                  data: (rooms) {
-                    print(rooms);
-                  }
-                );
-              },
-              icon: Icon(shadcn.BootstrapIcons.markdown)
-            )
-
-          ],
         ),
         body: asyncRequests.when(
           error: (e, _) => Center(
@@ -50,28 +30,26 @@ class RequestsScreen extends ConsumerWidget {
           loading: () => Center(
             child: CircularProgressIndicator(),
           ),
-          data: (rooms) {
-            if (rooms.isEmpty) {
+          data: (pendingRequests) {
+            if (pendingRequests.isEmpty) {
               return Center(
                 child: Text('No pending invites'),
               );
             }
 
             return ListView.builder(
-              itemCount: rooms.length,
+              itemCount: pendingRequests.length,
               itemBuilder: (context, index) {
-                final room = rooms[index];
-
-                final other = room
-                  .getParticipants()
-                  .firstWhere((m) => m.id != 
-                    ref.read(matrixServiceProvider).value!.client.userID);
+                final pendingRequest = pendingRequests[index];
 
                 return ListTile(
                   leading: CircleAvatar(
-                    child: Text(other.id[1].toUpperCase()),
+                    child: Text(pendingRequest.other.id[1].toUpperCase()),
                   ),
-                  title: Text(other.displayName ?? other.id),
+                  title: Text(
+                    pendingRequest.other.displayName 
+                    ?? pendingRequest.other.id
+                  ),
                   subtitle: Text('Pending request'),
                 );
               },

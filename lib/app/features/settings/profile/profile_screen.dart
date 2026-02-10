@@ -189,8 +189,8 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                     if (value.isEmpty) return;
 
                     // Update state via riverpod notifier
-                    await ref.
-                      read(userDisplayNameProvider.notifier)
+                    await ref
+                      .read(userDisplayNameProvider.notifier)
                       .set(value);
 
                     shadcn.closeSheet(context);

@@ -1,13 +1,10 @@
 import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import '../matrix/matrix_service.dart';
 import 'package:image_picker/image_picker.dart';
-import '../utils/user_status.dart';
 
 /// Provide a single instance of MatrixService
 final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
@@ -26,7 +23,7 @@ class UserDisplayNameNotifier extends AsyncNotifier<String?> {
   Future<String?> build() async {
 
     final matrix = await ref.read(matrixServiceProvider.future);
-    final userId = ref.read(userIdProvider);
+    final userId = matrix.client.userID;
 
     if (userId == null) {
       throw StateError('User ID not found');
@@ -266,74 +263,30 @@ class ProfileNotifier extends AsyncNotifier<Profile> {
 final userRelationshipProvider = 
   AsyncNotifierProvider.family<
     UserRelationshipNotifier,
-    UserStatus,
+    Membership?,
     String
   >(UserRelationshipNotifier.new);
 
-class UserRelationshipNotifier extends AsyncNotifier<UserStatus> {
+class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
   UserRelationshipNotifier(this.userId);
   final String userId;
 
   @override
-  FutureOr<UserStatus> build() async {
-
-    // If we know requested, don't recompute state
-    if (state.hasValue && state.value == UserStatus.requested) {
-      return UserStatus.requested;
-    }
-    
-    final matrix = await ref.watch(matrixServiceProvider.future);
-    await matrix.client.onSync.stream.first; // Wait to sync
-
+  FutureOr<Membership?> build() async {
     /// Have these two users got a DM going already?
-    final roomId = matrix.client.getDirectChatFromUserId(userId);
-    
-    if (roomId == null) {
-      /// TODO: Add a check for whether the user is pending an invite
-      /// Return [UserStatus.requested]
-      return UserStatus.uncontacted;
-    }
-
-    final room = matrix.client.getRoomById(roomId);
-    final members = room?.getParticipants();
-
-    if (members == null) {
-      throw StateError('Room has no members');
-    }
-
-    if (members.length != 2) {
-      throw StateError('DM room had more than two participants');
-    }
-
-    for (final member in members) {
-      print("The member ID is ${member.id}");
-      print("The client user ID is ${matrix.client.userID}\n");
-      if (member.id == matrix.client.userID) continue;
-
-      if (member.membership == Membership.invite) {
-        return UserStatus.requested;
-      }
-
-      if (member.membership == Membership.join) {
-        return UserStatus.friends;
-      }
-
-      if (member.membership == Membership.ban) {
-        return UserStatus.blocked;
+    /// TODO: investigate why direct chats aren't updating
+    //final roomId = matrix.client.getDirectChatFromUserId(userId);
+    final pendingRequests = await ref.watch(outgoingRequestsProvider.future);
+    // Loop through the relationships, try to find a match
+    for (final pendingRequest in pendingRequests) {
+      if (pendingRequest.other.id == userId) {
+        return pendingRequest.other.membership;
       }
     }
-
-
-
-    /// Since room does exist, see if users are blocked
-    /// final room = matrix.client.getRoomById(roomId);
-
-    /// TODO: implement some check to see if the user is banned or not
-    /// If the user is banned, return [UserStatus.banned]
-    
-    /// User is not uncontacted, requested or banned
-    return UserStatus.friends;
+    // no relationship
+    return null;
   }
+
 
   /// Send a friendship request to this user
   /// 
@@ -341,79 +294,79 @@ class UserRelationshipNotifier extends AsyncNotifier<UserStatus> {
   FutureOr<String?> sendRequest() async {
     
     final matrix = await ref.read(matrixServiceProvider.future);
+    final currentStatus = state.value;
 
-    final currentStatus = state.value!;
+    // If there's already a relationship, void
+    if (currentStatus != null) {
+      return null;
+    }
 
+    /// Allow a request if
+    /// - no relationship
+    /// - or previously left
+    /// - but NOT banned
     if (
-      currentStatus == UserStatus.uncontacted && 
-      currentStatus != UserStatus.blocked
+      currentStatus != Membership.ban
     ) {
       /// No chat and not blocked so allow friend request
+      print("Creating a room for $userId");
       final roomId = await matrix.client.createRoom(
         invite: [userId],
         isDirect: true,
       );
 
       /// Update state to show requested
-      state = AsyncData(UserStatus.requested);
-
+      state = AsyncData(Membership.invite);
       /// Update linked providers
       ref.invalidate(outgoingRequestsProvider);
 
       return roomId;
-    } else {
-      /// If already mates, sends the known room Id
-      /// TODO: come up with better logic
-      /// This is a function to make a friend request,
-      /// not check on pre-existing friends?
-      return matrix.client.getDirectChatFromUserId(userId);
     }
+
+    // blocked or already exists
+    return null;
   }
+}
 
-  /// View your friend requests
-  // FutureOr<void> viewRequests() async {
-    
-  //   final matrix = await ref.read(matrixServiceProvider.future);
+/// Make a class to provide the current state
+class PendingRequest {
+  final Room room;
+  final User other;
 
-  //   final allDirectChats = matrix.client.directChats;
-
-  //   //final uri = Map.fromEntries(avatarUrl.entries)['avatar_url'] as String?;
-
-  //   print(allDirectChats);
-    
-  // }
+  PendingRequest(this.room, this.other);
 }
 
 final outgoingRequestsProvider = 
-  AsyncNotifierProvider<OutgoingRequestsNotifier, List<Room>>(
+  AsyncNotifierProvider<OutgoingRequestsNotifier, List<PendingRequest>>(
     OutgoingRequestsNotifier.new,
   );
 
-class OutgoingRequestsNotifier extends AsyncNotifier<List<Room>> {
+class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
   @override
-  FutureOr<List<Room>> build() async {
-    
-    final matrix = await ref.watch(matrixServiceProvider.future);
+  FutureOr<List<PendingRequest>> build() async {
 
+    final matrix = await ref.watch(matrixServiceProvider.future);
     final rooms = matrix.client.rooms;
 
-    final pending = <Room>[];
-
+    final pending = <PendingRequest>[];
     for (final room in rooms) {
-      // Skip if groupchat
-      if (!room.isDirectChat) continue;
+      /// TODO: investigate why direct chats didn't work here
+      /// if (!room.isDirectChat) continue;
+      // if (!room.isDirectChat) {
+      //   print("Room ${room.id} is not a direct chat");
+      // }
 
-      final members = room.getParticipants();
+      final members = await room.requestParticipants();
 
       // DM check
       if (members.length != 2) continue;
 
-      for (final member in members) {
-        if (member.id == matrix.client.userID) continue;
+      final other = members.firstWhere(
+        (m) => m.id != matrix.client.userID
+      );
 
-        if (member.membership == Membership.invite) {
-          pending.add(room);
-        }
+      if (other.membership == Membership.invite) {
+        pending.add(PendingRequest(room, other));
       }
     }
     return pending;

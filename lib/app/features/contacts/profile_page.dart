@@ -19,8 +19,7 @@ class ProfilePage extends ConsumerWidget {
     final asyncProfilePhoto = ref.watch(profilePhotoProvider(userId));
     /// Grab the provider to see your relationship to this user
     /// TODO: Add proper error handling to this 
-    final asyncUserRelationship = ref.watch(userRelationshipProvider(userId));
-
+    final relationship = ref.watch(userRelationshipProvider(userId)).value;
     // TODO: implement build
     return shadcn.ShadcnUI(
       child: (asyncProfile).when(
@@ -29,73 +28,64 @@ class ProfilePage extends ConsumerWidget {
             appBar: AppBar(
               title: Text(profile.displayName ?? userId).h4,
             ),
-            body: asyncUserRelationship.when(
-              data: (userRelationship) {
-                return Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          GoRouter.of(context).go('/contacts/search/$userId/profile_photo_$userId');
-                        },
-                        child: asyncProfilePhoto.when(
-                          data: (image) {
-                            return shadcn.Avatar(
-                              initials: profile.displayName != null 
-                                ? profile.displayName![0].toUpperCase()
-                                : userId[0].toUpperCase(),
-                              provider: image != null 
-                                ? MemoryImage(image.data)
-                                : null,
-                              size: 130,
-                            );
-                          }, 
-                          error: (e, _) {
-                            return Center(child: Text('Error: $e'));
-                          }, 
-                          loading: () => Center(child: CircularProgressIndicator(),)
-                        ),
-                      ),
-                      SizedBox(height: 16,),
-                      Text(
-                        userId,
-                        //style: Theme.of(context).textTheme.bodyMedium,
-                        style: TextStyle(
-                          fontSize: 16
-                        ),
-                      ).muted,
-                      SizedBox(height: 16,),
-                      SizedBox(
-                        width: double.infinity,
-                        child: shadcn.Button.primary(
-                          /// TODO: Check logic here 
-                          enabled: userRelationship == UserStatus.uncontacted,
-                          /// TODO: make this button reactive to all 
-                          /// possible values of [UserStatus]
-                          child: Text(
-                            userRelationship == UserStatus.uncontacted
-                            ? 'Add Friend'
-                            : 'Already mates!'
-                          ),
-                          onPressed: () {
-                            shadcn.openSheet(
-                              context: context, 
-                              builder: (context) {
-                                return buildFriendInviteDrawer(context, ref, profile);
-                              }, 
-                              position: shadcn.OverlayPosition.bottom
-                            );
-                          }, 
-                        )
-                      )
-                    ],
+            body: Padding(
+              padding: EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      GoRouter.of(context).go('/contacts/search/$userId/profile_photo_$userId');
+                    },
+                    child: asyncProfilePhoto.when(
+                      data: (image) {
+                        return shadcn.Avatar(
+                          initials: profile.displayName != null 
+                            ? profile.displayName![0].toUpperCase()
+                            : userId[0].toUpperCase(),
+                          provider: image != null 
+                            ? MemoryImage(image.data)
+                            : null,
+                          size: 130,
+                        );
+                      }, 
+                      error: (e, _) {
+                        return Center(child: Text('Error: $e'));
+                      }, 
+                      loading: () => Center(child: CircularProgressIndicator(),)
+                    ),
                   ),
-                );
-              }, 
-              error: (e, _) => Center(child: Text('Error: $e'),), 
-              loading: () => Center(child: CircularProgressIndicator(),)
+                  SizedBox(height: 16,),
+                  Text(
+                    userId,
+                    style: TextStyle(
+                      fontSize: 16
+                    ),
+                  ).muted,
+                  SizedBox(height: 16,),
+                  SizedBox(
+                    width: double.infinity,
+                    child: shadcn.Button.primary(
+                      /// TODO: Check logic here 
+                      enabled: relationship == null,
+                      onPressed: relationship.canSendRequest
+                        ? () {
+                          shadcn.openSheet(
+                            context: context, 
+                            builder: (context) {
+                              return buildFriendInviteDrawer(context, ref, profile);
+                            }, 
+                            position: shadcn.OverlayPosition.bottom
+                          );
+                        }
+                      : null,
+                      child: Text(
+                        relationship.label
+                      ),
+                    ),
+                  )
+                ],
+              ),
             )
           );
         }, 
