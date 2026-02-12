@@ -257,76 +257,54 @@ class ProfileNotifier extends AsyncNotifier<Profile> {
   }
 }
 
-/// Check the relationship with just one user 
-/// 
-/// Will make use of the [UserStatus] enum
-final userRelationshipProvider = 
-  AsyncNotifierProvider.family<
-    UserRelationshipNotifier,
-    Membership?,
-    String
-  >(UserRelationshipNotifier.new);
 
-class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
-  UserRelationshipNotifier(this.userId);
-  final String userId;
-
-  @override
-  FutureOr<Membership?> build() async {
-    /// Have these two users got a DM going already?
-    /// TODO: investigate why direct chats aren't updating
-    //final roomId = matrix.client.getDirectChatFromUserId(userId);
-    final pendingRequests = await ref.watch(outgoingRequestsProvider.future);
-    // Loop through the relationships, try to find a match
-    for (final pendingRequest in pendingRequests) {
-      if (pendingRequest.other.id == userId) {
-        return pendingRequest.other.membership;
-      }
-    }
-    // no relationship
-    return null;
-  }
-
-
-  /// Send a friendship request to this user
-  /// 
-  /// TODO: implement proper checks for banned users
-  FutureOr<String?> sendRequest() async {
+  // /// Send a friendship request to this user
+  // /// 
+  // /// TODO: implement proper checks for banned users
+  // FutureOr<String?> sendRequest() async {
     
-    final matrix = await ref.read(matrixServiceProvider.future);
-    final currentStatus = state.value;
+  //   final matrix = await ref.read(matrixServiceProvider.future);
+  //   final currentStatus = state.value;
 
-    // If there's already a relationship, void
-    if (currentStatus != null) {
-      return null;
-    }
+  //   // If there's already a relationship, void
+  //   if (currentStatus != null) {
+  //     return null;
+  //   }
 
-    /// Allow a request if
-    /// - no relationship
-    /// - or previously left
-    /// - but NOT banned
-    if (
-      currentStatus != Membership.ban
-    ) {
-      /// No chat and not blocked so allow friend request
-      print("Creating a room for $userId");
-      final roomId = await matrix.client.createRoom(
-        invite: [userId],
-        isDirect: true,
-      );
+  //   /// Allow a request if
+  //   /// - no relationship
+  //   /// - or previously left
+  //   /// - but NOT banned
+  //   if (
+  //     currentStatus != Membership.ban
+  //   ) {
+  //     /// No chat and not blocked so allow friend request
+  //     print("Creating a room for $userId");
+  //     final roomId = await matrix.client.createRoom(
+  //       invite: [userId],
+  //       isDirect: true,
+  //     );
 
-      /// Update state to show requested
-      state = AsyncData(Membership.invite);
-      /// Update linked providers
-      ref.invalidate(outgoingRequestsProvider);
+  //     /// Update state to show requested
+  //     //state = AsyncData(Membership.invite);
+  //     /// Update linked providers
+  //     ref.invalidate(outgoingRequestsProvider);
+  //     //ref.invalidate(userRelationshipProvider);
 
-      return roomId;
-    }
+  //     return roomId;
+  //   }
 
-    // blocked or already exists
-    return null;
-  }
-}
+  //   // blocked or already exists
+  //   return null;
+  // }
+
+  // FutureOr<void> cancelRequest(Room room) async {
+  //   room.leave();
+  //   room.forget();
+
+  //   ref.invalidate(outgoingRequestsProvider);
+  // }
+
 
 /// Make a class to provide the current state
 class PendingRequest {
@@ -370,5 +348,55 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
       }
     }
     return pending;
+  }
+
+  FutureOr<void> sendRequest(String userId) async {
+    final matrix = await ref.watch(matrixServiceProvider.future);
+
+    await matrix.client.createRoom(
+      invite: [userId],
+      isDirect: true,
+    );
+
+    ref.invalidateSelf();
+  }
+
+  FutureOr<void> cancelRequest(PendingRequest req) async {
+    await req.room.leave();
+    await req.room.forget();
+
+    ref.invalidateSelf();
+  }
+}
+
+/// Check the relationship with just one user 
+/// 
+/// Will make use of the [UserStatus] enum
+final userRelationshipProvider = 
+  AsyncNotifierProvider.family<
+    UserRelationshipNotifier,
+    Membership?,
+    String
+  >(UserRelationshipNotifier.new);
+
+class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
+  UserRelationshipNotifier(this.userId);
+  final String userId;
+
+  @override
+  FutureOr<Membership?> build() async {
+    /// Have these two users got a DM going already?
+    /// TODO: investigate why direct chats aren't updating
+    //final roomId = matrix.client.getDirectChatFromUserId(userId);
+    final pendingRequests = await ref.watch(outgoingRequestsProvider.future);
+    // Loop through the relationships, try to find a match
+    for (final pendingRequest in pendingRequests) {
+      if (pendingRequest.other.id == userId) {
+        return pendingRequest.other.membership;
+      }
+    }
+    /// TODO: implement other relationship types
+    // no relationship
+    return null;
   }
 }

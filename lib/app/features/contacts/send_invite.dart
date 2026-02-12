@@ -12,7 +12,7 @@ Widget buildFriendInviteDrawer(
 ) {
   String userId = profile.userId;
   final asyncProfilePhoto = ref.watch(profilePhotoProvider(userId));
-  final relationship = ref.watch(userRelationshipProvider(userId)).value;
+  final relationship = ref.watch(userRelationshipProvider(userId)).requireValue;
 
   return shadcn.ShadcnUI(
     child: SizedBox(
@@ -80,12 +80,12 @@ Widget buildFriendInviteDrawer(
                     
                     onPressed: () async {
                       /// Send out room invite via provider
-                      final userRelationship = await ref.read(userRelationshipProvider(userId).future);
+                      //final userRelationship = await ref.read(userRelationshipProvider(userId).future);
 
                       if (relationship == null) {
                         ref
-                          .read(userRelationshipProvider(userId).notifier)
-                          .sendRequest();
+                          .read(outgoingRequestsProvider.notifier)
+                          .sendRequest(userId);
                       }
 
                       await shadcn.closeSheet(context);

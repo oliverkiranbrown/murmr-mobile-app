@@ -8,7 +8,7 @@ import 'package:matrix/matrix_api_lite/generated/model.dart';
 extension MembershipUI on Membership? {
   String get label => switch (this) {
     null => 'Add Friend',
-    Membership.invite => 'Request sent',
+    Membership.invite => 'Cancel request',
     Membership.join => 'Message',
     Membership.ban => 'Blocked',
     _ => 'Unsupported state'

@@ -19,7 +19,7 @@ class ProfilePage extends ConsumerWidget {
     final asyncProfilePhoto = ref.watch(profilePhotoProvider(userId));
     /// Grab the provider to see your relationship to this user
     /// TODO: Add proper error handling to this 
-    final relationship = ref.watch(userRelationshipProvider(userId)).value;
+    final asyncRelationship = ref.watch(userRelationshipProvider(userId));
     // TODO: implement build
     return shadcn.ShadcnUI(
       child: (asyncProfile).when(
@@ -63,26 +63,30 @@ class ProfilePage extends ConsumerWidget {
                     ),
                   ).muted,
                   SizedBox(height: 16,),
-                  SizedBox(
-                    width: double.infinity,
-                    child: shadcn.Button.primary(
-                      /// TODO: Check logic here 
-                      enabled: relationship == null,
-                      onPressed: relationship.canSendRequest
-                        ? () {
-                          shadcn.openSheet(
-                            context: context, 
-                            builder: (context) {
-                              return buildFriendInviteDrawer(context, ref, profile);
-                            }, 
-                            position: shadcn.OverlayPosition.bottom
-                          );
-                        }
-                      : null,
-                      child: Text(
-                        relationship.label
+                  asyncRelationship.when(
+                    error: (e, _) => Center(child: Text("Error: $e"),), 
+                    loading: () => CircularProgressIndicator(),
+                    data: (relationship) => SizedBox(
+                      width: double.infinity,
+                      child: shadcn.Button.primary(
+                        /// TODO: Check logic here 
+                        enabled: relationship == null,
+                        onPressed: relationship.canSendRequest
+                          ? () {
+                            shadcn.openSheet(
+                              context: context, 
+                              builder: (context) {
+                                return buildFriendInviteDrawer(context, ref, profile);
+                              }, 
+                              position: shadcn.OverlayPosition.bottom
+                            );
+                          }
+                        : null,
+                        child: Text(
+                          relationship.label
+                        ),
                       ),
-                    ),
+                    )
                   )
                 ],
               ),

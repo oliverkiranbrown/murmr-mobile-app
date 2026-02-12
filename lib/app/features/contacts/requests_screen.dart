@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
+import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:matrix/matrix_api_lite/generated/model.dart';
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
@@ -10,6 +12,7 @@ class RequestsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncRequests = ref.watch(outgoingRequestsProvider);
+    
 
     return shadcn.ShadcnUI(
       child: Scaffold(
@@ -41,7 +44,13 @@ class RequestsScreen extends ConsumerWidget {
               itemCount: pendingRequests.length,
               itemBuilder: (context, index) {
                 final pendingRequest = pendingRequests[index];
-
+                final relationship = ref.watch(userRelationshipProvider(pendingRequest.other.id)).requireValue;
+                /// Create a label for the inverse action
+                final label = switch (relationship) {
+                  Membership.invite => 'Cancel',
+                  Membership.ban => 'Blocked',
+                  _ => 'Not implemented'
+                };
                 return ListTile(
                   leading: CircleAvatar(
                     child: Text(pendingRequest.other.id[1].toUpperCase()),
@@ -50,7 +59,17 @@ class RequestsScreen extends ConsumerWidget {
                     pendingRequest.other.displayName 
                     ?? pendingRequest.other.id
                   ),
-                  subtitle: Text('Pending request'),
+                  subtitle: Text(pendingRequest.room.id),//Text(pendingRequest.other.id).muted,
+                  trailing: TextButton(
+                    onPressed: () async {
+                      /// For this room, retract the creation and close
+                      ref
+                        .read(outgoingRequestsProvider.notifier)
+                        .cancelRequest(pendingRequest);
+                      //print("Deleted room ${pendingRequest.room.id} containing ${pendingRequest.other.id}");
+                    }, 
+                    child: Text(label)
+                  )
                 );
               },
             );
