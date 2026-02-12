@@ -13,6 +13,9 @@ final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
   return service;
 });
 
+/// Listen to the stream to auto-updates
+
+
 /// Grab user display name
 /// TODO: Apply DRY and simplify code
 final userDisplayNameProvider = 
@@ -320,11 +323,13 @@ final outgoingRequestsProvider =
   );
 
 class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
+
   @override
   FutureOr<List<PendingRequest>> build() async {
 
     final matrix = await ref.watch(matrixServiceProvider.future);
     final rooms = matrix.client.rooms;
+    print("There are ${rooms.length} rooms");
 
     final pending = <PendingRequest>[];
     for (final room in rooms) {
@@ -333,6 +338,10 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
       // if (!room.isDirectChat) {
       //   print("Room ${room.id} is not a direct chat");
       // }
+      final membs = await room.requestParticipants();
+      for (final m in membs) {
+        print("${m.displayName} is in room ${room.id}");
+      }
 
       final members = await room.requestParticipants();
 
@@ -345,6 +354,7 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
 
       if (other.membership == Membership.invite) {
         pending.add(PendingRequest(room, other));
+        print("Other ${other.id} invired");
       }
     }
     return pending;
@@ -353,19 +363,23 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
   FutureOr<void> sendRequest(String userId) async {
     final matrix = await ref.watch(matrixServiceProvider.future);
 
-    await matrix.client.createRoom(
+    final id = await matrix.client.createRoom(
       invite: [userId],
       isDirect: true,
     );
 
-    ref.invalidateSelf();
+    print("Made room $id");
+
+    //matrix.client.oneShotSync();
+
+    ref.invalidateSelf(asReload: true);
   }
 
   FutureOr<void> cancelRequest(PendingRequest req) async {
     await req.room.leave();
     await req.room.forget();
 
-    ref.invalidateSelf();
+    ref.invalidateSelf(asReload: true);
   }
 }
 
@@ -388,7 +402,9 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
     /// Have these two users got a DM going already?
     /// TODO: investigate why direct chats aren't updating
     //final roomId = matrix.client.getDirectChatFromUserId(userId);
-    final pendingRequests = await ref.watch(outgoingRequestsProvider.future);
+    final pendingRequests = ref.watch(outgoingRequestsProvider).value ?? [];
+    //print(pendingRequests);
+    print("These are all the pending requesrts: $pendingRequests");
     // Loop through the relationships, try to find a match
     for (final pendingRequest in pendingRequests) {
       if (pendingRequest.other.id == userId) {

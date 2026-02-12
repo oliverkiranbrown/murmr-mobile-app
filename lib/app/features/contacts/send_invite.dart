@@ -81,12 +81,13 @@ Widget buildFriendInviteDrawer(
                     onPressed: () async {
                       /// Send out room invite via provider
                       //final userRelationship = await ref.read(userRelationshipProvider(userId).future);
-
+                      print("Mading room");
                       if (relationship == null) {
                         ref
                           .read(outgoingRequestsProvider.notifier)
                           .sendRequest(userId);
                       }
+                      print("Room made");
 
                       await shadcn.closeSheet(context);
                       
