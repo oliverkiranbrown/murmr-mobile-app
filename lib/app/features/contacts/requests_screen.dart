@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:matrix/matrix_api_lite/generated/model.dart';
 
@@ -59,14 +58,13 @@ class RequestsScreen extends ConsumerWidget {
                     pendingRequest.other.displayName 
                     ?? pendingRequest.other.id
                   ),
-                  subtitle: Text(pendingRequest.room.id),//Text(pendingRequest.other.id).muted,
+                  subtitle: Text(pendingRequest.other.id).muted,
                   trailing: TextButton(
                     onPressed: () async {
                       /// For this room, retract the creation and close
                       ref
                         .read(outgoingRequestsProvider.notifier)
                         .cancelRequest(pendingRequest);
-                      //print("Deleted room ${pendingRequest.room.id} containing ${pendingRequest.other.id}");
                     }, 
                     child: Text(label)
                   )

@@ -1,7 +1,6 @@
 import 'package:matrix/matrix.dart';
 import 'package:sqflite/sqflite.dart'; // local storage (cache)
 import 'package:path/path.dart';
-import 'package:matrix/matrix_api_lite/generated/api.dart';
 
 class MatrixService {
   // private variable, assigned once, initalise later
@@ -9,10 +8,9 @@ class MatrixService {
   // Define a public getter for the client.
   Client get client => _client;
 
-  // Define the same for the API
-  late final Api _api;
-  // Define public getter
-  Api get api => _api;
+  /// Expose the sync stream
+  //late final Stream<SyncUpdate> _client.onSync.stream;
+  Stream<SyncUpdate> get onSync => _client.onSync.stream;
 
   /// Utility to open local cache for local storage
   /// 
@@ -83,15 +81,4 @@ class MatrixService {
     //_client.getUser = response.userId;
     return res;
   }
-
-  
-
-  Future<void> setDisplayName({
-    required String displayname
-  }) async {
-
-    //await _client.api
-
-  }
-
 }
