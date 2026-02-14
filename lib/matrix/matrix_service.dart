@@ -1,3 +1,4 @@
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:matrix/matrix.dart';
 import 'package:sqflite/sqflite.dart'; // local storage (cache)
 import 'package:path/path.dart';
@@ -11,6 +12,26 @@ class MatrixService {
   /// Expose the sync stream
   //late final Stream<SyncUpdate> _client.onSync.stream;
   Stream<SyncUpdate> get onSync => _client.onSync.stream;
+
+  /// Initalise the matrix client.
+  /// 
+  /// Prepares the client instance. 
+  /// No login or sync here. 
+  Future<void> init() async {
+    // Build the local cache
+    var database = await _createMatrixDatabase();
+    // Create the connection
+    _client = Client(
+      'murmr_ess', 
+      // Store state in memory
+      database: database
+      // TODO: add encryption later...
+    );
+    
+    /// Check the homeserver. Needed for [login]
+    /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
+    await _prepareHomeserver();
+  }
 
   /// Utility to open local cache for local storage
   /// 
@@ -39,28 +60,6 @@ class MatrixService {
     );
   }
 
-  
-  /// Initalise the matrix client.
-  /// 
-  /// Prepares the client instance. 
-  /// No login or sync here. 
-  Future<void> init() async {
-    // Build the local cache
-    var database = await _createMatrixDatabase();
-    // Create the connection
-    _client = Client(
-      'murmr_ess', 
-      // Store state in memory
-      database: database
-      // TODO: add encryption later...
-    );
-    
-    /// Check the homeserver. Needed for [login]
-    /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
-    await _prepareHomeserver();
-  
-  }
-
   /// Log the user in with password auth
   /// 
   /// TODO: Add better auth after properly understanding account persistance in matrix
@@ -80,5 +79,65 @@ class MatrixService {
     // Set internally but will set explicly for debugging
     //_client.getUser = response.userId;
     return res;
+  }
+
+  /// Defer login / account registration to MAS
+  Future<void> loginWithOIDC() async {
+    
+    // Could use in-built function here
+    await _prepareHomeserver();
+
+    final (_,_,_,authMetadata) = await _client.checkHomeserver(
+      Uri.https('murmr.localhost')
+    );
+
+    const clientUri = 'https://murmr.localhost';
+    const redirectUri = 'localhost.murmr:/auth';
+
+
+    /// Following docs, let's fetch the auth metadata from homeserver
+    final oidcClientData = await _client.registerOidcClient(
+      redirectUris: [Uri.parse(redirectUri)], 
+      //redirectUris: [Uri.parse('murmr://auth')], 
+      applicationType: OidcApplicationType.native, 
+      clientInformation: OidcClientInformation(
+        clientName: 'murmr', 
+        /// TODO: fill this out with proper info
+        clientUri: Uri.parse(clientUri), 
+        logoUri: Uri.parse(clientUri), 
+        tosUri: Uri.parse(clientUri), 
+        policyUri: Uri.parse(clientUri)
+      )
+    );
+
+    /// 3. Create a new OIDC login session
+    final session = await _client.initOidcLoginSession(
+      oidcClientData: oidcClientData, 
+      redirectUri: Uri.parse(redirectUri)
+      //redirectUri: Uri.parse('murmr://auth')
+    );
+
+    /// 4. Open browser in UI, redirect to homeserver and get code returned
+    final returnUrlString = await FlutterWebAuth2.authenticate(
+      url: session.authenticationUri.toString(), 
+      /// Which page to direct to on success?
+      callbackUrlScheme: "murmr"
+    );
+
+    final returnUrl = Uri.parse(returnUrlString);
+
+    final queryParameters = returnUrl.hasFragment
+      ? Uri.parse(returnUrl.fragment).queryParameters
+      : returnUrl.queryParameters;
+
+    final code = queryParameters['code'] as String;
+    final state = queryParameters['state'] as String;
+
+    /// Now we have code, can just login 
+    await _client.oidcLogin(
+      session: session, 
+      code: code, 
+      state: state
+    );
   }
 }

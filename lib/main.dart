@@ -1,6 +1,6 @@
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
-//import 'app/router/router_provider.dart';
+import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
 import 'app/router/router_provider.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -8,10 +8,10 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 /// https://cjycode.com/flutter_rust_bridge/quickstart
 /// Needed for MAS potentially?
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  //await RustLib.init();
+  await vod.init();
 
   runApp(const ProviderScope(child: MyApp()));
 }

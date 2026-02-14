@@ -71,9 +71,10 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                 child: shadcn.Button.text(child: Text('Edit')),
               ),
               SizedBox(height: 32,),
-              //Text(user.displayname ?? 'No Display Name').h4
+              
+              /// Display Name
               _inputPopup(
-                label: 'Display Name',
+                label: 'Display name',
                 data: displayname,
                 context: context,
                 ref: ref,
@@ -81,7 +82,8 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                 //data: user.displayname ?? 'No Display Name'
               ),
               SizedBox(height: 32,),
-              //Text(user.displayname ?? 'No Display Name').h4
+
+              /// Username Display
               _inputPopup(
                 label: 'Username',
                 data: userId,
@@ -89,7 +91,19 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                 ref: ref,
                 sheet: null
                 //data: user.displayname ?? 'No Display Name'
-              )
+              ),
+              SizedBox(height: 32,),
+
+              /// Display Name
+              _inputPopup(
+                label: 'Phone number',
+                data: displayname,
+                context: context,
+                ref: ref,
+                sheet: _buildDisplayNameSheet(context, ref, displayname)
+                //data: user.displayname ?? 'No Display Name'
+              ),
+              SizedBox(height: 32,),
             ],
           ),
         )

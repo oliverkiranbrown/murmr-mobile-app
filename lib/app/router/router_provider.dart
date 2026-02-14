@@ -61,6 +61,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/search',
                 builder: (context, state) => SearchScreen(),
                 routes: [
+                  // profiles under search screen
                   GoRoute(
                     path: '/:userId',
                     builder: (context, state) {
@@ -82,6 +83,25 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/requests',
                 builder: (context, state) => RequestsScreen(),
+                routes: [
+                  // Profile screen from requests
+                  GoRoute(
+                    path: '/:userId',
+                    builder: (context, state) {
+                      final userId = state.pathParameters['userId']!;
+                      return ProfilePage(userId: userId);
+                    },
+                    routes: [
+                      GoRoute(
+                        path: '/profile_photo_:userId',
+                        builder: (context, state) {
+                          final userId = state.pathParameters['userId']!;
+                          return ProfilePicturePage(userId: userId);
+                        },
+                      )
+                    ]
+                  )
+                ]
               )
             ]
           ),

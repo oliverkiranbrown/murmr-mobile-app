@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_contacts/properties/phone.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
 import 'package:matrix/matrix.dart';
@@ -19,8 +20,6 @@ final matrixSyncProvider = StreamProvider<SyncUpdate>((ref) async* {
   final matrix = await ref.watch(matrixServiceProvider.future);
   yield* matrix.onSync;
 });
-
-
 
 /// Grab user display name
 /// TODO: Apply DRY and simplify code
@@ -129,9 +128,6 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
     )); 
   }
 }
-
-
-
 
 /// Ability to search through user directory
 /// 
@@ -332,7 +328,10 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
   FutureOr<void> cancelUserRequest(String userId) async {
     
     final matrix = await ref.read(matrixServiceProvider.future);
-    final rooms = matrix.client.rooms;
+    //final rooms = matrix.client.rooms;
+    /// Make a copy of the rooms so you don't mutate something  
+    /// you're streaming the state of 
+    final rooms = List<Room>.from(matrix.client.rooms);
 
     for (final room in rooms) {
       final members = await room.requestParticipants();
@@ -346,6 +345,7 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
       if (other.id == userId) {
         await room.leave();
         await room.forget();
+        return; // stop once found
       }
     }
   }
@@ -401,3 +401,4 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
     /// No need to invalidate
   }
 }
+

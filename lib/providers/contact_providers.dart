@@ -23,4 +23,5 @@ Future<List<Contact>> _loadContacts() async {
 
   final contacts = await FlutterContacts.getContacts();
   return contacts;
+
 }

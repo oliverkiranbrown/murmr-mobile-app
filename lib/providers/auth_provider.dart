@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:matrix/matrix.dart';
 import 'dart:async';
 import 'matrix_providers.dart';
@@ -65,7 +67,33 @@ class AuthController extends AsyncNotifier<AuthState> {
     }
 
     return AuthState.unauthenticated;
-    
+  }
+
+  Future<void> signInWithOIDC() async {
+    state = const AsyncLoading();
+
+    try {
+      final matrix = await ref.read(matrixServiceProvider.future);
+      await matrix.loginWithOIDC();
+
+      ref
+        .read(userIdProvider.notifier)
+        .set(matrix.client.userID!);
+
+      state = const AsyncData(AuthState.authenticated);
+    } on PlatformException catch (e) {
+      if (e.code == 'CANCELED') {
+        // user closed Safari → clean abort
+        print("User cancelled OIDC login");
+
+        // IMPORTANT: reset any auth state
+        await resetAuthAttempt();
+
+        return;
+      } else {
+        rethrow;
+      }
+    }
   }
 
   Future<void> signIn(
@@ -94,11 +122,20 @@ class AuthController extends AsyncNotifier<AuthState> {
   Future<void> signOut() async {
     final matrix = await ref.read(matrixServiceProvider.future);
     
-    await matrix.client.logout();
     await matrix.client.clearCache();
-
+    /// Forget user existed on this device
     ref.read(userIdProvider.notifier).clear();
 
+    state = const AsyncData(AuthState.unauthenticated);
+  }
+
+  Future<void> resetAuthAttempt() async {
+    final matrix = await ref.read(matrixServiceProvider.future);
+
+    // Kill any partial state
+    await matrix.client.clearCache();
+
+    // Reset your Riverpod state
     state = const AsyncData(AuthState.unauthenticated);
   }
   
