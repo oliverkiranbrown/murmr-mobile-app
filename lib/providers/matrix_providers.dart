@@ -8,7 +8,7 @@ import '../matrix/matrix_service.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Provide a single instance of MatrixService
-final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
+final matrixServiceProvider = FutureProvider.autoDispose<MatrixService>((ref) async {
   final service = MatrixService();
   await service.init();
   return service;
@@ -33,9 +33,7 @@ class UserDisplayNameNotifier extends AsyncNotifier<String?> {
     final matrix = await ref.watch(matrixServiceProvider.future);
     final userId = matrix.client.userID;
 
-    if (userId == null) {
-      throw StateError('User ID not found');
-    }
+    if (userId == null) return null;
 
     /// Following: https://spec.matrix.org/v1.17/client-server-api/#get_matrixclientv3profileuseridkeyname
     final displayname = await matrix.client.getProfileField(userId, 'displayname');
@@ -82,9 +80,7 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
     final matrix = await ref.watch(matrixServiceProvider.future);
     final userId = matrix.client.userID;
 
-    if (userId == null) {
-      throw StateError('User ID not found');
-    }
+    if (userId == null) return null;
 
     /// This API call hits server directly rather than cache, getting the latest change instantly
     /// Following: https://spec.matrix.org/v1.17/client-server-api/#get_matrixclientv3profileuseridkeyname 

@@ -69,12 +69,20 @@ class AuthController extends AsyncNotifier<AuthState> {
     return AuthState.unauthenticated;
   }
 
-  Future<void> signInWithOIDC() async {
+  Future<void> signInWithOIDC({bool register = false}) async {
     state = const AsyncLoading();
 
     try {
       final matrix = await ref.read(matrixServiceProvider.future);
-      await matrix.loginWithOIDC();
+
+      /// Reset before starting OIDC login
+      await matrix.disposeClient();
+      await matrix.init();
+      matrix.onSync;
+
+      await matrix.loginWithOIDC(
+        register: register
+      );
 
       ref
         .read(userIdProvider.notifier)
@@ -90,9 +98,9 @@ class AuthController extends AsyncNotifier<AuthState> {
         await resetAuthAttempt();
 
         return;
-      } else {
-        rethrow;
-      }
+      }  
+      rethrow;
+      
     }
   }
 
@@ -125,12 +133,19 @@ class AuthController extends AsyncNotifier<AuthState> {
     await matrix.client.clearCache();
     /// Forget user existed on this device
     ref.read(userIdProvider.notifier).clear();
+    /// refresh provider on signout
+    ref.invalidate(matrixServiceProvider);
 
     state = const AsyncData(AuthState.unauthenticated);
   }
 
   Future<void> resetAuthAttempt() async {
     final matrix = await ref.read(matrixServiceProvider.future);
+
+    // force a logout
+    if (matrix.client.isLogged()) {
+      await matrix.client.logout();
+    }
 
     // Kill any partial state
     await matrix.client.clearCache();

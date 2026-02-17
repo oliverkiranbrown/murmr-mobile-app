@@ -104,11 +104,15 @@ class LoginSignupScreen extends ConsumerWidget {
                       ),
                       SizedBox(height: 12,),
 
-                      
-
                       // Already have account
-                      const shadcn.Button(
+                      shadcn.Button(
                         style: shadcn.ButtonVariance.ghost, 
+                        onPressed: () async {
+                          /// Register an account
+                          final auth = ref.read(authStateProvider.notifier);
+                          await auth.signInWithOIDC(register: true);
+                          
+                        },
                         child: Text('Create Account')
                         // implement user registration later
                       )

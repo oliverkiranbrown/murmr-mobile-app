@@ -4,14 +4,14 @@ import 'package:sqflite/sqflite.dart'; // local storage (cache)
 import 'package:path/path.dart';
 
 class MatrixService {
-  // private variable, assigned once, initalise later
-  late final Client _client;
+  // private variable, created on login
+  Client? _client;
   // Define a public getter for the client.
-  Client get client => _client;
+  Client get client => _client!;
 
   /// Expose the sync stream
   //late final Stream<SyncUpdate> _client.onSync.stream;
-  Stream<SyncUpdate> get onSync => _client.onSync.stream;
+  Stream<SyncUpdate> get onSync => _client!.onSync.stream;
 
   /// Initalise the matrix client.
   /// 
@@ -31,6 +31,16 @@ class MatrixService {
     /// Check the homeserver. Needed for [login]
     /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
     await _prepareHomeserver();
+  }
+
+  Future<void> disposeClient() async {
+    if (_client != null) {
+      if (_client!.isLogged()) {
+        await client.logout();
+      }
+      await _client!.clearCache();
+      _client = null;
+    }
   }
 
   /// Utility to open local cache for local storage
@@ -54,7 +64,7 @@ class MatrixService {
 
   /// Check homeserver
   Future<void> _prepareHomeserver() async {
-    await _client.checkHomeserver(
+    await _client!.checkHomeserver(
       Uri.parse('http://murmr.localhost').stripTrailingSlash(),
       fetchAuthMetadata: true
     );
@@ -70,7 +80,7 @@ class MatrixService {
     /// Ensure homeserver context exists
     await _prepareHomeserver();
 
-    final res = await _client.login(
+    final res = await _client!.login(
       LoginType.mLoginPassword,
       identifier: AuthenticationUserIdentifier(user: username),
       password: password
@@ -82,12 +92,12 @@ class MatrixService {
   }
 
   /// Defer login / account registration to MAS
-  Future<void> loginWithOIDC() async {
+  Future<void> loginWithOIDC({bool register = false}) async {
     
     // Could use in-built function here
     await _prepareHomeserver();
 
-    final (_,_,_,authMetadata) = await _client.checkHomeserver(
+    final (_,_,_,authMetadata) = await _client!.checkHomeserver(
       Uri.https('murmr.localhost')
     );
 
@@ -96,7 +106,7 @@ class MatrixService {
 
 
     /// Following docs, let's fetch the auth metadata from homeserver
-    final oidcClientData = await _client.registerOidcClient(
+    final oidcClientData = await _client!.registerOidcClient(
       redirectUris: [Uri.parse(redirectUri)], 
       //redirectUris: [Uri.parse('murmr://auth')], 
       applicationType: OidcApplicationType.native, 
@@ -111,9 +121,10 @@ class MatrixService {
     );
 
     /// 3. Create a new OIDC login session
-    final session = await _client.initOidcLoginSession(
+    final session = await _client!.initOidcLoginSession(
       oidcClientData: oidcClientData, 
-      redirectUri: Uri.parse(redirectUri)
+      redirectUri: Uri.parse(redirectUri),
+      prompt: register ? 'create' : null
       //redirectUri: Uri.parse('murmr://auth')
     );
 
@@ -134,7 +145,7 @@ class MatrixService {
     final state = queryParameters['state'] as String;
 
     /// Now we have code, can just login 
-    await _client.oidcLogin(
+    await _client!.oidcLogin(
       session: session, 
       code: code, 
       state: state
