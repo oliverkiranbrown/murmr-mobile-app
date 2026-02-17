@@ -122,6 +122,8 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
 
     await matrix.client.setAvatar(matrixFile);
 
+    /// test for phones
+
     state = AsyncData(FileResponse(
       contentType: image.mimeType,
       data: bytes
