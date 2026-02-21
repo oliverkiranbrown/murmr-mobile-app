@@ -97,7 +97,7 @@ class MatrixService {
     // Could use in-built function here
     await _prepareHomeserver();
 
-    final (_,_,_,authMetadata) = await _client!.checkHomeserver(
+    final (_,_,_,_) = await _client!.checkHomeserver(
       Uri.https('murmr.localhost')
     );
 

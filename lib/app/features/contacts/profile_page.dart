@@ -120,6 +120,10 @@ class ProfilePage extends ConsumerWidget {
                             ),
                           );
                         }
+
+                        return Center(child: Text('No user relationship computed'));
+
+
                       }
                     )
                   )

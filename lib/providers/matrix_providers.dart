@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter_contacts/properties/phone.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
 import 'package:matrix/matrix.dart';
