@@ -18,7 +18,7 @@ class ProfilePage extends ConsumerWidget {
     final asyncProfilePhoto = ref.watch(profilePhotoProvider(userId));
     /// Grab the provider to see your relationship to this user
     /// TODO: Add proper error handling to this 
-    final asyncRelationship = ref.watch(userRelationshipProvider(userId));
+    final asyncRelationship = ref.read(userRelationshipProvider(userId));
     // TODO: implement build
     return shadcn.ShadcnUI(
       child: (asyncProfile).when(
@@ -73,7 +73,7 @@ class ProfilePage extends ConsumerWidget {
                         if (relationship.canSendRequest) {
                           return shadcn.Button.primary(
                             /// TODO: Check logic here 
-                            //enabled: relationship == null,
+                            // enabled: relationship == null,
                             onPressed: relationship.canSendRequest
                               ? () {
                                 shadcn.openSheet(
@@ -91,7 +91,9 @@ class ProfilePage extends ConsumerWidget {
                           );
                         }
 
+                        //
                         else if (relationship == Membership.invite) {
+                          print('can cancel event bc invieted to room');
                           return shadcn.Button.secondary(
                             /// TODO: Check logic here 
                             //enabled: relationship == null,
@@ -99,6 +101,19 @@ class ProfilePage extends ConsumerWidget {
                               ref
                                 .read(outgoingRequestsProvider.notifier)
                                 .cancelUserRequest(userId);
+                            },
+                            child: Text(
+                              relationship.label
+                            ),
+                          );
+                        }
+
+                        else if (relationship == Membership.join) {
+                          return shadcn.Button.secondary(
+                            /// TODO: Check logic here 
+                            //enabled: relationship == null,
+                            onPressed: () {
+                              /// TODO: Implement a revoke friendship tool
                             },
                             child: Text(
                               relationship.label

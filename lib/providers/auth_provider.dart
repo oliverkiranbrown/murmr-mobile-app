@@ -12,15 +12,17 @@ final authStateProvider =
   AsyncNotifierProvider<AuthController, AuthState>(AuthController.new);
 
 final userProfileProvider = FutureProvider<UserProfile>((ref) async {
-  final userId = ref.watch(userIdProvider);
+
+  /// grab the latest copy of matrix state from stream
+  ref.watch(matrixSyncProvider);
+  
+  final matrix = await ref.watch(matrixServiceProvider.future);
+  final userId = matrix.client.userID;
 
   if (userId == null) {
     throw StateError('User not authenticated');
   }
 
-  final matrix = await ref.watch(matrixServiceProvider.future);
-
-  print('called provider');
   // Get latest infomation from server
   final displayname = await matrix.client.getProfileField(userId, 'displayname');
   final avatarUrl = await matrix.client.getProfileField(userId, 'avatar_url');
@@ -33,6 +35,18 @@ final userProfileProvider = FutureProvider<UserProfile>((ref) async {
     displayname: Map.fromEntries(displayname.entries)['displayname'] as String?,    
   );
 });
+
+// final userIdProvider = 
+//   AsyncNotifierProvider<UserIdNotifier, String?>(UserIdNotifier.new);
+
+// class UserIdNotifier extends AsyncNotifier<String?> {
+//   @override
+//   FutureOr<String?> build() async {
+//     ref.watch(matrixSyncProvider);
+//     final matrix = await ref.read(matrixServiceProvider.future);
+//     return matrix.client.userID;
+//   }
+// }
 
 final userIdProvider = 
   NotifierProvider<UserIdNotifier, String?>(UserIdNotifier.new);
@@ -54,11 +68,15 @@ class AuthController extends AsyncNotifier<AuthState> {
 
   @override
   Future<AuthState> build() async {
+
+    /// grab the latest copy of matrix state from stream
+    ref.watch(matrixSyncProvider);
+
     final matrix = await ref.read(matrixServiceProvider.future);
     // neat if else
 
     if (matrix.client.isLogged()) {
-      // Rehydrate identity on app restart
+      //Rehydrate identity on app restart
       ref
         .read(userIdProvider.notifier)
         .set(matrix.client.userID!);
@@ -104,35 +122,14 @@ class AuthController extends AsyncNotifier<AuthState> {
     }
   }
 
-  Future<void> signIn(
-    String username,
-    String password
-  ) async {
-    state = const AsyncLoading();
-
-    try {
-      final matrix = await ref.read(matrixServiceProvider.future);
-      final loginResponse = 
-        await matrix.login(username: username, password: password);
-
-        // Persit userId in dedicated provider
-        ref
-          .read(userIdProvider.notifier)
-          .set(loginResponse.userId);
-      
-      state = const AsyncData(AuthState.authenticated);
-    } catch (e, st) {
-      state = AsyncError(e, st);
-      rethrow;
-    }
-  }
-
   Future<void> signOut() async {
     final matrix = await ref.read(matrixServiceProvider.future);
     
     await matrix.client.clearCache();
+    
     /// Forget user existed on this device
     ref.read(userIdProvider.notifier).clear();
+    
     /// refresh provider on signout
     ref.invalidate(matrixServiceProvider);
 

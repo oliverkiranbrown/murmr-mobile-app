@@ -4,16 +4,17 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
+import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import './edit_profile_photo_sheet.dart';
+import 'package:flutter/services.dart';
 
 class ProfileSettingsScreen extends HookConsumerWidget {
   const ProfileSettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // TODO: implement build
-    //final userProfile = ref.watch(userProfileProvider);
+
     final displayname = 
       ref.watch(userDisplayNameProvider).requireValue 
       ?? 'No Name Set';
@@ -176,6 +177,8 @@ class ProfileSettingsScreen extends HookConsumerWidget {
     String initialValue
   ) {
     final controller = TextEditingController(text: initialValue);
+    /// Avoid a display name that will break screen
+    const int maxDisplayNameLength = 15;
     return SafeArea(
       top: false,
       child: Padding(
@@ -200,7 +203,7 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                   onPressed: () async {
                     // logic for updating state based on controller value
                     final value = controller.text.trim();
-                    if (value.isEmpty) return;
+                    if (value.isEmpty || value.length > maxDisplayNameLength) return;
 
                     // Update state via riverpod notifier
                     await ref
@@ -221,6 +224,9 @@ class ProfileSettingsScreen extends HookConsumerWidget {
             shadcn.TextField(
               controller: controller,
               placeholder: Text('Enter your display name'),
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(maxDisplayNameLength)
+              ],
             ),
 
             SizedBox(height: 32,),
