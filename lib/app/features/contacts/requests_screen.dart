@@ -12,7 +12,6 @@ class RequestsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncRequests = ref.watch(outgoingRequestsProvider);
-    
 
     return shadcn.ShadcnUI(
       child: Scaffold(

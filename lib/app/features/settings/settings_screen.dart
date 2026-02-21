@@ -19,6 +19,8 @@ class SettingsScreen extends HookConsumerWidget {
 
 
     final userId = ref.watch(userIdProvider);
+
+    //final userPrfoile = ref.watch(userProfileProvider);
     
     final asyncDisplayName 
       = ref.watch(userDisplayNameProvider);
