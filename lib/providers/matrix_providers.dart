@@ -301,6 +301,8 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     final matrix = await ref.watch(matrixServiceProvider.future);
     final rooms = matrix.client.rooms;
 
+    print('There are ${rooms.length} rooms');
+
     final pending = <PendingRequest>[];
     for (final room in rooms) {
       /// TODO: investigate why direct chats didn't work here
@@ -309,8 +311,8 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
       //   print("Room ${room.id} is not a direct chat");
       // }
       
-      //final members = await room.requestParticipants();
-      final members = room.getParticipants();
+      final members = await room.requestParticipants();
+      //final members = room.getParticipants();
 
       // DM check
       if (members.length != 2) continue;
@@ -319,10 +321,14 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
         (m) => m.id != matrix.client.userID
       );
 
+      print('User ${other.id}in room: ${other.membership}');
+
+      //if (other.membership == Membership.invite || other.membership == Membership.join) {
       if (other.membership == Membership.invite) {
         pending.add(PendingRequest(room, other));
       }
     }
+    
     return pending;
   }
 
@@ -331,12 +337,17 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
 
     final matrix = await ref.watch(matrixServiceProvider.future);
 
+    print(matrix.client);
+
     final id = await matrix.client.createRoom(
       invite: [userId],
       isDirect: true,
     );
 
-    print('invite send, room ${id} cretaed');
+    ref.invalidateSelf(asReload: true);
+    ref.invalidate(userRelationshipProvider);
+
+    print(id);
   }
 
   FutureOr<void> cancelRequest(PendingRequest req) async {
@@ -344,6 +355,7 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     await req.room.forget();
 
     ref.invalidateSelf(asReload: true);
+    ref.invalidate(userRelationshipProvider);
   }
 
   FutureOr<void> cancelUserRequest(String userId) async {
@@ -351,11 +363,12 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     // Sync to the latest changes in state
     ref.watch(matrixSyncProvider);
     
-    final matrix = await ref.read(matrixServiceProvider.future);
+    final matrix = await ref.watch(matrixServiceProvider.future);
     //final rooms = matrix.client.rooms;
     /// Make a copy of the rooms so you don't mutate something  
     /// you're streaming the state of 
     final rooms = List<Room>.from(matrix.client.rooms);
+    final rooms2 = matrix.client.rooms;
 
     for (final room in rooms) {
       final members = await room.requestParticipants();
@@ -369,6 +382,10 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
       if (other.id == userId) {
         await room.leave();
         await room.forget();
+
+        ref.invalidateSelf(asReload: true);
+        ref.invalidate(userRelationshipProvider);
+        
         return; // stop once found
       }
     }
@@ -390,31 +407,20 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
   FutureOr<Membership?> build() async {
     
     /// grab the latest copy of matrix state from stream
-    //ref.watch(matrixSyncProvider);
+    ref.watch(matrixSyncProvider);
     final matrix = await ref.watch(matrixServiceProvider.future);
 
-    print('connected to matrix');
-
-    //print("The access token is ${matrix.client.accessToken}");
-    //print("Access token expires ${matrix.client.accessTokenExpiresAt}");
-
     for (final room in matrix.client.rooms) {
-      print(room.id);
-      print(room.membership);
-      print(room.getParticipants());
-      //final members = await room.requestParticipants();
       
-      final  members = room.getParticipants();
+      final members = await room.requestParticipants();
+      
       if (members.length != 2) continue;
 
       final other = members.firstWhere(
         (m) => m.id != matrix.client.userID
       );
 
-      print(other.id);
-
       if (other.id == userId) {
-        print("The user ${other.id} has this rel: ${other.membership}");
         return other.membership;
       }
     }
@@ -425,7 +431,9 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
 
   Future<void> sendRequest() async {
 
-    final matrix = await ref.read(matrixServiceProvider.future);
+    ref.watch(matrixSyncProvider);
+    final matrix = await ref.watch(matrixServiceProvider.future);
+    //final matrix = await ref.read(matrixServiceProvider.future);
 
     await matrix.client.createRoom(
       invite: [userId],
@@ -433,12 +441,15 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
     );
 
     /// No need to invalidate, matrix sync handles this
+    ref.invalidateSelf(asReload: true);
+    
   }
 
   Future<void> cancelRequest(Room room) async {
     await room.leave();
     await room.forget();
     /// No need to invalidate
+    ref.invalidateSelf(asReload: true);
   }
 }
 

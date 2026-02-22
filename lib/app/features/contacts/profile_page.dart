@@ -14,11 +14,14 @@ class ProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
 
+    // /// grab the latest copy of matrix state from stream
+    // ref.watch(matrixSyncProvider);
+
     final asyncProfile = ref.watch(profileProvider(userId));
     final asyncProfilePhoto = ref.watch(profilePhotoProvider(userId));
     /// Grab the provider to see your relationship to this user
     /// TODO: Add proper error handling to this 
-    final asyncRelationship = ref.read(userRelationshipProvider(userId));
+    final asyncRelationship = ref.watch(userRelationshipProvider(userId));
     // TODO: implement build
     return shadcn.ShadcnUI(
       child: (asyncProfile).when(
@@ -68,6 +71,8 @@ class ProfilePage extends ConsumerWidget {
                       error: (e, _) => Center(child: Text("Error: $e"),), 
                       loading: () => CircularProgressIndicator(),
                       data: (relationship) {
+
+                        print('The relationship is ${relationship}');
 
                         /// Discovered a new user and request them
                         if (relationship.canSendRequest) {

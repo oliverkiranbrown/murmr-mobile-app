@@ -11,6 +11,9 @@ class RequestsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+
+    /// grab the latest copy of matrix state from stream
+    ref.watch(matrixSyncProvider);
     final asyncRequests = ref.watch(outgoingRequestsProvider);
 
     return shadcn.ShadcnUI(
@@ -24,6 +27,25 @@ class RequestsScreen extends ConsumerWidget {
               ],
             )
           ),
+          actions: [
+            IconButton(
+              onPressed: () {
+                /// Test
+                asyncRequests.when(
+                  error: (e, _) => Center(
+                    child: Text('Error: $e'),
+                  ), 
+                  loading: () => Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                  data: (rooms) {
+                    print(rooms);
+                  }
+                );
+              },
+              icon: Icon(shadcn.BootstrapIcons.markdown)
+            )
+          ],
         ),
         body: asyncRequests.when(
           error: (e, _) => Center(
@@ -43,6 +65,7 @@ class RequestsScreen extends ConsumerWidget {
               itemCount: pendingRequests.length,
               itemBuilder: (context, index) {
                 final pendingRequest = pendingRequests[index];
+                // TODO: might not be able to .requireValue here
                 final relationship = ref.watch(
                   userRelationshipProvider(pendingRequest.other.id
                 )).requireValue;

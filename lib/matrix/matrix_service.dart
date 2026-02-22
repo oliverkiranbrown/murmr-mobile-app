@@ -150,21 +150,21 @@ class MatrixService {
       state: state
     );
 
-    startTokenRefreshLoop();
+    //startTokenRefreshLoop();
   }
 
-  void startTokenRefreshLoop() async {
-    final expires = _client!.accessTokenExpiresAt;
-    if (expires == null) return;
+  // void startTokenRefreshLoop() async {
+  //   final expires = _client!.accessTokenExpiresAt;
+  //   if (expires == null) return;
 
-    final refreshIn = expires.subtract(const Duration(minutes: 1))
-        .difference(DateTime.now());
+  //   final refreshIn = expires.subtract(const Duration(minutes: 1))
+  //       .difference(DateTime.now());
 
-    if (_client!.isLogged()) {
-      await Future.delayed(refreshIn, () async {
-        await _client!.refreshAccessToken();
-        startTokenRefreshLoop();
-      });
-    }
-  }
+  //   if (_client!.isLogged()) {
+  //     await Future.delayed(refreshIn, () async {
+  //       await _client!.refreshAccessToken();
+  //       startTokenRefreshLoop();
+  //     });
+  //   }
+  // }
 }
