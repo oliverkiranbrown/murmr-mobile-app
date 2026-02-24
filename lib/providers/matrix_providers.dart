@@ -7,18 +7,30 @@ import '../matrix/matrix_service.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Provide a single instance of MatrixService
-final matrixServiceProvider = FutureProvider.autoDispose<MatrixService>((ref) async {
-//final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
+//final matrixServiceProvider = FutureProvider.autoDispose<MatrixService>((ref) async {
+final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
   final service = MatrixService();
   await service.init();
   return service;
 });
 
+// could use this all over the place instead. 
+final matrixClientProvider = Provider<Client>((ref) {
+  final matrix = ref.watch(matrixServiceProvider).value!;
+  return matrix.client;
+});
+
+// the init tools require an async so doubt this can be direct?
+// final matrixServiceProvider = Provider<MatrixService>((ref) {
+//   final service = MatrixService();
+//   service.init();
+// });
+
 /// Listen to the stream to catch any updates, reflect this in state.
 /// Every time Matrix syncs, notify riverpod
-final matrixSyncProvider = StreamProvider<SyncUpdate>((ref) async* {
+final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
   final matrix = await ref.watch(matrixServiceProvider.future);
-  yield* matrix.onSync;
+  yield* matrix.client.onSync.stream;
 });
 
 /// Grab user display name
@@ -295,13 +307,10 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
   @override
   FutureOr<List<PendingRequest>> build() async {
 
-    // Sync to the latest changes in state
-    ref.watch(matrixSyncProvider);
-
     final matrix = await ref.watch(matrixServiceProvider.future);
     final rooms = matrix.client.rooms;
 
-    print('There are ${rooms.length} rooms');
+    //print('There are ${rooms.length} rooms');
 
     final pending = <PendingRequest>[];
     for (final room in rooms) {

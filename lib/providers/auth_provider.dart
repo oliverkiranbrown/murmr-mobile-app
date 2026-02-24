@@ -69,11 +69,7 @@ class AuthController extends AsyncNotifier<AuthState> {
   @override
   Future<AuthState> build() async {
 
-    /// grab the latest copy of matrix state from stream
-    ref.watch(matrixSyncProvider);
-
     final matrix = await ref.read(matrixServiceProvider.future);
-    // neat if else
 
     if (matrix.client.isLogged()) {
       //Rehydrate identity on app restart
@@ -94,9 +90,9 @@ class AuthController extends AsyncNotifier<AuthState> {
       final matrix = await ref.read(matrixServiceProvider.future);
 
       /// Reset before starting OIDC login
-      await matrix.disposeClient();
-      await matrix.init();
-      matrix.onSync;
+      //await matrix.disposeClient();
+      //await matrix.init();
+      //matrix.onSync;
 
       await matrix.loginWithOIDC(
         register: register
@@ -125,13 +121,15 @@ class AuthController extends AsyncNotifier<AuthState> {
   Future<void> signOut() async {
     final matrix = await ref.read(matrixServiceProvider.future);
     
+    await matrix.client.logout();
     await matrix.client.clearCache();
+    await matrix.client.dispose();
+    
+    /// refresh provider on signout to force a new client instance next time
+    ref.invalidate(matrixServiceProvider);
     
     /// Forget user existed on this device
     ref.read(userIdProvider.notifier).clear();
-    
-    /// refresh provider on signout
-    ref.invalidate(matrixServiceProvider);
 
     state = const AsyncData(AuthState.unauthenticated);
   }
@@ -144,8 +142,9 @@ class AuthController extends AsyncNotifier<AuthState> {
       await matrix.client.logout();
     }
 
-    // Kill any partial state
-    await matrix.client.clearCache();
+    // Kill any partial state - no client 
+    // should stay alive between acount changes
+    // await matrix.client.clearCache();
 
     // Reset your Riverpod state
     state = const AsyncData(AuthState.unauthenticated);
