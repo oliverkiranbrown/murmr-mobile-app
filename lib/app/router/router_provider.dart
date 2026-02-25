@@ -51,7 +51,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       ShellRoute(
         navigatorKey: _shellNavigatorKey,
-        builder: (context, state, child) => ScaffoldWithtNavBar(child: child),
+        builder: (context, state, child) => ScaffoldWithNavBar(child: child),
         routes: [
           GoRoute(
             path: '/contacts', 

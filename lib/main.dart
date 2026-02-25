@@ -32,7 +32,7 @@ class MyApp extends ConsumerWidget {
         routerConfig: router,
         title: 'Murmr: actually *social* media',
         theme: ThemeData(
-          colorScheme: ColorSchemes.lightOrange
+          colorScheme: ColorSchemes.lightZinc
         ),
       ),
       error: (e, _) => ShadcnApp(

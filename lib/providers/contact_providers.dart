@@ -15,13 +15,18 @@ class ContactNotifier extends AsyncNotifier<List<Contact>> {
 
 /// Load contacts from phone using flutter_contacts
 Future<List<Contact>> _loadContacts() async {
-  final permission = await FlutterContacts.requestPermission();
+  /// Graceful handling to try avoid app crash
+  try {
+    final permission = await FlutterContacts.requestPermission();
 
-  if (!permission) {
-    throw Exception('Contact Permission Denied');
+    if (!permission) {
+      throw Exception('Contact Permission Denied');
+    }
+
+    return await FlutterContacts.getContacts();
+  } catch (_) {
+    return [];
   }
-
-  final contacts = await FlutterContacts.getContacts();
-  return contacts;
+  
 
 }
