@@ -90,8 +90,10 @@ class ProfilePage extends ConsumerWidget {
                                 );
                               }
                             : null,
-                            child: Text(
-                              relationship.label
+                            child: Center(
+                              child: Text(
+                                relationship.label
+                              ),
                             ),
                           );
                         }
@@ -107,8 +109,10 @@ class ProfilePage extends ConsumerWidget {
                                 .read(outgoingRequestsProvider.notifier)
                                 .cancelUserRequest(userId);
                             },
-                            child: Text(
-                              relationship.label
+                            child: Center(
+                              child: Text(
+                                relationship.label
+                              ),
                             ),
                           );
                         }
@@ -120,9 +124,11 @@ class ProfilePage extends ConsumerWidget {
                             onPressed: () {
                               /// TODO: Implement a revoke friendship tool
                             },
-                            child: Text(
-                              relationship.label
-                            ),
+                            child: Center(
+                              child: Text(
+                                relationship.label
+                              ),
+                            )
                           );
                         }
 
