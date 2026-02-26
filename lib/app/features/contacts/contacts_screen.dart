@@ -24,7 +24,7 @@ class ContactsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final contacts = ref.watch(contactsProvider);
+    //final contacts = ref.watch(contactsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -80,22 +80,22 @@ class ContactsScreen extends ConsumerWidget {
       ),
       body: shadcn.ShadcnUI(
         // Needs .when to unpack async value.
-        child: contacts.when(
-          data: (contacts) {
-            return ListView.builder(
-              itemCount: contacts.length,
-              itemBuilder: (context, i) {
-                final contact = contacts[i];
-                return ListTile(
-                  title: Text(contact.displayName),
-                );
-              },
-            );
-          }, 
-          error: (err, stack) => Center(child: Text('Error: $err')), 
-          loading: () => const Center(child: CircularProgressIndicator(),)
-        ),
-      ),
+        child: Center(child: Text('To implement')),)
+        // child: contacts.when(
+        //   data: (contacts) {
+        //     return ListView.builder(
+        //       itemCount: contacts.length,
+        //       itemBuilder: (context, i) {
+        //         final contact = contacts[i];
+        //         return ListTile(
+        //           title: Text(contact.displayName),
+        //         );
+        //       },
+        //     );
+        //   }, 
+        //   error: (err, stack) => Center(child: Text('Error: $err')), 
+        //   loading: () => const Center(child: CircularProgressIndicator(),)
+        // ),
     );
   }
 }

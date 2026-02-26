@@ -2,8 +2,6 @@ PODS:
   - camera_avfoundation (0.0.1):
     - Flutter
   - Flutter (1.0.0)
-  - flutter_contacts (0.0.1):
-    - Flutter
   - flutter_vodozemac (0.0.1):
     - Flutter
   - flutter_web_auth_2 (5.0.0):
@@ -22,7 +20,6 @@ PODS:
 DEPENDENCIES:
   - camera_avfoundation (from `.symlinks/plugins/camera_avfoundation/ios`)
   - Flutter (from `Flutter`)
-  - flutter_contacts (from `.symlinks/plugins/flutter_contacts/ios`)
   - flutter_vodozemac (from `.symlinks/plugins/flutter_vodozemac/ios`)
   - flutter_web_auth_2 (from `.symlinks/plugins/flutter_web_auth_2/ios`)
   - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
@@ -35,8 +32,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/camera_avfoundation/ios"
   Flutter:
     :path: Flutter
-  flutter_contacts:
-    :path: ".symlinks/plugins/flutter_contacts/ios"
   flutter_vodozemac:
     :path: ".symlinks/plugins/flutter_vodozemac/ios"
   flutter_web_auth_2:
@@ -53,7 +48,6 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   camera_avfoundation: 5675ca25298b6f81fa0a325188e7df62cc217741
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
-  flutter_contacts: 5383945387e7ca37cf963d4be57c21f2fc15ca9f
   flutter_vodozemac: 46015daf07988356d46784d05ab0c7afca00ff36
   flutter_web_auth_2: 646fc9df97a01c59e5eea99b237da2c6360f8439
   image_picker_ios: e0ece4aa2a75771a7de3fa735d26d90817041326
