@@ -37,6 +37,9 @@ class MatrixService {
     /// Check the homeserver. Needed for [login]
     /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
     await _prepareHomeserver();
+
+    // start streaming the state of rooms and updating local cache
+    _listenToSync();
   }
 
   // can't despose client
@@ -176,4 +179,46 @@ class MatrixService {
   //     });
   //   }
   // }
+
+  void _listenToSync() {
+
+    _client.onSync.stream.listen((update) async {
+
+      for (final room in _client.rooms) {
+
+        if (!room.participantListComplete) {
+          await room.requestParticipants(
+            [Membership.join, Membership.invite, Membership.knock],
+            true,
+            true,
+          );
+        }
+      }
+    });
+    
+    // /// Store data in cache to be read by UI
+    // _client.onRoomState.stream.listen((event) async {
+    //   final roomId = event.roomId;
+    //   final room = _client.getRoomById(roomId);
+    //   print(roomId);
+    //   if (room == null) return;
+
+    //   try {
+    //     print('trying tis');
+    //     await room.requestParticipants(
+    //       const [
+    //         Membership.join,
+    //         Membership.invite,
+    //         Membership.knock,
+    //       ],
+    //       false,
+    //       true,
+    //     );
+
+    //     print("Hydrated members for $roomId");
+    //   } catch (e) {
+    //     print("Member hydration failed for $roomId: $e");
+    //   }
+    // });
+  }
 }

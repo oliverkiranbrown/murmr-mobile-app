@@ -121,6 +121,9 @@ class AuthController extends AsyncNotifier<AuthState> {
   Future<void> signOut() async {
     final matrix = await ref.read(matrixServiceProvider.future);
     
+    /// TODO: got a 
+    /// _TypeError (Null check operator used on a null value)
+    /// here on trying to logout one time. Client expired?
     await matrix.client.logout();
     await matrix.client.clearCache();
     await matrix.client.dispose();

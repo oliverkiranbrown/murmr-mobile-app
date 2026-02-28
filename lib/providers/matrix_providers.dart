@@ -28,7 +28,8 @@ final matrixClientProvider = Provider<Client>((ref) {
 
 /// Listen to the stream to catch any updates, reflect this in state.
 /// Every time Matrix syncs, notify riverpod
-final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
+//final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
+final matrixSyncProvider = StreamProvider<SyncUpdate>((ref) async* {
   final matrix = await ref.watch(matrixServiceProvider.future);
   yield* matrix.client.onSync.stream;
 });
@@ -307,10 +308,11 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
   @override
   FutureOr<List<PendingRequest>> build() async {
 
-    final matrix = await ref.watch(matrixServiceProvider.future);
+    ref.read(matrixSyncProvider);
+    final matrix = await ref.read(matrixServiceProvider.future);
     final rooms = matrix.client.rooms;
 
-    //print('There are ${rooms.length} rooms');
+    print('There are ${rooms.length} rooms');
 
     final pending = <PendingRequest>[];
     for (final room in rooms) {
@@ -320,8 +322,12 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
       //   print("Room ${room.id} is not a direct chat");
       // }
       
-      final members = await room.requestParticipants();
-      //final members = room.getParticipants();
+      // final members = await room.requestParticipants(
+      //   [Membership.join, Membership.invite, Membership.knock], 
+      //   false, 
+      //   true
+      // );
+      final members = room.getParticipants();
 
       // DM check
       if (members.length != 2) continue;
@@ -347,6 +353,7 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     final matrix = await ref.watch(matrixServiceProvider.future);
 
     print(matrix.client);
+    // client is null here
 
     final id = await matrix.client.createRoom(
       invite: [userId],
@@ -380,7 +387,12 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     final rooms2 = matrix.client.rooms;
 
     for (final room in rooms) {
-      final members = await room.requestParticipants();
+      // final members = await room.requestParticipants(
+      //   [Membership.join, Membership.invite, Membership.knock], 
+      //   false, 
+      //   true
+      // );
+      final members = room.getParticipants();
 
       if (members.length != 2) continue;
 
@@ -416,18 +428,36 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
   FutureOr<Membership?> build() async {
     
     /// grab the latest copy of matrix state from stream
-    ref.watch(matrixSyncProvider);
-    final matrix = await ref.watch(matrixServiceProvider.future);
+    // This sync also traps in a loop because [requestParticipants triggers a rebuild]
+    // try to remove and see what happens - no rebuild on request particiipatns good
+    ref.watch(matrixSyncProvider); // this sync seems to mean it updates straight away
+    final matrix = await ref.read(matrixServiceProvider.future);
+    //print(matrix.client.toString());
+    final rooms = matrix.client.rooms;
+    print("There are ${rooms.length} rooms");
 
-    for (final room in matrix.client.rooms) {
-      
-      final members = await room.requestParticipants();
+    for (final room in rooms) {
+
+      // something about this triggers a rebuild of 
+      // final members = await room.requestParticipants(
+      //   [Membership.join, Membership.invite, Membership.knock], 
+      //   false, 
+      //   true
+      // );
+      final members = room.getParticipants();
       
       if (members.length != 2) continue;
+
+      print("In room ${room.id}, there are ${members.length} members");
+      for (final m in members) {
+        print("Member ${m.id} has membership ${m.membership} in this room");
+      }
 
       final other = members.firstWhere(
         (m) => m.id != matrix.client.userID
       );
+
+      print("The membership of ${other.id} is ${other.membership}");
 
       if (other.id == userId) {
         return other.membership;

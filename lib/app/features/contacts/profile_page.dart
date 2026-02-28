@@ -72,7 +72,7 @@ class ProfilePage extends ConsumerWidget {
                       loading: () => CircularProgressIndicator(),
                       data: (relationship) {
 
-                        print('The relationship is ${relationship}');
+                        print('The relationship for ${userId} is ${relationship}');
 
                         /// Discovered a new user and request them
                         if (relationship.canSendRequest) {
