@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
+import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:matrix/matrix_api_lite/generated/model.dart';
 
@@ -71,8 +72,9 @@ class RequestsScreen extends ConsumerWidget {
                 )).requireValue;
                 /// Create a label for the inverse action
                 final label = switch (relationship) {
-                  Membership.invite => 'Cancel',
-                  Membership.ban => 'Blocked',
+                  FriendshipStatus.sentRequestAwaitingResponse => 'Cancel',
+                  FriendshipStatus.recievedRequestCanRespond => 'Accept',
+                  //Membership.ban => 'Blocked',
                   _ => 'Not implemented'
                 };
                 return ListTile(

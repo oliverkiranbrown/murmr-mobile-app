@@ -59,7 +59,7 @@ Widget buildFriendInviteDrawer(
                 /// Column of buttons (send invite and cancel)
                 children: [
                   shadcn.Button.primary(
-                    enabled: relationship == null,
+                    enabled: relationship == FriendshipStatus.noRelationship,
                     child: Padding(
                       padding: EdgeInsetsGeometry.all(8),
                       child: Row(
@@ -68,7 +68,7 @@ Widget buildFriendInviteDrawer(
                           Icon(shadcn.BootstrapIcons.personAdd),
                           SizedBox(width: 8,),
                           Text(
-                            relationship.label
+                            'Send Request?'
                           )
                         ],
                       )
@@ -79,10 +79,10 @@ Widget buildFriendInviteDrawer(
                     /// -------------------------------
                     
                     onPressed: () async {
-                      if (relationship == null) {
+                      if (relationship == FriendshipStatus.noRelationship) {
                         ref
-                          .read(outgoingRequestsProvider.notifier)
-                          .sendRequest(userId);
+                          .read(userRelationshipProvider(userId).notifier)
+                          .sendRequest();
                       }
                       await shadcn.closeSheet(context);
                     },

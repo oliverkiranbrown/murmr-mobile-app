@@ -1,10 +1,12 @@
 import 'dart:async';
+//import 'dart:nativewrappers/_internal/vm/lib/ffi_allocation_patch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import '../matrix/matrix_service.dart';
 import 'package:image_picker/image_picker.dart';
+import '../utils/user_status.dart';
 
 /// Provide a single instance of MatrixService
 //final matrixServiceProvider = FutureProvider.autoDispose<MatrixService>((ref) async {
@@ -416,16 +418,16 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
 final userRelationshipProvider = 
   AsyncNotifierProvider.autoDispose.family<
     UserRelationshipNotifier, 
-    Membership?, 
+    FriendshipStatus, 
     String
   >(UserRelationshipNotifier.new);
 
-class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
+class UserRelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
   UserRelationshipNotifier(this.userId);
   final String userId;
 
   @override
-  FutureOr<Membership?> build() async {
+  FutureOr<FriendshipStatus> build() async {
     
     /// grab the latest copy of matrix state from stream
     // This sync also traps in a loop because [requestParticipants triggers a rebuild]
@@ -438,12 +440,6 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
 
     for (final room in rooms) {
 
-      // something about this triggers a rebuild of 
-      // final members = await room.requestParticipants(
-      //   [Membership.join, Membership.invite, Membership.knock], 
-      //   false, 
-      //   true
-      // );
       final members = room.getParticipants();
       
       if (members.length != 2) continue;
@@ -452,19 +448,85 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
       for (final m in members) {
         print("Member ${m.id} has membership ${m.membership} in this room");
       }
-
+      
+      /// What's the other user's membership status?
       final other = members.firstWhere(
         (m) => m.id != matrix.client.userID
       );
 
       print("The membership of ${other.id} is ${other.membership}");
 
+      /// Found the other user in the room
       if (other.id == userId) {
-        return other.membership;
+        //return other.membership;
+
+        /// Store the user relationships
+        final userMembership = members.firstWhere(
+          (m) => m.id == matrix.client.userID
+        ).membership;
+        final otherMembership = other.membership;
+
+        /// --- Case 1: Sent out request, waiting for response ---
+        if (
+          userMembership == Membership.join && 
+          otherMembership == Membership.invite
+        ) {
+          /// UI should enable user to cancel request
+          return FriendshipStatus.sentRequestAwaitingResponse;
+        }
+
+        /// --- Case 2: Other user has make a friendship request ---
+        else if (
+          userMembership == Membership.invite &&
+          otherMembership == Membership.join
+        ) {
+          /// UI should allow user to accept friend request
+          return FriendshipStatus.recievedRequestCanRespond;
+        }
+
+        /// Case 3: Both mates
+        else if (
+          userMembership == Membership.join &&
+          otherMembership == Membership.join
+        ) {
+          /// UI should allow user to unfriend :(
+          return FriendshipStatus.friends;
+        }
+
+        /// Case 4: User has been banned by other user
+        else if (
+          /// TODO: Think through conditions
+          userMembership == Membership.ban
+        ) {
+          /// UI shouldn't display banned
+          /// TODO: Think through how to use. Maybe can't see?
+          return FriendshipStatus.userIsBanned;
+        }
+
+        /// Case 5: User has been banned by other user
+        else if (
+          otherMembership == Membership.ban
+        ) {
+          /// UI should allow user to unban user
+          return FriendshipStatus.hasBannedUser;
+        }
+
+        /// If no relationships, then unknown
+        else {
+          /// TODO: Is this neccessary?
+          /// Check other user hasn't banned this user
+          if (otherMembership != Membership.ban) {
+            return FriendshipStatus.noRelationship;
+          }
+          else {
+            throw StateError('Error in Relationship type');
+          }
+        }
       }
     }
 
-    return null;
+    /// If no state found
+    return FriendshipStatus.noRelationship;
   }
 
 
@@ -484,11 +546,71 @@ class UserRelationshipNotifier extends AsyncNotifier<Membership?> {
     
   }
 
-  Future<void> cancelRequest(Room room) async {
-    await room.leave();
-    await room.forget();
+  Future<void> acceptRequest(String userId) async {
+    
+    ref.watch(matrixSyncProvider);
+    final matrix = await ref.watch(matrixServiceProvider.future);
+
+    final rooms = matrix.client.rooms;
+
+    for (final room in rooms) {
+      final members = room.getParticipants();
+      if (members.length != 2) continue;
+      final other = members.firstWhere(
+        (m) => m.id != matrix.client.userID
+      );
+      if (other.id == userId) {
+
+        final user = members.firstWhere(
+          (m) => m.id == matrix.client.userID
+        );
+
+        print('Trying to accept request in room ${room.id}');
+
+        // check room is requested
+        if (
+          user.membership == Membership.invite &&
+          other.membership == Membership.join
+        ) {
+          /// Accept room invite
+          room.join();
+          room.sendTextEvent("Friendship started between ${user.id} and ${other.id}");
+          ref.invalidateSelf();
+        }
+        else {
+          throw StateError('Not a valid room');
+        }
+      }
+    }
+  }
+
+  Future<void> cancelUserRequest(String userId) async {
+
+    ref.watch(matrixSyncProvider);
+    final matrix = await ref.watch(matrixServiceProvider.future);
+    final rooms = matrix.client.rooms;
+
+    for (final room in rooms) {
+      final members = room.getParticipants();
+      if (members.length != 2) continue;
+
+      final other = members.firstWhere(
+        (m) => m.id != matrix.client.userID,
+      );
+
+      if (other.id == userId) {
+        await room.leave();
+        await room.forget();
+
+        ref.invalidateSelf(asReload: true);
+        ref.invalidate(userRelationshipProvider);
+        
+        return; // stop once found
+      }
+
     /// No need to invalidate
     ref.invalidateSelf(asReload: true);
+    }
   }
 }
 

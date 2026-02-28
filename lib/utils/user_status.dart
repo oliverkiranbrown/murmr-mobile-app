@@ -16,3 +16,12 @@ extension MembershipUI on Membership? {
 
   bool get canSendRequest => this == null;
 }
+
+enum FriendshipStatus {
+  noRelationship,
+  sentRequestAwaitingResponse,
+  recievedRequestCanRespond,
+  friends,
+  userIsBanned,
+  hasBannedUser
+}

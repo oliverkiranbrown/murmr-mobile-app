@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/utils/user_status.dart';
-import 'package:matrix/matrix_api_lite/generated/model.dart';
+//import 'package:matrix/matrix_api_lite/generated/model.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'send_invite.dart';
 
@@ -35,6 +35,8 @@ class ProfilePage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  
+                  /// --- TOP THIRD ---
                   GestureDetector(
                     onTap: () {
                       GoRouter.of(context).go('/contacts/search/$userId/profile_photo_$userId');
@@ -58,6 +60,8 @@ class ProfilePage extends ConsumerWidget {
                     ),
                   ),
                   SizedBox(height: 16,),
+
+                  /// --- MIDDLE THIRD ---
                   Text(
                     userId,
                     style: TextStyle(
@@ -65,8 +69,12 @@ class ProfilePage extends ConsumerWidget {
                     ),
                   ).muted,
                   SizedBox(height: 16,),
+
+                  /// --- User Relationship ---
                   SizedBox(
                     width: double.infinity,
+
+                    /// Async Block
                     child: asyncRelationship.when(
                       error: (e, _) => Center(child: Text("Error: $e"),), 
                       loading: () => CircularProgressIndicator(),
@@ -75,11 +83,12 @@ class ProfilePage extends ConsumerWidget {
                         print('The relationship for ${userId} is ${relationship}');
 
                         /// Discovered a new user and request them
-                        if (relationship.canSendRequest) {
+                        if (relationship == FriendshipStatus.noRelationship) {
+                        //if (relationship.canSendRequest) {
                           return shadcn.Button.primary(
                             /// TODO: Check logic here 
                             // enabled: relationship == null,
-                            onPressed: relationship.canSendRequest
+                            onPressed: relationship == FriendshipStatus.noRelationship
                               ? () {
                                 shadcn.openSheet(
                                   context: context, 
@@ -92,45 +101,68 @@ class ProfilePage extends ConsumerWidget {
                             : null,
                             child: Center(
                               child: Text(
-                                relationship.label
+                                /// No relationship between users so invite
+                                'Add Friend'
                               ),
                             ),
                           );
                         }
 
-                        //
-                        else if (relationship == Membership.invite) {
+                        /// Been invited to room by user
+                        else if (relationship == FriendshipStatus.sentRequestAwaitingResponse) {
                           print('can cancel event bc invieted to room');
                           return shadcn.Button.secondary(
                             /// TODO: Check logic here 
                             //enabled: relationship == null,
                             onPressed: () {
                               ref
-                                .read(outgoingRequestsProvider.notifier)
+                                .read(userRelationshipProvider(userId).notifier)
                                 .cancelUserRequest(userId);
                             },
+                            /// TODO: package this up neatly so defined in one place
                             child: Center(
                               child: Text(
-                                relationship.label
+                                'Cancel Request?'
                               ),
                             ),
                           );
                         }
 
-                        else if (relationship == Membership.join) {
-                          return shadcn.Button.secondary(
+                        /// Recived friendship request, ready to accept
+                        else if (relationship == FriendshipStatus.recievedRequestCanRespond) {
+                          return shadcn.Button.primary(
                             /// TODO: Check logic here 
                             //enabled: relationship == null,
                             onPressed: () {
-                              /// TODO: Implement a revoke friendship tool
+                              ref
+                                .read(userRelationshipProvider(userId).notifier)
+                                .acceptRequest(userId);
                             },
                             child: Center(
                               child: Text(
-                                relationship.label
+                                'Accept Request?'
                               ),
                             )
                           );
                         }
+
+                        /// Mates!
+                        else if (relationship == FriendshipStatus.friends) {
+                          return shadcn.Button.secondary(
+                            /// TODO: Check logic here 
+                            //enabled: relationship == null,
+                            onPressed: () {
+                              /// TODO: implement an unfriend option
+                            },
+                            child: Center(
+                              child: Text(
+                                'Unfriend?'
+                              ),
+                            )
+                          );
+                        }
+
+                        /// TODO: implement the banning view
 
                         return Center(child: Text('No user relationship computed'));
 
