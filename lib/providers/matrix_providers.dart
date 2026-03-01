@@ -310,8 +310,8 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
   @override
   FutureOr<List<PendingRequest>> build() async {
 
-    ref.read(matrixSyncProvider);
-    final matrix = await ref.read(matrixServiceProvider.future);
+    ref.watch(matrixSyncProvider);
+    final matrix = await ref.watch(matrixServiceProvider.future);
     final rooms = matrix.client.rooms;
 
     print('There are ${rooms.length} rooms');
