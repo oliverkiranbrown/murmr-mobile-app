@@ -153,6 +153,9 @@ class ProfilePage extends ConsumerWidget {
                             //enabled: relationship == null,
                             onPressed: () {
                               /// TODO: implement an unfriend option
+                              ref
+                                .read(userRelationshipProvider(userId).notifier)
+                                .cancelUserRequest(userId);
                             },
                             child: Center(
                               child: Text(

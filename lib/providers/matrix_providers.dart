@@ -433,7 +433,7 @@ class UserRelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     // This sync also traps in a loop because [requestParticipants triggers a rebuild]
     // try to remove and see what happens - no rebuild on request particiipatns good
     ref.watch(matrixSyncProvider); // this sync seems to mean it updates straight away
-    final matrix = await ref.read(matrixServiceProvider.future);
+    final matrix = await ref.watch(matrixServiceProvider.future);
     //print(matrix.client.toString());
     final rooms = matrix.client.rooms;
     print("There are ${rooms.length} rooms");
@@ -584,6 +584,8 @@ class UserRelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     }
   }
 
+  /// Used in context of unfriending and canceling a req
+  /// TODO: better terminology once fixed. 
   Future<void> cancelUserRequest(String userId) async {
 
     ref.watch(matrixSyncProvider);
@@ -609,7 +611,7 @@ class UserRelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
       }
 
     /// No need to invalidate
-    ref.invalidateSelf(asReload: true);
+    //ref.invalidateSelf(asReload: true);
     }
   }
 }

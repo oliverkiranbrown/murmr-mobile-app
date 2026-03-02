@@ -28,25 +28,6 @@ class RequestsScreen extends ConsumerWidget {
               ],
             )
           ),
-          actions: [
-            IconButton(
-              onPressed: () {
-                /// Test
-                asyncRequests.when(
-                  error: (e, _) => Center(
-                    child: Text('Error: $e'),
-                  ), 
-                  loading: () => Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                  data: (rooms) {
-                    print(rooms);
-                  }
-                );
-              },
-              icon: Icon(shadcn.BootstrapIcons.markdown)
-            )
-          ],
         ),
         body: asyncRequests.when(
           error: (e, _) => Center(
