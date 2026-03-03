@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:flutter/material.dart';
 import '../../../providers/contact_providers.dart';
@@ -24,7 +25,7 @@ class ContactsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    //final contacts = ref.watch(contactsProvider);
+    final asyncContacts = ref.watch(contactsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -80,7 +81,49 @@ class ContactsScreen extends ConsumerWidget {
       ),
       body: shadcn.ShadcnUI(
         // Needs .when to unpack async value.
-        child: Center(child: Text('To implement')),)
+        //child: Center(child: Text('To implement')),)
+        child: asyncContacts.when(
+          data: (contactsList) {
+            return ListView.builder(
+              itemCount: contactsList.length,
+              itemBuilder: (context, index) {
+                final p = contactsList[index];
+                final asyncProfilePhoto = ref.watch(profileThumbnailProvider(p.userId));
+                return ListTile(
+                  leading: asyncProfilePhoto.when(
+                    data: (image) {
+                      return shadcn.Avatar(
+                        initials: p.displayName?.isNotEmpty ?? false
+                          ? p.displayName![0].toUpperCase()
+                          : p.userId[0].toUpperCase(),
+                          // show avatar if avalible
+                        provider: image != null
+                          ? MemoryImage(image.data)
+                          : null,
+                        size: 50,
+                      );
+                    }, 
+                    error: (e, _) => Text('Error $e'), 
+                    loading: () => CircularProgressIndicator()
+                  ),
+                  title: Text(p.displayName ?? p.userId),
+                  subtitle: Text(p.userId),
+                  onTap: () {
+                    // When a user clicks on a profile
+                    GoRouter.of(context).go('/contacts/${p.userId}');
+                  },
+                );
+              },
+            );
+          }, 
+          error: (err, stack) => Center(child: Text('Error: $err')), 
+          loading: () => const Center(child: CircularProgressIndicator(),)
+        )
+      )
+    );
+  }
+}
+
         // child: contacts.when(
         //   data: (contacts) {
         //     return ListView.builder(
@@ -96,7 +139,4 @@ class ContactsScreen extends ConsumerWidget {
         //   error: (err, stack) => Center(child: Text('Error: $err')), 
         //   loading: () => const Center(child: CircularProgressIndicator(),)
         // ),
-    );
-  }
-}
 

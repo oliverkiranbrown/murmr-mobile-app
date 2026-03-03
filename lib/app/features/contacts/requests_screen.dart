@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-import 'package:matrix/matrix_api_lite/generated/model.dart';
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});

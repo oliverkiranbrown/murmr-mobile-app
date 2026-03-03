@@ -79,7 +79,6 @@ class _SearchSheetState extends ConsumerState<SearchScreen> {
                         final p = profiles[index];
                         final asyncProfilePhoto = ref.watch(profileThumbnailProvider(p.userId));
                         return ListTile(
-                          //leading: const Icon(shadcn.RadixIcons.person),
                           leading: asyncProfilePhoto.when(
                             data: (image) {
                               return shadcn.Avatar(

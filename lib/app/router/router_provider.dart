@@ -54,7 +54,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => ScaffoldWithNavBar(child: child),
         routes: [
           GoRoute(
-            path: '/contacts', 
+            path: '/contacts',
             builder:(context, state) => ContactsScreen(),
             routes: [
               GoRoute(
@@ -102,7 +102,24 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ]
                   )
                 ]
-              )
+              ),
+              // Clicking on a user profile
+              GoRoute(
+                path: '/:userId',
+                builder: (context, state) {
+                  final userId = state.pathParameters['userId']!;
+                  return ProfilePage(userId: userId);
+                },
+                routes: [
+                  GoRoute(
+                    path: '/profile_photo_:userId',
+                    builder: (context, state) {
+                      final userId = state.pathParameters['userId']!;
+                      return ProfilePicturePage(userId: userId);
+                    },
+                  )
+                ]
+              ),
             ]
           ),
           GoRoute(path: '/home', builder: (context, state) => HomeScreen()),

@@ -1,5 +1,4 @@
 import 'dart:async';
-//import 'dart:nativewrappers/_internal/vm/lib/ffi_allocation_patch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
 import 'package:matrix/matrix.dart';
@@ -386,7 +385,6 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     /// Make a copy of the rooms so you don't mutate something  
     /// you're streaming the state of 
     final rooms = List<Room>.from(matrix.client.rooms);
-    final rooms2 = matrix.client.rooms;
 
     for (final room in rooms) {
       // final members = await room.requestParticipants(
