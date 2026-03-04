@@ -142,10 +142,10 @@ class HomeScreen extends HookConsumerWidget {
         size: shadcn.ButtonSize.large,
         density: shadcn.ButtonDensity.iconDense,
         onPressed: () {
-          shadcn.openSheet(
+          shadcn.openDrawer(
             context: context, 
             builder: (context) {
-              return buildEventCreationForm(context);
+              return EventForm();
             }, 
             position: shadcn.OverlayPosition.bottom
           );
