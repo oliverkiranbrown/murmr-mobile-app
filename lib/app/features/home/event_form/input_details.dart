@@ -1,9 +1,9 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/app/features/home/event_form_provider.dart';
-import 'package:hudl_mobile_app/ui/atoms/form_row.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
-import '../../../ui/components/compact_date_picker.dart';
-import '../../../ui/components/compact_time_picker.dart';
+import '../../../../ui/components/compact_date_picker.dart';
+import '../../../../ui/components/compact_time_picker.dart';
 
 const double _inputHeight = 42;
 const double _labelWidth = 55;
@@ -12,8 +12,8 @@ const double _labelWidth = 55;
 /// 
 /// Please write docstrings so can both know what's 
 /// going on <3
-class EventForm extends HookConsumerWidget {
-  const EventForm({super.key});
+class InputEventDetails extends HookConsumerWidget {
+  const InputEventDetails({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,14 +26,37 @@ class EventForm extends HookConsumerWidget {
 
     return Container(
       constraints: BoxConstraints.expand(height: MediaQuery.sizeOf(context).height),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          
+
           /// --- Main title ---
-          Text('Create Event').h3,
-          SizedBox(height: 16),
+          AppBar(
+            title: Center(child: Text('Create Event').h4,),
+            /// --- Close the drawer
+            leading: [
+              IconButton(
+                icon: Icon(Icons.close), 
+                variance: ButtonStyle.ghost(),
+                onPressed: () {
+                  closeDrawer(context);
+                },
+              )
+            ],
+            /// --- Switch to adding friends
+            trailing: [
+              IconButton(
+                icon: Icon(Icons.chevron_right), 
+                variance: ButtonStyle.ghost(),
+                onPressed: () {
+                  ref.read(eventCreationPageProvider.notifier)
+                     .goTo(EventDrawerPage.inviteUsers);
+                },
+              )
+            ],
+          ),
+          //SizedBox(height: 16),
 
           /// --- Name and Description --- 
           Card(
@@ -172,14 +195,16 @@ class EventForm extends HookConsumerWidget {
             child: Button(
               style: ButtonStyle(
                 variance: ButtonVariance.secondary,
-                size: ButtonSize.large
+                size: ButtonSize.normal
               ),
               onPressed: () {
-                // Take to next page
+                /// --- Take to [InviteFriends] ---
+                ref.read(eventCreationPageProvider.notifier)
+                   .goTo(EventDrawerPage.inviteUsers);
               },
               child: Text(
                 'Invite Friends'
-              )
+              ).h4
             ),
           )
         ],

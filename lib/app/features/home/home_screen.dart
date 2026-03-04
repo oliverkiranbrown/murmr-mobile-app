@@ -1,12 +1,13 @@
 // Need material here because shadcn port doesn't support floating buttons. 
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/app/features/home/event_form/event_drawer.dart';
 /// alias to avoid widget conflict issues
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn; 
 import '../../../utils/datetime_formatter.dart';
 import '../../../utils/time_view.dart';
 import '../../../providers/home_providers.dart';
-import 'create_event_form.dart';
+import 'event_form/input_details.dart';
 
 class HomeScreen extends HookConsumerWidget {
   const HomeScreen({super.key});
@@ -145,7 +146,7 @@ class HomeScreen extends HookConsumerWidget {
           shadcn.openDrawer(
             context: context, 
             builder: (context) {
-              return EventForm();
+              return EventCreationDrawer();
             }, 
             position: shadcn.OverlayPosition.bottom
           );
