@@ -332,8 +332,18 @@ class CompactTimePicker extends StatelessWidget {
       placeholder: placeholder ?? Text(localizations.placeholderTimePicker),
       onChanged: onChanged,
       builder: (context, value) {
-        return Text(localizations.formatTimeOfDay(value,
-            use24HourFormat: use24HourFormat, showSeconds: showSeconds));
+        return Text(
+          localizations.formatTimeOfDay(
+            value,
+            use24HourFormat: use24HourFormat, 
+            showSeconds: showSeconds
+          ),
+          /// TODO: make this cleaner
+          style: TextStyle(
+            fontSize: 15,
+          ),
+        );
+
       },
       enabled: enabled,
       mode: compTheme?.mode ?? mode,

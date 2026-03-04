@@ -347,7 +347,13 @@ class CompactDatePicker extends StatelessWidget {
       /// --- REMOVED THIS FOR MURMR UI ---
       /// trailing: const Icon(LucideIcons.calendarDays),
       builder: (context, value) {
-        return Text(localizations.formatAbbreviationDateTime(value, showTime: false));
+        return Text(
+          localizations.formatAbbreviationDateTime(value, showTime: false),
+          /// TODO: improve this to make look clean
+          style: TextStyle(
+            fontSize: 15,
+          ),
+        );
       },
       mode: resolvedMode,
       editorBuilder: (context, handler) {

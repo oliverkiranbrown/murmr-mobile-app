@@ -45,7 +45,7 @@ extension ShadcnLocalizationsExtensions on ShadcnLocalizations {
       bool use24HourFormat = true}) {
     String result = '';
     if (showDate) {
-      result += '${getAbbreviatedMonth(dateTime.month)} ${dateTime.day}, ${dateTime.year}';
+      result += '${dateTime.day} ${getAbbreviatedMonth(dateTime.month)} ${dateTime.year}';
     }
     if (showTime) {
       if (use24HourFormat) {
