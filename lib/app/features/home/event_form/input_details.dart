@@ -1,6 +1,7 @@
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
-import 'package:hudl_mobile_app/app/features/home/event_form_provider.dart';
+import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../../../ui/components/compact_date_picker.dart';
 import '../../../../ui/components/compact_time_picker.dart';
@@ -18,11 +19,13 @@ class InputEventDetails extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
 
-    final endTimeToggle = ref.watch(endTimeToggleProvider);
-    final startDate = ref.watch(startDateProvider);
-    final endDate = ref.watch(endDateProvider);
-    DateTime? _date;
-    TimeOfDay? _time;
+    final draftEvent = ref.watch(eventDraftProvider);
+    final titleController = useTextEditingController(
+      text: draftEvent.title
+    );
+    final descriptionController = useTextEditingController(
+      text: draftEvent.description
+    );
 
     return Container(
       constraints: BoxConstraints.expand(height: MediaQuery.sizeOf(context).height),
@@ -63,8 +66,17 @@ class InputEventDetails extends HookConsumerWidget {
             padding: EdgeInsets.all(20),
             child: Column(
               children: [
-                TextField(placeholder: Text('Add event name', ),),
+                /// --- Input event title
+                TextField(
+                  placeholder: Text('Add event name', ),
+                  onChanged: (value) {
+                    ref.read(eventDraftProvider.notifier)
+                       .setTitle(value);
+                  },
+                  controller: titleController,
+                ),
                 SizedBox(height: 8,),
+                /// --- Input event description
                 TextArea(
                   textAlignVertical: TextAlignVertical.top,
                   placeholder: Text('Add event description (optional)'),
@@ -72,6 +84,11 @@ class InputEventDetails extends HookConsumerWidget {
                   expandableHeight: true,
                   // Start with a taller initial height to show multiple lines.
                   initialHeight: 80,
+                  onChanged: (value) {
+                    ref.read(eventDraftProvider.notifier)
+                       .setDescription(value);
+                  },
+                  controller: descriptionController,
                 )
               ],
             ),
@@ -88,7 +105,7 @@ class InputEventDetails extends HookConsumerWidget {
                 _DateTimeRow(
                   label: "Start",
                   datePicker: CompactDatePicker(
-                    value: startDate,
+                    value: draftEvent.startDate,
                     mode: PromptMode.dialog,
                     stateBuilder: (date) {
                       if (date.isBefore(DateTime.now())) {
@@ -97,15 +114,19 @@ class InputEventDetails extends HookConsumerWidget {
                       return DateState.enabled;
                     },
                     onChanged: (value) {
-                      ref.read(startDateProvider.notifier).set(value!);
+                      /// --- Update provider
+                      ref.read(eventDraftProvider.notifier)
+                         .setStartDate(value!);
                     },
                     placeholder: const Text('Date'),
                   ),
                   timePicker: CompactTimePicker(
-                    value: _time,
+                    value: draftEvent.startTime,
                     mode: PromptMode.dialog,
                     onChanged: (value) {
-                      // TODO
+                      /// --- Update provider
+                      ref.read(eventDraftProvider.notifier)
+                         .setStartTime(value!);
                     },
                     placeholder: const Text("Time"),
                   ),
@@ -117,13 +138,13 @@ class InputEventDetails extends HookConsumerWidget {
                 AnimatedSize(
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeInOut,
-                  child: endTimeToggle
+                  child: draftEvent.hasEndTime
                       ? Column(
                           children: [
                             _DateTimeRow(
                               label: "End",
                               datePicker: CompactDatePicker(
-                                value: endDate,
+                                value: draftEvent.endDate,
                                 mode: PromptMode.dialog,
                                 stateBuilder: (date) {
                                   if (date.isBefore(DateTime.now())) {
@@ -132,15 +153,19 @@ class InputEventDetails extends HookConsumerWidget {
                                   return DateState.enabled;
                                 },
                                 onChanged: (value) {
-                                  ref.read(endDateProvider.notifier).set(value!);
+                                  /// --- Update provider
+                                  ref.read(eventDraftProvider.notifier)
+                                    .setEndDate(value!);
                                 },
                                 placeholder: const Text('Date'),
                               ),
                               timePicker: CompactTimePicker(
-                                value: _time,
+                                value: draftEvent.endTime,
                                 mode: PromptMode.dialog,
                                 onChanged: (value) {
-                                  // TODO
+                                  /// --- Update provider
+                                  ref.read(eventDraftProvider.notifier)
+                                    .setEndTime(value!);
                                 },
                                 placeholder: const Text("Time"),
                               ),
@@ -157,16 +182,18 @@ class InputEventDetails extends HookConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        endTimeToggle 
+                        draftEvent.hasEndTime
                         ? "Remove end time" 
                         : "Add end time",
                         style: TextStyle(fontSize: 14),
                       ),
                     ),
                     Switch(
-                      value: endTimeToggle,
+                      value: draftEvent.hasEndTime,
                       onChanged: (_) {
-                        ref.read(endTimeToggleProvider.notifier).toggle();
+                        /// Optional end time visible
+                        ref.read(eventDraftProvider.notifier)
+                           .toggleEndTime();
                       },
                     ),
                   ],
@@ -181,9 +208,15 @@ class InputEventDetails extends HookConsumerWidget {
             padding: EdgeInsets.all(24),
             child: Column(
               children: [
-                TextField(placeholder: Text(
-                  'Event location'
-                ))
+                TextField(
+                  placeholder: Text(
+                    'Event location'
+                  ),
+                  onChanged: (value) {
+                    ref.read(eventDraftProvider.notifier)
+                       .setLocation(value);
+                  },
+                )
               ],
             ),
           ),

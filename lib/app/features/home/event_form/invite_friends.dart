@@ -1,6 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/contact_providers.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
+import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:flutter/material.dart';
@@ -11,7 +12,10 @@ class InviteFriends extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncContacts = ref.watch(contactsProvider);
-    final invited = ref.watch(invitedUsersProvider);
+    //final invitedUsers = ref.watch(invitedUsersProvider);
+    final invitedUsers = ref.watch(eventDraftProvider).invitedUsers;
+    //final notifier = ref.read(invitedUsersProvider.notifier);
+    final notifier = ref.read(eventDraftProvider.notifier);
 
     return Container(
       constraints: BoxConstraints.expand(
@@ -24,14 +28,13 @@ class InviteFriends extends HookConsumerWidget {
           /// --- Title bar
           AppBar(
             title: Center(child: shadcn.Text('Invite Friends').h4),
-
             leading: shadcn.IconButton(
               icon: const Icon(Icons.chevron_left),
               variance: shadcn.ButtonStyle.ghost(),
               onPressed: () {
                 ref
-                    .read(eventCreationPageProvider.notifier)
-                    .goTo(EventDrawerPage.inputDetails);
+                  .read(eventCreationPageProvider.notifier)
+                  .goTo(EventDrawerPage.inputDetails);
               },
             ),
 
@@ -41,8 +44,8 @@ class InviteFriends extends HookConsumerWidget {
                 variance: shadcn.ButtonStyle.ghost(),
                 onPressed: () {
                   ref
-                      .read(eventCreationPageProvider.notifier)
-                      .goTo(EventDrawerPage.confirmation);
+                    .read(eventCreationPageProvider.notifier)
+                    .goTo(EventDrawerPage.confirmation);
                 },
               )
             ],
@@ -53,11 +56,7 @@ class InviteFriends extends HookConsumerWidget {
           Expanded(
             child: shadcn.ShadcnUI(
               child: asyncContacts.when(
-                data: (contactsList) {
-
-                  final invitedUsers = ref.watch(invitedUsersProvider);
-                  final notifier = ref.read(invitedUsersProvider.notifier);
-                  
+                data: (contactsList) {          
                   return ListView.builder(
                     itemCount: contactsList.length,
                     itemBuilder: (context, index) {
@@ -93,7 +92,8 @@ class InviteFriends extends HookConsumerWidget {
                         title: Text(p.displayName ?? p.userId),
                         subtitle: Text(p.userId),
                         onTap: () {
-                          notifier.toggle(p);
+                          /// --- Switch user in list
+                          notifier.toggleInvite(p);
                         },
                       );
                     },
@@ -105,38 +105,75 @@ class InviteFriends extends HookConsumerWidget {
               ),
             ),
           ),
+
+          /// --- Divider for visual clarity ---
           SizedBox(height: 24,),
+          Divider(),
+          SizedBox(height: 16,),
 
-          /// --- Invite Tray at bottom ---
-          Container(
-            height: 80,
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: invited.length,
-              itemBuilder: (context, index) {
-                final p = invited[index];
+          /// --- List of invitees ---
+          Center(child: Text('Invitees').h4.muted,),
+          SizedBox(height: 16,),
+          Expanded(
+            child: shadcn.ShadcnUI(
+              child: ListView.builder(
+                itemCount: invitedUsers.length,
+                itemBuilder: (context, index) {
+                  final p = invitedUsers[index];
+                  final asyncProfilePhoto =
+                    ref.watch(profileThumbnailProvider(p.userId));
+                  return ListTile(
+                    leading: asyncProfilePhoto.when(
+                      data: (image) {
+                        return shadcn.Avatar(
+                          initials: p.displayName?.isNotEmpty ?? false
+                              ? p.displayName![0].toUpperCase()
+                              : p.userId[0].toUpperCase(),
+                          provider: image != null
+                              ? MemoryImage(image.data)
+                              : null,
+                          size: 50,
+                        );
+                      },
+                      error: (e, _) => Text('Error $e'),
+                      loading: () =>
+                          const CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    trailing: AnimatedSwitcher(
+                      duration: Duration(milliseconds: 200),
+                      child: Icon(Icons.cancel)
+                    ),
+                    title: Text(p.displayName ?? p.userId),
+                    subtitle: Text(p.userId),
+                    onTap: () {
+                      notifier.toggleInvite(p);
+                    },
+                  );
+                },
+              )
+            )
+          ),
 
-                return Padding(
-                  padding: EdgeInsets.only(right: 8),
-                  child: Column(
-                    children: [
-                      shadcn.Avatar(
-                        initials: p.displayName?.isNotEmpty ?? false
-                          ? p.displayName![0].toUpperCase()
-                          : p.userId[0].toUpperCase(),
-                        size: 40,
-                      ),
-                      SizedBox(height: 4,),
-                      Text(
-                        p.displayName ?? '',
-                        overflow: TextOverflow.ellipsis,
-                      )
-                    ],
-                  ),
-                );
-              },
-            ),
+          /// --- Confirm decision?
+          shadcn.ShadcnUI(
+            child: shadcn.Card(
+              padding: EdgeInsets.all(24),
+              child: shadcn.Button(
+                enabled: invitedUsers.isNotEmpty,
+                style: shadcn.ButtonStyle(
+                  variance: shadcn.ButtonVariance.secondary,
+                  size: shadcn.ButtonSize.normal
+                ),
+                onPressed: () {
+                  /// --- Take to [InviteFriends] ---
+                  ref.read(eventCreationPageProvider.notifier)
+                    .goTo(EventDrawerPage.confirmation);
+                },
+                child: Text(
+                  'Confirm selection' 
+                ).h4
+              ),
+            )
           )
         ],
       ),
