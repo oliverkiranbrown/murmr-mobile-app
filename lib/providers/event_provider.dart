@@ -145,6 +145,7 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
 
       final state = room.getState("coop.murmr.event");
 
+
       print("Room: ${room.id}, title: ${room.name}, state: $state");
 
       print(room.states);
