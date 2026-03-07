@@ -26,6 +26,9 @@ class InputEventDetails extends HookConsumerWidget {
     final descriptionController = useTextEditingController(
       text: draftEvent.description
     );
+    final locationController = useTextEditingController(
+      text: draftEvent.location
+    );
 
     return Container(
       constraints: BoxConstraints.expand(height: MediaQuery.sizeOf(context).height),
@@ -216,6 +219,7 @@ class InputEventDetails extends HookConsumerWidget {
                     ref.read(eventDraftProvider.notifier)
                        .setLocation(value);
                   },
+                  controller: locationController,
                 )
               ],
             ),

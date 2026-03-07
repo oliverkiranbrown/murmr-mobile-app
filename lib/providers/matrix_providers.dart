@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
+import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import '../matrix/matrix_service.dart';
@@ -527,7 +530,6 @@ class UserRelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     return FriendshipStatus.noRelationship;
   }
 
-
   Future<void> sendRequest() async {
 
     ref.watch(matrixSyncProvider);
@@ -607,10 +609,78 @@ class UserRelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
         
         return; // stop once found
       }
-
-    /// No need to invalidate
-    //ref.invalidateSelf(asReload: true);
     }
   }
 }
 
+
+
+class MurmrEventNotifier extends AsyncNotifier<MurmrEvent> {
+  MurmrEventNotifier(this.event);
+  final MurmrEvent event;
+
+  @override
+  FutureOr<MurmrEvent> build() {
+    // TODO: implement build
+    return event;
+  }
+
+  Future<void> sendEvent(MurmrEvent event) async {
+
+    final matrix = await ref.watch(matrixServiceProvider.future);
+
+    /// --- Build the list of invitees ---
+    final invitees = profileToIds(event.invitedUsers);
+
+    /// NOTE: From the spec
+    /// 
+    /// In order to prevent formatting abuse in room topics, clients SHOULD 
+    /// limit the length of topics during both entry and display, for instance, 
+    /// by capping the number of displayed lines. Additionally, clients SHOULD 
+    /// ignore things like headings and enumerations (or format them as regular text).
+
+    await matrix.client.createRoom(
+      invite: invitees,
+      name: event.title,
+      topic: event.description,
+      /// Dump event JSON into room state event
+      initialState: [
+        StateEvent(
+          content: event.toJson(), 
+          stateKey: "",
+          type: "coop.murmr.event"
+        )
+      ],
+      /// Differentation for murmr events
+      // creationContent: {
+      //   "type": "coop.murmr.event"
+      // },
+    );
+  }
+
+  Future<List<MurmrEvent>> grabEvents() async {
+
+    ref.watch(matrixSyncProvider);
+    final matrix = await ref.watch(matrixServiceProvider.future);
+
+    final events = <MurmrEvent>[];
+
+    final rooms = matrix.client.rooms;
+
+    /// --- Search through rooms ---
+    for (final room in rooms) {
+
+
+      if (room.isDirectChat) continue;
+
+      /// Now parse the room into a Murmr Event
+      final state = room.getState("coop.murmr.event");
+      if (state == null) continue;
+
+      events.add(MurmrEvent.fromRoom(room));
+
+    }
+
+    return events;
+  }
+}

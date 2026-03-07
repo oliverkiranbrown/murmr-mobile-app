@@ -29,6 +29,7 @@ class ContactsNotifier extends AsyncNotifier<List<Profile>> {
   Future<List<Profile>> _loadMatrixMates() async {
   
   /// Grab rooms from cache
+  ref.read(matrixSyncProvider);
   final matrix = await ref.watch(matrixServiceProvider.future);
   final rooms = matrix.client.rooms;
 

@@ -80,27 +80,6 @@ class MatrixService {
     );
   }
 
-  // /// Log the user in with password auth
-  // /// 
-  // /// TODO: Add better auth after properly understanding account persistance in matrix
-  // Future<LoginResponse> login({
-  //   required String username,
-  //   required String password,
-  // }) async {
-  //   /// Ensure homeserver context exists
-  //   await _prepareHomeserver();
-
-  //   final res = await _client!.login(
-  //     LoginType.mLoginPassword,
-  //     identifier: AuthenticationUserIdentifier(user: username),
-  //     password: password
-  //   );
-
-  //   // Set internally but will set explicly for debugging
-  //   //_client.getUser = response.userId;
-  //   return res;
-  // }
-
   /// Defer login / account registration to MAS
   Future<void> loginWithOIDC({bool register = false}) async {
     
@@ -162,19 +141,21 @@ class MatrixService {
     );
 
     // Sync auto-started
-    // startTokenRefreshLoop();
+    //startTokenRefreshLoop();
   }
 
+
+
   // void startTokenRefreshLoop() async {
-  //   final expires = _client!.accessTokenExpiresAt;
+  //   final expires = _client.accessTokenExpiresAt;
   //   if (expires == null) return;
 
   //   final refreshIn = expires.subtract(const Duration(minutes: 1))
   //       .difference(DateTime.now());
 
-  //   if (_client!.isLogged()) {
+  //   if (_client.isLogged()) {
   //     await Future.delayed(refreshIn, () async {
-  //       await _client!.refreshAccessToken();
+  //       await _client.refreshAccessToken();
   //       startTokenRefreshLoop();
   //     });
   //   }

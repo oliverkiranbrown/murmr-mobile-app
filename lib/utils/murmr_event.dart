@@ -1,6 +1,8 @@
+import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
+const murmrEventStateType = "coop.murmr.event";
 class MurmrEvent {
   final String title;
   final String description;
@@ -50,6 +52,151 @@ class MurmrEvent {
       endTime: endTime ?? this.endTime,
       hasEndTime: hasEndTime ?? this.hasEndTime,
       invitedUsers: invitedUsers ?? this.invitedUsers,
+    );
+  }
+
+  /// --- Method to export event to JSON object
+  Map<String, Object?> toJson() {
+    return {
+      "title": title,
+      "description": description,
+      "location": location,
+      "startDate": startDate?.microsecondsSinceEpoch,
+      "startTime": startTime == null
+        ? null
+        : {
+            "hour": startTime?.hour,
+            "minute": startTime?.minute
+          },
+      "endDate": endDate?.microsecondsSinceEpoch,
+      "endTime": endTime == null
+        ? null
+        : {
+            "hour": startTime?.hour,
+            "minute": startTime?.minute
+          },
+      "hasEndTime": hasEndTime,
+      "invitedUsers": profileToIds(invitedUsers),
+    };
+  }
+
+  factory MurmrEvent.fromJson(Map<String, Object?> json) {
+
+    final startTimeJson = json["startTime"] as Map<String, Object?>?;
+    final endTimeJson = json["endTime"] as Map<String, Object?>?;
+
+    return MurmrEvent(
+      title: json["title"] as String? ?? '',
+      description: json["description"] as String? ?? '',
+      location: json["location"] as String? ?? '',
+
+      startDate: json["startDate"] != null
+          ? DateTime.fromMillisecondsSinceEpoch(json["startDate"] as int)
+          : null,
+
+      startTime: startTimeJson != null
+          ? TimeOfDay(
+              hour: startTimeJson["hour"] as int,
+              minute: startTimeJson["minute"] as int,
+            )
+          : null,
+
+      endDate: json["endDate"] != null
+          ? DateTime.fromMillisecondsSinceEpoch(json["endDate"] as int)
+          : null,
+
+      endTime: endTimeJson != null
+          ? TimeOfDay(
+              hour: endTimeJson["hour"] as int,
+              minute: endTimeJson["minute"] as int,
+            )
+          : null,
+
+      hasEndTime: json["hasEndTime"] as bool? ?? false,
+    );
+  }
+
+  factory MurmrEvent.fromRoom(Room room) {
+
+    /// --- Title from room name
+    final title = room.name;
+
+    /// --- Description from topic
+    final description = room.topic;
+
+    /// --- Custom Murmr state
+    final murmrState = room.getState(murmrEventStateType);
+
+    Map<String, Object?> murmrJson = {};
+
+    if (murmrState != null) {
+      murmrJson = Map<String, Object?>.from(murmrState.content);
+    }
+
+    /// --- Parse dates
+    DateTime? startDate;
+    DateTime? endDate;
+
+    if (murmrJson["startDate"] != null) {
+      startDate = DateTime.fromMillisecondsSinceEpoch(
+        murmrJson["startDate"] as int,
+      );
+    }
+
+    if (murmrJson["endDate"] != null) {
+      endDate = DateTime.fromMillisecondsSinceEpoch(
+        murmrJson["endDate"] as int,
+      );
+    }
+
+    /// --- Parse times
+    TimeOfDay? startTime;
+    TimeOfDay? endTime;
+
+    final startTimeJson = murmrJson["startTime"] as Map<String, Object?>?;
+    final endTimeJson = murmrJson["endTime"] as Map<String, Object?>?;
+
+    if (startTimeJson != null) {
+      startTime = TimeOfDay(
+        hour: startTimeJson["hour"] as int,
+        minute: startTimeJson["minute"] as int,
+      );
+    }
+
+    if (endTimeJson != null) {
+      endTime = TimeOfDay(
+        hour: endTimeJson["hour"] as int,
+        minute: endTimeJson["minute"] as int,
+      );
+    }
+
+    /// --- Parse invitees from membership
+    final invitedUsers = <Profile>[];
+
+    for (final member in room.getParticipants()) {
+      if (member.membership == Membership.invite ||
+          member.membership == Membership.join) {
+
+        invitedUsers.add(
+          Profile(
+            displayName: member.displayName,
+            avatarUrl: member.avatarUrl,
+            userId: member.id,
+          ),
+        );
+      }
+    }
+
+    return MurmrEvent(
+      title: title,
+      description: description,
+      location: murmrJson["location"] as String? ?? '',
+      startDate: startDate,
+      startTime: startTime,
+      endDate: endDate,
+      endTime: endTime,
+      hasEndTime: murmrJson["hasEndTime"] as bool? ?? false,
+      invitedUsers: invitedUsers,
     );
   }
 }

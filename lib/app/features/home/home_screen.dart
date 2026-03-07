@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/app/features/home/event_form/event_drawer.dart';
+import 'package:hudl_mobile_app/providers/event_provider.dart';
+import 'package:hudl_mobile_app/ui/components/event_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn; 
 import '../../../utils/datetime_formatter.dart';
 import '../../../utils/time_view.dart';
@@ -20,6 +22,9 @@ class HomeScreen extends HookConsumerWidget {
     final selectedTimeView = ref.watch(timeViewProvider);
     /// [EventView] selection (map, list or timeline)
     final selectedEventView = ref.watch(eventViewProvider);
+
+    /// Connect to matrix, grab events
+    final asyncEvents = ref.watch(murmrEventsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -131,7 +136,28 @@ class HomeScreen extends HookConsumerWidget {
         /// Main body of [HomeScreen].
         children: [
           Center(
-            child: Text('$selectedTimeView $selectedEventView'),
+            child: asyncEvents.when(
+              data: (events) {
+                return ListView.builder(
+                  itemCount: events.length,
+                  itemBuilder: (context, index) {
+                    final event = events[index];
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () {
+                          // Implement event view
+                        },
+                        child: MurmrEventCard(event: event)
+                      ),
+                    );
+                  },
+                );
+              },
+              error: (e, st) => Center(child: Text("Error: $e"),), 
+              loading: () => Center(child: CircularProgressIndicator(),)
+            )
           ),
         ],
       ),

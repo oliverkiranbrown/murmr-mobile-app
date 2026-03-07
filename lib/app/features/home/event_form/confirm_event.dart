@@ -220,8 +220,10 @@ class ConfirmEvent extends HookConsumerWidget {
                 ),
                 onPressed: () {
                   ref
-                      .read(eventCreationPageProvider.notifier)
-                      .goTo(EventDrawerPage.confirmation);
+                    .read(murmrEventActionsProvider)
+                    .sendEvent(draftEvent);
+                  /// --- Event sent
+                  closeDrawer(context);
                 },
                 child: const Center(child: Text("Send"),),
               ),
