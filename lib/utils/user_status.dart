@@ -23,5 +23,15 @@ enum FriendshipStatus {
   recievedRequestCanRespond,
   friends,
   userIsBanned,
-  hasBannedUser
+  hasBannedUser;
+
+  /// Helper to convert from sring values to Enum
+  static FriendshipStatus fromString(String value) {
+    for (var relationship in FriendshipStatus.values) {
+      if (relationship.name == value) {
+        return relationship;
+      }
+    }
+    throw ArgumentError('No relationship found for $value');
+  }
 }
