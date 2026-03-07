@@ -2,6 +2,7 @@
 
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
@@ -137,7 +138,7 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
 
       final members = room.getParticipants();
       for (final m in members) {
-        final relationship = await ref.watch(userRelationshipProvider(m.id).future);
+        final relationship = await ref.watch(relationshipProvider(m.id).future);
         if (relationship != FriendshipStatus.friends) {
           /// Exit this loop, move to next room
          }
@@ -154,7 +155,7 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
         print("TYPE ${entry.key}");
       }
 
-      //if (state == null) continue;
+      if (state == null) continue;
 
       events.add(MurmrEvent.fromRoom(room));
     }

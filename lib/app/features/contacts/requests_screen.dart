@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -48,7 +49,7 @@ class RequestsScreen extends ConsumerWidget {
                 final pendingRequest = pendingRequests[index];
                 // TODO: might not be able to .requireValue here
                 final relationship = ref.watch(
-                  userRelationshipProvider(pendingRequest.other.id
+                  relationshipProvider(pendingRequest.other.id
                 )).requireValue;
                 /// Create a label for the inverse action
                 final label = switch (relationship) {
