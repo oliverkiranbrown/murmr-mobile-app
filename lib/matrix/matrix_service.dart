@@ -39,6 +39,7 @@ class MatrixService {
     await _prepareHomeserver();
 
     // start streaming the state of rooms and updating local cache
+    /// TODO: NOTE This starts erroring if the user is not logged in yet
     _listenToSync();
   }
 
@@ -170,7 +171,7 @@ class MatrixService {
         if (!room.participantListComplete) {
           await room.requestParticipants(
             [Membership.join, Membership.invite, Membership.knock],
-            true,
+            false, // stop skipping over warning about trying to access room list
             true,
           );
         }

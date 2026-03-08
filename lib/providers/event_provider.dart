@@ -155,6 +155,11 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
 
       print("Room: ${room.id}, title: ${room.name}, type: $type");
 
+      /// See the JSON we've attatched
+      final state = room.getState("coop.murmr.event");
+
+      print("This is the room ${room.id}'s title (from JSON): ${state?.content["title"]}");
+
       events.add(MurmrEvent.fromRoom(room));
     }
 
@@ -199,15 +204,24 @@ class MurmrEventActions {
 
     ref.read(matrixRoomStateProvider.future);
 
-    final room = await matrix.client.getRoomById(roomId);
+    final room = matrix.client.getRoomById(roomId);
 
     if (room == null) return;
 
+    /// TODO: I don't think this correctly inserts
+    /// JSON into the room state. Can't seem to read
+    /// from the client side. 
     room.setState(StrippedStateEvent(
       type: "coop.murmr.event", 
       content: event.toJson(), 
       senderId: matrix.client.userID!)
     );
+
+    final state = room.getState(
+      "coop.murmr.event"
+    );
+
+    print("The state of room ${room.id} is ${state?.content["description"]}");
 
     /// refresh event list after sending
     ref.invalidate(murmrEventsProvider);

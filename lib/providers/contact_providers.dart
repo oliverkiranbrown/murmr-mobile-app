@@ -29,57 +29,57 @@ class ContactsNotifier extends AsyncNotifier<List<Profile>> {
 
   Future<List<Profile>> _loadMatrixMates() async {
   
-  /// Grab rooms from cache
-  ref.watch(matrixRoomStateProvider.future);
-  final matrix = await ref.watch(matrixServiceProvider.future);
-  final rooms = matrix.client.rooms;
+    /// Grab rooms from cache
+    ref.watch(matrixRoomStateProvider.future);
+    final matrix = await ref.watch(matrixServiceProvider.future);
+    final rooms = matrix.client.rooms;
 
-  final List<Profile> matrixMates = [];
+    final List<Profile> matrixMates = [];
 
-  /// Loop through and find friends
-  for (final room in rooms) {
+    /// Loop through and find friends
+    for (final room in rooms) {
 
-    final create = room.getState("m.room.create");
+      final create = room.getState("m.room.create");
 
-    final type = create?.content["type"];
+      final type = create?.content["type"];
 
-    print("Room ${room.id} has type: $type");
+      print("Room ${room.id} has type: $type");
 
-    if (type != "coop.murmr.relationship") {
-      continue;
-    }
+      if (type != "coop.murmr.relationship") {
+        continue;
+      }
 
-    final members = room.getParticipants();
-    /// Check for just one-on-one mates
-    /// TODO: Could extend this to view friends of friends?
-    /// Would need permissions from settings
-    if (members.length != 2) continue;
+      final members = room.getParticipants();
+      /// Check for just one-on-one mates
+      /// TODO: Could extend this to view friends of friends?
+      /// Would need permissions from settings
+      if (members.length != 2) continue;
 
-    /// TODO: implement more cleanly!
-    final other = members.firstWhere(
-      (m) => m.id != matrix.client.userID
-    );
-
-    /// TOOD: clean up
-    final user = members.firstWhere(
-      (m) => m.id == matrix.client.userID
-    );
-
-    if (
-      other.membership == Membership.join &&
-      user.membership == Membership.join
-    ) {
-      matrixMates.add(
-        Profile(
-          avatarUrl: other.avatarUrl,
-          displayName: other.displayName,
-          userId: other.id
-        )
+      /// TODO: implement more cleanly!
+      final other = members.firstWhere(
+        (m) => m.id != matrix.client.userID
       );
-    }
-  }
 
-  return matrixMates;
+      /// TOOD: clean up
+      final user = members.firstWhere(
+        (m) => m.id == matrix.client.userID
+      );
+
+      if (
+        other.membership == Membership.join &&
+        user.membership == Membership.join
+      ) {
+        matrixMates.add(
+          Profile(
+            avatarUrl: other.avatarUrl,
+            displayName: other.displayName,
+            userId: other.id
+          )
+        );
+      }
+    }
+
+    return matrixMates;
 
   }
 
