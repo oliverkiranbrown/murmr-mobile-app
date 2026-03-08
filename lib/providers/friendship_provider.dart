@@ -6,6 +6,13 @@ import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:matrix/matrix.dart';
 
+final matrixRoomStateProvider = StreamProvider<void>((ref) async* {
+
+  final matrix = await ref.watch(matrixServiceProvider.future);
+
+  yield* matrix.client.onRoomState.stream;
+});
+
 final relationshipProvider = 
   AsyncNotifierProvider.family<
     RelationshipNotifier, 
@@ -21,6 +28,7 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
   FutureOr<FriendshipStatus> build() async {
 
     /// Need user's ID
+    ref.watch(matrixRoomStateProvider.future);
     final matrix = await ref.watch(matrixServiceProvider.future);
     final room = await _findRelationshipRoom();
 
@@ -87,45 +95,13 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     if (room == null) {
       throw StateError('Room $roomId not found, need custom state event');
     }
-
-    print("People in this room are ${room.getParticipants()}");
     
-    /// Logged in user
-    room.setState(
-      StrippedStateEvent(
-        type: "coop.murmr.relationship", 
-        stateKey: matrix.client.userID!,
-        content: {
-          "relationship": "sentRequestAwaitingResponse"
-        }, 
-        senderId: matrix.client.userID!
-      )
-    );
-    
-
-    /// Other user
-    room.setState(
-      StrippedStateEvent(
-        type: "coop.murmr.relationship", 
-        stateKey: userId,
-        content: {
-          "relationship": "recievedRequestCanRespond"
-        }, 
-        senderId: matrix.client.userID!
-      )
-    );
-    
-    final rooomStateCheck = room.getState(
-      "coop.murmr.relationship", userId
-    );
-    print("Room state is ${rooomStateCheck!.content["relationship"]}");
-
     /// User should be invited before?
-    //await room.invite(userId);
+    await room.invite(userId);
 
-    //final invitees = await room.requestParticipants();
+    final invitees = await room.requestParticipants();
 
-    //print("People in this room are $invitees");
+    print("People in this room are $invitees");
 
     ref.invalidateSelf();
     //ref.read(matrixSyncProvider);

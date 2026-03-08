@@ -1,6 +1,7 @@
 
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'dart:async';
 import 'package:matrix/matrix.dart';
@@ -29,7 +30,7 @@ class ContactsNotifier extends AsyncNotifier<List<Profile>> {
   Future<List<Profile>> _loadMatrixMates() async {
   
   /// Grab rooms from cache
-  ref.read(matrixSyncProvider);
+  ref.watch(matrixRoomStateProvider.future);
   final matrix = await ref.watch(matrixServiceProvider.future);
   final rooms = matrix.client.rooms;
 
@@ -37,6 +38,17 @@ class ContactsNotifier extends AsyncNotifier<List<Profile>> {
 
   /// Loop through and find friends
   for (final room in rooms) {
+
+    final create = room.getState("m.room.create");
+
+    final type = create?.content["type"];
+
+    print("Room ${room.id} has type: $type");
+
+    if (type != "coop.murmr.relationship") {
+      continue;
+    }
+
     final members = room.getParticipants();
     /// Check for just one-on-one mates
     /// TODO: Could extend this to view friends of friends?

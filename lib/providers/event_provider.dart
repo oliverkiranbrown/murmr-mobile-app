@@ -114,7 +114,7 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
 
   @override
   Future<List<MurmrEvent>> build() async {
-    return _grabEvents();
+    return await _grabEvents();
   }
 
   Future<List<MurmrEvent>> _grabEvents() async {
@@ -144,23 +144,24 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
          }
       }
 
-      final state = room.getState("coop.murmr.event");
+      final eventState = room.getState("m.room.create");
 
+      final type = eventState?.content["type"];
 
-      print("Room: ${room.id}, title: ${room.name}, state: $state");
+      print("Type of ${room.id} is $type");
 
-      print(room.states);
+      /// Filter out fluff
+      if (type != "coop.murmr.event") continue;
 
-      for (final entry in room.states.entries) {
-        print("TYPE ${entry.key}");
-      }
-
-      if (state == null) continue;
+      print("Room: ${room.id}, title: ${room.name}, type: $type");
 
       events.add(MurmrEvent.fromRoom(room));
     }
 
-    print("The events are: ${events}");
+    for (final event in events) {
+      print(event.toString());
+    }
+
     return events;
   }
 
@@ -188,27 +189,25 @@ class MurmrEventActions {
     final invitees = profileToIds(event.invitedUsers);
 
     final roomId = await matrix.client.createRoom(
+      creationContent: {
+        "type": "coop.murmr.event"
+      },
       invite: invitees,
       name: event.title,
       topic: event.description,
-      initialState: [
-        StateEvent(
-          content: event.toJson(),
-          stateKey: "murmr.event",
-          type: "coop.murmr.event",
-        )
-      ],
     );
 
-    // ref.read(matrixSyncProvider);
+    ref.read(matrixRoomStateProvider.future);
 
-    // final room = await matrix.client.getRoomById(roomId);
+    final room = await matrix.client.getRoomById(roomId);
 
-    // if (room == null) return;
+    if (room == null) return;
 
-    // room.setState(StrippedStateEvent(
-    //   type: type, content: content, senderId: senderId)
-    // );
+    room.setState(StrippedStateEvent(
+      type: "coop.murmr.event", 
+      content: event.toJson(), 
+      senderId: matrix.client.userID!)
+    );
 
     /// refresh event list after sending
     ref.invalidate(murmrEventsProvider);
