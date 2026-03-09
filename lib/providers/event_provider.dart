@@ -106,7 +106,7 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
 }
 
 final murmrEventsProvider =
-    AsyncNotifierProvider<MurmrEventsNotifier, List<MurmrEvent>>(
+    AsyncNotifierProvider.autoDispose<MurmrEventsNotifier, List<MurmrEvent>>(
   MurmrEventsNotifier.new,
 );
 

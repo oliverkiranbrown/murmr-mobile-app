@@ -14,7 +14,7 @@ final matrixRoomStateProvider = StreamProvider<void>((ref) async* {
 });
 
 final relationshipProvider = 
-  AsyncNotifierProvider.family<
+  AsyncNotifierProvider.autoDispose.family<
     RelationshipNotifier, 
     FriendshipStatus, 
     String

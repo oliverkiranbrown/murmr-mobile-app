@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
@@ -33,7 +34,14 @@ final matrixClientProvider = Provider<Client>((ref) {
 /// Listen to the stream to catch any updates, reflect this in state.
 /// Every time Matrix syncs, notify riverpod
 //final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
-final matrixSyncProvider = StreamProvider<SyncUpdate>((ref) async* {
+final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
+
+  final authState = await ref.watch(authStateProvider.future);
+
+  if (authState != AuthState.authenticated) {
+    throw StateError('Trying to sync when authenticated');
+  }
+
   final matrix = await ref.watch(matrixServiceProvider.future);
   yield* matrix.client.onSync.stream;
 });

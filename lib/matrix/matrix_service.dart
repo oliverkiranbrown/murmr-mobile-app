@@ -38,9 +38,6 @@ class MatrixService {
     /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
     await _prepareHomeserver();
 
-    // start streaming the state of rooms and updating local cache
-    /// TODO: NOTE This starts erroring if the user is not logged in yet
-    _listenToSync();
   }
 
   // can't despose client
@@ -141,6 +138,10 @@ class MatrixService {
       state: state
     );
 
+    // start streaming the state of rooms and updating local cache
+    /// TODO: NOTE This starts erroring if the user is not logged in yet
+    _listenToSync();
+
     // Sync auto-started
     //startTokenRefreshLoop();
   }
@@ -169,6 +170,10 @@ class MatrixService {
       for (final room in _client.rooms) {
 
         if (!room.participantListComplete) {
+
+          /// Do you need to be a room member to request participants?
+          if (room.membership != Membership.join) continue;
+
           await room.requestParticipants(
             [Membership.join, Membership.invite, Membership.knock],
             false, // stop skipping over warning about trying to access room list
