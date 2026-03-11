@@ -16,7 +16,7 @@ final userProfileProvider = FutureProvider<UserProfile>((ref) async {
   /// grab the latest copy of matrix state from stream
   ref.watch(matrixSyncProvider);
   
-  final matrix = await ref.watch(matrixServiceProvider.future);
+  final matrix = await ref.read(matrixServiceProvider.future);
   final userId = matrix.client.userID;
 
   if (userId == null) {
@@ -90,9 +90,9 @@ class AuthController extends AsyncNotifier<AuthState> {
       final matrix = await ref.read(matrixServiceProvider.future);
 
       /// Reset before starting OIDC login
-      //await matrix.disposeClient();
-      //await matrix.init();
-      //matrix.onSync;
+      // await matrix.client.dispose();
+      // await matrix.init();
+      // matrix.onSync;
 
       await matrix.loginWithOIDC(
         register: register

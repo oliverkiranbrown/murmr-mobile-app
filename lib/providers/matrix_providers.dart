@@ -39,7 +39,7 @@ final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
   final authState = await ref.watch(authStateProvider.future);
 
   if (authState != AuthState.authenticated) {
-    throw StateError('Trying to sync when authenticated');
+    throw StateError('Trying to sync when unauthenticated');
   }
 
   final matrix = await ref.watch(matrixServiceProvider.future);
@@ -373,9 +373,7 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     );
 
     ref.invalidateSelf(asReload: true);
-    ref.invalidate(userRelationshipProvider);
-
-    print(id);
+  
   }
 
   FutureOr<void> cancelRequest(PendingRequest req) async {
@@ -383,7 +381,7 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     await req.room.forget();
 
     ref.invalidateSelf(asReload: true);
-    ref.invalidate(userRelationshipProvider);
+
   }
 
   FutureOr<void> cancelUserRequest(String userId) async {
@@ -416,212 +414,12 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
         await room.forget();
 
         ref.invalidateSelf(asReload: true);
-        ref.invalidate(userRelationshipProvider);
         
         return; // stop once found
       }
     }
   }
 }
-
-final userRelationshipProvider = 
-  AsyncNotifierProvider.autoDispose.family<
-    UserRelationshipNotifier, 
-    FriendshipStatus, 
-    String
-  >(UserRelationshipNotifier.new);
-
-class UserRelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
-  UserRelationshipNotifier(this.userId);
-  final String userId;
-
-  @override
-  FutureOr<FriendshipStatus> build() async {
-    
-    /// grab the latest copy of matrix state from stream
-    // This sync also traps in a loop because [requestParticipants triggers a rebuild]
-    // try to remove and see what happens - no rebuild on request particiipatns good
-    ref.watch(matrixSyncProvider); // this sync seems to mean it updates straight away
-    final matrix = await ref.watch(matrixServiceProvider.future);
-    //print(matrix.client.toString());
-    final rooms = matrix.client.rooms;
-    print("There are ${rooms.length} rooms");
-
-    for (final room in rooms) {
-
-      final members = room.getParticipants();
-      
-      if (members.length != 2) continue;
-
-      print("In room ${room.id}, there are ${members.length} members");
-      for (final m in members) {
-        print("Member ${m.id} has membership ${m.membership} in this room");
-      }
-      
-      /// What's the other user's membership status?
-      final other = members.firstWhere(
-        (m) => m.id != matrix.client.userID
-      );
-
-      print("The membership of ${other.id} is ${other.membership}");
-
-      /// Found the other user in the room
-      if (other.id == userId) {
-        //return other.membership;
-
-        /// Store the user relationships
-        final userMembership = members.firstWhere(
-          (m) => m.id == matrix.client.userID
-        ).membership;
-        final otherMembership = other.membership;
-
-        /// --- Case 1: Sent out request, waiting for response ---
-        if (
-          userMembership == Membership.join && 
-          otherMembership == Membership.invite
-        ) {
-          /// UI should enable user to cancel request
-          return FriendshipStatus.sentRequestAwaitingResponse;
-        }
-
-        /// --- Case 2: Other user has make a friendship request ---
-        else if (
-          userMembership == Membership.invite &&
-          otherMembership == Membership.join
-        ) {
-          /// UI should allow user to accept friend request
-          return FriendshipStatus.recievedRequestCanRespond;
-        }
-
-        /// Case 3: Both mates
-        else if (
-          userMembership == Membership.join &&
-          otherMembership == Membership.join
-        ) {
-          /// UI should allow user to unfriend :(
-          return FriendshipStatus.friends;
-        }
-
-        /// Case 4: User has been banned by other user
-        else if (
-          /// TODO: Think through conditions
-          userMembership == Membership.ban
-        ) {
-          /// UI shouldn't display banned
-          /// TODO: Think through how to use. Maybe can't see?
-          return FriendshipStatus.userIsBanned;
-        }
-
-        /// Case 5: User has been banned by other user
-        else if (
-          otherMembership == Membership.ban
-        ) {
-          /// UI should allow user to unban user
-          return FriendshipStatus.hasBannedUser;
-        }
-
-        /// If no relationships, then unknown
-        else {
-          /// TODO: Is this neccessary?
-          /// Check other user hasn't banned this user
-          if (otherMembership != Membership.ban) {
-            return FriendshipStatus.noRelationship;
-          }
-          else {
-            throw StateError('Error in Relationship type');
-          }
-        }
-      }
-    }
-
-    /// If no state found
-    return FriendshipStatus.noRelationship;
-  }
-
-  Future<void> sendRequest() async {
-
-    ref.watch(matrixSyncProvider);
-    final matrix = await ref.watch(matrixServiceProvider.future);
-    //final matrix = await ref.read(matrixServiceProvider.future);
-
-    await matrix.client.createRoom(
-      invite: [userId],
-      isDirect: true
-    );
-
-    /// No need to invalidate, matrix sync handles this
-    ref.invalidateSelf(asReload: true);
-    
-  }
-
-  Future<void> acceptRequest(String userId) async {
-    
-    ref.watch(matrixSyncProvider);
-    final matrix = await ref.watch(matrixServiceProvider.future);
-
-    final rooms = matrix.client.rooms;
-
-    for (final room in rooms) {
-      final members = room.getParticipants();
-      if (members.length != 2) continue;
-      final other = members.firstWhere(
-        (m) => m.id != matrix.client.userID
-      );
-      if (other.id == userId) {
-
-        final user = members.firstWhere(
-          (m) => m.id == matrix.client.userID
-        );
-
-        print('Trying to accept request in room ${room.id}');
-
-        // check room is requested
-        if (
-          user.membership == Membership.invite &&
-          other.membership == Membership.join
-        ) {
-          /// Accept room invite
-          room.join();
-          room.sendTextEvent("Friendship started between ${user.id} and ${other.id}");
-          ref.invalidateSelf();
-        }
-        else {
-          throw StateError('Not a valid room');
-        }
-      }
-    }
-  }
-
-  /// Used in context of unfriending and canceling a req
-  /// TODO: better terminology once fixed. 
-  Future<void> cancelUserRequest(String userId) async {
-
-    ref.watch(matrixSyncProvider);
-    final matrix = await ref.watch(matrixServiceProvider.future);
-    final rooms = matrix.client.rooms;
-
-    for (final room in rooms) {
-      final members = room.getParticipants();
-      if (members.length != 2) continue;
-
-      final other = members.firstWhere(
-        (m) => m.id != matrix.client.userID,
-      );
-
-      if (other.id == userId) {
-        await room.leave();
-        await room.forget();
-
-        ref.invalidateSelf(asReload: true);
-        ref.invalidate(userRelationshipProvider);
-        
-        return; // stop once found
-      }
-    }
-  }
-}
-
-
 
 class MurmrEventNotifier extends AsyncNotifier<MurmrEvent> {
   MurmrEventNotifier(this.event);

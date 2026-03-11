@@ -189,6 +189,8 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
       /// Can leave the room? Doesn't really matter
       await room.leave();
       await room.forget();
+      /// TODO: note this doesn't actually remove the room for the other user. 
+      /// Need to send an update to the server so this room is removed for the other user too. 
 
       ref.invalidateSelf();
     }
