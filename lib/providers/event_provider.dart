@@ -147,18 +147,17 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
       final eventState = room.getState("m.room.create");
 
       final type = eventState?.content["type"];
-
-      print("Type of ${room.id} is $type");
+      final canEdit = eventState?.content["creator"] == matrix.client.userID;
 
       /// Filter out fluff
       if (type != "coop.murmr.event") continue;
 
-      print("Room: ${room.id}, title: ${room.name}, type: $type");
-
       /// See the JSON we've attatched
       final state = room.getState("coop.murmr.event");
 
-      print("This is the room ${room.id}'s title (from JSON): ${state?.content["title"]}");
+      /// Event object to list
+      //final pair = List<MurmrEvent.fromRoom(room), canEdit>
+      
 
       events.add(MurmrEvent.fromRoom(room));
     }
