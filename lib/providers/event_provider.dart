@@ -2,6 +2,7 @@
 
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
@@ -105,7 +106,7 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
 }
 
 final murmrEventsProvider =
-    AsyncNotifierProvider<MurmrEventsNotifier, List<MurmrEvent>>(
+    AsyncNotifierProvider.autoDispose<MurmrEventsNotifier, List<MurmrEvent>>(
   MurmrEventsNotifier.new,
 );
 
@@ -113,7 +114,7 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
 
   @override
   Future<List<MurmrEvent>> build() async {
-    return _grabEvents();
+    return await _grabEvents();
   }
 
   Future<List<MurmrEvent>> _grabEvents() async {
@@ -137,29 +138,35 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
 
       final members = room.getParticipants();
       for (final m in members) {
-        final relationship = await ref.watch(userRelationshipProvider(m.id).future);
+        final relationship = await ref.watch(relationshipProvider(m.id).future);
         if (relationship != FriendshipStatus.friends) {
           /// Exit this loop, move to next room
          }
       }
 
+      final eventState = room.getState("m.room.create");
+
+      final type = eventState?.content["type"];
+
+      print("Type of ${room.id} is $type");
+
+      /// Filter out fluff
+      if (type != "coop.murmr.event") continue;
+
+      print("Room: ${room.id}, title: ${room.name}, type: $type");
+
+      /// See the JSON we've attatched
       final state = room.getState("coop.murmr.event");
 
-
-      print("Room: ${room.id}, title: ${room.name}, state: $state");
-
-      print(room.states);
-
-      for (final entry in room.states.entries) {
-        print("TYPE ${entry.key}");
-      }
-
-      //if (state == null) continue;
+      print("This is the room ${room.id}'s title (from JSON): ${state?.content["title"]}");
 
       events.add(MurmrEvent.fromRoom(room));
     }
 
-    print("The events are: ${events}");
+    for (final event in events) {
+      print(event.toString());
+    }
+
     return events;
   }
 
@@ -187,27 +194,34 @@ class MurmrEventActions {
     final invitees = profileToIds(event.invitedUsers);
 
     final roomId = await matrix.client.createRoom(
+      creationContent: {
+        "type": "coop.murmr.event"
+      },
       invite: invitees,
       name: event.title,
       topic: event.description,
-      initialState: [
-        StateEvent(
-          content: event.toJson(),
-          stateKey: "murmr.event",
-          type: "coop.murmr.event",
-        )
-      ],
     );
 
-    // ref.read(matrixSyncProvider);
+    ref.read(matrixRoomStateProvider.future);
 
-    // final room = await matrix.client.getRoomById(roomId);
+    final room = matrix.client.getRoomById(roomId);
 
-    // if (room == null) return;
+    if (room == null) return;
 
-    // room.setState(StrippedStateEvent(
-    //   type: type, content: content, senderId: senderId)
-    // );
+    /// TODO: I don't think this correctly inserts
+    /// JSON into the room state. Can't seem to read
+    /// from the client side. 
+    room.setState(StrippedStateEvent(
+      type: "coop.murmr.event", 
+      content: event.toJson(), 
+      senderId: matrix.client.userID!)
+    );
+
+    final state = room.getState(
+      "coop.murmr.event"
+    );
+
+    print("The state of room ${room.id} is ${state?.content["description"]}");
 
     /// refresh event list after sending
     ref.invalidate(murmrEventsProvider);

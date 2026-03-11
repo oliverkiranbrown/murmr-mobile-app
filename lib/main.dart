@@ -23,7 +23,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     /// Make the connection to ESS
-    final matrix = ref.watch(matrixServiceProvider);
+    final matrix = ref.read(matrixServiceProvider);
     final router = ref.watch(routerProvider);
 
     return matrix.when(

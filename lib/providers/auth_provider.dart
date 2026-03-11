@@ -16,7 +16,7 @@ final userProfileProvider = FutureProvider<UserProfile>((ref) async {
   /// grab the latest copy of matrix state from stream
   ref.watch(matrixSyncProvider);
   
-  final matrix = await ref.watch(matrixServiceProvider.future);
+  final matrix = await ref.read(matrixServiceProvider.future);
   final userId = matrix.client.userID;
 
   if (userId == null) {
@@ -90,9 +90,9 @@ class AuthController extends AsyncNotifier<AuthState> {
       final matrix = await ref.read(matrixServiceProvider.future);
 
       /// Reset before starting OIDC login
-      //await matrix.disposeClient();
-      //await matrix.init();
-      //matrix.onSync;
+      // await matrix.client.dispose();
+      // await matrix.init();
+      // matrix.onSync;
 
       await matrix.loginWithOIDC(
         register: register
@@ -120,18 +120,30 @@ class AuthController extends AsyncNotifier<AuthState> {
 
   Future<void> signOut() async {
     final matrix = await ref.read(matrixServiceProvider.future);
-    
-    /// TODO: got a 
-    /// _TypeError (Null check operator used on a null value)
-    /// here on trying to logout one time. Client expired?
-    await matrix.client.logout();
+
+    /// 0. Maybe try here?
     await matrix.client.clearCache();
-    await matrix.client.dispose();
     
-    /// refresh provider on signout to force a new client instance next time
+    /// 1. Stop the sync first
+    await matrix.client.abortSync();
+
+    /// 2. Logout of server session
+    await matrix.client.logout();
+    
+    /// 3. Clear the local db
+    /// Removed for now because it performs a new sync
+    ///m await matrix.client.clearCache();
+    
+    /// 4. Dispose client
+    await matrix.client.dispose();    
+    
+    /// 5. refresh provider on signout to force a new client instance next time
     ref.invalidate(matrixServiceProvider);
+    // Getting a CircularDependencyError: Circular dependency detected.
+    //This happens when a provider somehow depends on itself.
+    //ref.invalidate(matrixSyncProvider);
     
-    /// Forget user existed on this device
+    /// 6. Forget user existed on this device
     ref.read(userIdProvider.notifier).clear();
 
     state = const AsyncData(AuthState.unauthenticated);

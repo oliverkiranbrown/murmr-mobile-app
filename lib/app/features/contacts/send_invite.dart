@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/utils/user_status.dart';
@@ -12,7 +13,7 @@ Widget buildFriendInviteDrawer(
 ) {
   String userId = profile.userId;
   final asyncProfilePhoto = ref.watch(profilePhotoProvider(userId));
-  final relationship = ref.watch(userRelationshipProvider(userId)).requireValue;
+  final relationship = ref.watch(relationshipProvider(userId)).requireValue;
 
   return shadcn.ShadcnUI(
     child: SizedBox(
@@ -81,7 +82,7 @@ Widget buildFriendInviteDrawer(
                     onPressed: () async {
                       if (relationship == FriendshipStatus.noRelationship) {
                         ref
-                          .read(userRelationshipProvider(userId).notifier)
+                          .read(relationshipProvider(userId).notifier)
                           .sendRequest();
                       }
                       await shadcn.closeSheet(context);

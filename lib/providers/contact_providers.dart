@@ -1,14 +1,16 @@
 
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'dart:async';
 import 'package:matrix/matrix.dart';
 
-final contactsProvider = AsyncNotifierProvider<ContactsNotifier, List<Profile>>(ContactsNotifier.new);
+final contactsProvider = AsyncNotifierProvider.autoDispose<ContactsNotifier, List<Profile>>(ContactsNotifier.new);
 class ContactsNotifier extends AsyncNotifier<List<Profile>> {
   @override
   FutureOr<List<Profile>> build() async {
+    
     /// TODO: Implement a unified contacts model
     /// Take from the following sources
     /// 1. Phone numbers from mobile contacts
@@ -28,46 +30,58 @@ class ContactsNotifier extends AsyncNotifier<List<Profile>> {
 
   Future<List<Profile>> _loadMatrixMates() async {
   
-  /// Grab rooms from cache
-  ref.read(matrixSyncProvider);
-  final matrix = await ref.watch(matrixServiceProvider.future);
-  final rooms = matrix.client.rooms;
+    /// Grab rooms from cache
+    ref.watch(matrixRoomStateProvider.future);
+    final matrix = await ref.watch(matrixServiceProvider.future);
+    final rooms = matrix.client.rooms;
 
-  final List<Profile> matrixMates = [];
+    final List<Profile> matrixMates = [];
 
-  /// Loop through and find friends
-  for (final room in rooms) {
-    final members = room.getParticipants();
-    /// Check for just one-on-one mates
-    /// TODO: Could extend this to view friends of friends?
-    /// Would need permissions from settings
-    if (members.length != 2) continue;
+    /// Loop through and find friends
+    for (final room in rooms) {
 
-    /// TODO: implement more cleanly!
-    final other = members.firstWhere(
-      (m) => m.id != matrix.client.userID
-    );
+      final create = room.getState("m.room.create");
 
-    /// TOOD: clean up
-    final user = members.firstWhere(
-      (m) => m.id == matrix.client.userID
-    );
+      final type = create?.content["type"];
 
-    if (
-      other.membership == Membership.join &&
-      user.membership == Membership.join
-    ) {
-      matrixMates.add(
-        Profile(
-          avatarUrl: other.avatarUrl,
-          displayName: other.displayName,
-          userId: other.id
-        )
+      if (type != "coop.murmr.relationship") {
+        continue;
+      }
+
+      final members = room.getParticipants();
+      print("Relationship room ${room.id} has ${members.length} participants");
+
+      /// Check for just one-on-one mates
+      /// TODO: Could extend this to view friends of friends?
+      /// Would need permissions from settings
+      if (members.length != 2) continue;
+
+      /// TODO: implement more cleanly!
+      final other = members.firstWhere(
+        (m) => m.id != matrix.client.userID
       );
-    }
-  }
 
-  return matrixMates;
+      /// TOOD: clean up
+      final user = members.firstWhere(
+        (m) => m.id == matrix.client.userID
+      );
+
+      if (
+        other.membership == Membership.join &&
+        user.membership == Membership.join
+      ) {
+        matrixMates.add(
+          Profile(
+            avatarUrl: other.avatarUrl,
+            displayName: other.displayName,
+            userId: other.id
+          )
+        );
+      }
+    }
+
+    
+    return matrixMates;
 
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/utils/user_status.dart';
@@ -14,15 +15,10 @@ class ProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
 
-    // /// grab the latest copy of matrix state from stream
-    // ref.watch(matrixSyncProvider);
-
     final asyncProfile = ref.watch(profileProvider(userId));
     final asyncProfilePhoto = ref.watch(profilePhotoProvider(userId));
-    /// Grab the provider to see your relationship to this user
-    /// TODO: Add proper error handling to this 
-    final asyncRelationship = ref.watch(userRelationshipProvider(userId));
-    // TODO: implement build
+    final asyncRelationship = ref.watch(relationshipProvider(userId));
+
     return shadcn.ShadcnUI(
       child: (asyncProfile).when(
         data: (profile) {
@@ -80,7 +76,7 @@ class ProfilePage extends ConsumerWidget {
                       loading: () => CircularProgressIndicator(),
                       data: (relationship) {
 
-                        print('The relationship for ${userId} is ${relationship}');
+                        print('The relationship for $userId is $relationship');
 
                         /// Discovered a new user and request them
                         if (relationship == FriendshipStatus.noRelationship) {
@@ -116,8 +112,8 @@ class ProfilePage extends ConsumerWidget {
                             //enabled: relationship == null,
                             onPressed: () {
                               ref
-                                .read(userRelationshipProvider(userId).notifier)
-                                .cancelUserRequest(userId);
+                                .read(relationshipProvider(userId).notifier)
+                                .cancelUserRequest();
                             },
                             /// TODO: package this up neatly so defined in one place
                             child: Center(
@@ -135,8 +131,8 @@ class ProfilePage extends ConsumerWidget {
                             //enabled: relationship == null,
                             onPressed: () {
                               ref
-                                .read(userRelationshipProvider(userId).notifier)
-                                .acceptRequest(userId);
+                                .read(relationshipProvider(userId).notifier)
+                                .acceptRequest();
                             },
                             child: Center(
                               child: Text(
@@ -153,9 +149,10 @@ class ProfilePage extends ConsumerWidget {
                             //enabled: relationship == null,
                             onPressed: () {
                               /// TODO: implement an unfriend option
-                              ref
-                                .read(userRelationshipProvider(userId).notifier)
-                                .cancelUserRequest(userId);
+                              throw UnimplementedError('Need to implememnt unfriending');
+                              // ref
+                              //   .read(relationshipProvider(userId).notifier)
+                              //   .cancelUserRequest();
                             },
                             child: Center(
                               child: Text(

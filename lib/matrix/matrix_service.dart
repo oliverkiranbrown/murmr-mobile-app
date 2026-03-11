@@ -31,7 +31,7 @@ class MatrixService {
     /// Debug logging
     print("CLIENT INSTANCE: ${_client.hashCode}");
     _client.onSyncStatus.stream.listen((status) {
-      print('SYNC STATUS ${status.status}');
+      //print('SYNC STATUS ${status.status}');
     });
     
     /// Check the homeserver. Needed for [login]
@@ -39,6 +39,7 @@ class MatrixService {
     await _prepareHomeserver();
 
     // start streaming the state of rooms and updating local cache
+    /// TODO: NOTE This starts erroring if the user is not logged in yet
     _listenToSync();
   }
 
@@ -140,6 +141,10 @@ class MatrixService {
       state: state
     );
 
+    // start streaming the state of rooms and updating local cache
+    /// TODO: NOTE This starts erroring if the user is not logged in yet
+    //_listenToSync();
+
     // Sync auto-started
     //startTokenRefreshLoop();
   }
@@ -165,14 +170,27 @@ class MatrixService {
 
     _client.onSync.stream.listen((update) async {
 
+      print("SYNC UPDATE: ${update.rooms?.join?.length ?? 0} joined rooms, ${update.rooms?.invite?.length ?? 0} invites, total client rooms: ${_client.rooms.length}");
+
       for (final room in _client.rooms) {
 
-        if (!room.participantListComplete) {
+        print("Room ${room.id} Participant List Complete: ${room.participantListComplete}, membership: ${room.membership}");
+
+        if (!room.participantListComplete && room.membership == Membership.join) {
+
+          print("✓ Requesting participants for joined room ${room.id}");
+
+          /// Do you need to be a room member to request participants?
+          //if (room.membership != Membership.join) continue;
+
           await room.requestParticipants(
             [Membership.join, Membership.invite, Membership.knock],
+            //false, // stop skipping over warning about trying to access room list
             true,
             true,
           );
+        } else if (!room.participantListComplete) {
+          print("⚠ Skipping participant request for ${room.id}: membership=${room.membership}");
         }
       }
     });
