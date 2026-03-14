@@ -14,6 +14,9 @@ class MurmrEditEventCard extends HookWidget {
   @override
   Widget build(BuildContext context) {
 
+    /// --- Did the user create the event? (permissions to edit)
+    
+
     final titleController = useTextEditingController(
       text: event.title
     );

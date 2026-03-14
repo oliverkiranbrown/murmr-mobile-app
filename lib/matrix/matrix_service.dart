@@ -30,9 +30,9 @@ class MatrixService {
     
     /// Debug logging
     print("CLIENT INSTANCE: ${_client.hashCode}");
-    _client.onSyncStatus.stream.listen((status) {
-      //print('SYNC STATUS ${status.status}');
-    });
+    // _client.onSyncStatus.stream.listen((status) {
+    //   //print('SYNC STATUS ${status.status}');
+    // });
     
     /// Check the homeserver. Needed for [login]
     /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
@@ -170,11 +170,7 @@ class MatrixService {
 
     _client.onSync.stream.listen((update) async {
 
-      print("SYNC UPDATE: ${update.rooms?.join?.length ?? 0} joined rooms, ${update.rooms?.invite?.length ?? 0} invites, total client rooms: ${_client.rooms.length}");
-
       for (final room in _client.rooms) {
-
-        print("Room ${room.id} Participant List Complete: ${room.participantListComplete}, membership: ${room.membership}");
 
         if (!room.participantListComplete && room.membership == Membership.join) {
 

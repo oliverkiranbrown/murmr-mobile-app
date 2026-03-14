@@ -139,7 +139,6 @@ class HomeScreen extends HookConsumerWidget {
           Center(
             child: asyncEvents.when(
               data: (events) {
-                print("There are ${events.length} events");
                 return ListView.builder(
                   itemCount: events.length,
                   itemBuilder: (context, index) {

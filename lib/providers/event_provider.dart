@@ -6,7 +6,6 @@ import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
-import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
@@ -119,30 +118,14 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
 
   Future<List<MurmrEvent>> _grabEvents() async {
 
-    ref.watch(matrixSyncProvider);
+    ref.watch(matrixRoomStateProvider);  // Watch room state changes, not sync
     final matrix = await ref.watch(matrixServiceProvider.future);
 
     final events = <MurmrEvent>[];
 
-    for (final room in matrix.client.rooms) {
+    final rooms =  matrix.client.rooms;
 
-      /// --- Ignore friendship flags --- 
-      ///
-      /// When a user accepts a friendship invite via [join], then 
-      /// the directChat flag should be set. So to find non-friendships
-      /// then we can exclude these rooms. 
-      /// 
-      /// Note, this would also include friendship invites at the moment
-      /// so we'll need some room metadata to disaggriate those rooms. 
-      if (room.isDirectChat) continue;
-
-      final members = room.getParticipants();
-      for (final m in members) {
-        final relationship = await ref.watch(relationshipProvider(m.id).future);
-        if (relationship != FriendshipStatus.friends) {
-          /// Exit this loop, move to next room
-         }
-      }
+    for (final room in rooms) {
 
       final eventState = room.getState("m.room.create");
 
@@ -153,7 +136,18 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
       if (type != "coop.murmr.event") continue;
 
       /// See the JSON we've attatched
-      final state = room.getState("coop.murmr.event");
+      /// This is null after a logout. Why?
+      final state = room.getState("coop.murmr.event", "");
+
+      print("The user can edit this event: $canEdit");
+
+      print("The description of room ${room.id} is ${state?.content["description"]}");  
+      print("The location of room ${room.id} is ${state?.content["location"]}");  
+      print("The description of room ${room.id} is ${state?.content["description"]}");  
+      print("The start date of room ${room.id} is ${state?.content["startDate"]}");
+      print("The start time of room ${room.id} is ${state?.content["startTime"]}");
+      print("The end date of room ${room.id} is ${state?.content["endDate"]}");
+      print("The end time of room ${room.id} is ${state?.content["endTime"]}");
 
       /// Event object to list
       //final pair = List<MurmrEvent.fromRoom(room), canEdit>
@@ -196,6 +190,13 @@ class MurmrEventActions {
       creationContent: {
         "type": "coop.murmr.event"
       },
+      initialState: [
+        StateEvent(
+          type: "coop.murmr.event",
+          content: event.toJson(),
+          stateKey: "",
+        )
+      ],
       invite: invitees,
       name: event.title,
       topic: event.description,
@@ -207,20 +208,16 @@ class MurmrEventActions {
 
     if (room == null) return;
 
-    /// TODO: I don't think this correctly inserts
-    /// JSON into the room state. Can't seem to read
-    /// from the client side. 
+    /// Send the state event to the server
     room.setState(StrippedStateEvent(
       type: "coop.murmr.event", 
       content: event.toJson(), 
-      senderId: matrix.client.userID!)
-    );
+      senderId: matrix.client.userID!,
+      stateKey: "coop.murmr.event.type",
+    ));
 
-    final state = room.getState(
-      "coop.murmr.event"
-    );
-
-    print("The state of room ${room.id} is ${state?.content["description"]}");
+    /// --- Reset event form
+    ref.read(eventDraftProvider.notifier).reset();
 
     /// refresh event list after sending
     ref.invalidate(murmrEventsProvider);

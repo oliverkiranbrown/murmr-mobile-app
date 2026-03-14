@@ -125,11 +125,13 @@ class MurmrEvent {
     final description = room.topic;
 
     /// --- Custom Murmr state
-    final murmrState = room.getState(murmrEventStateType);
+    final murmrState = room.getState("coop.murmr.event", "coop.murmr.event.type");
+    // NOTE: This just isn't present. 
 
     Map<String, Object?> murmrJson = {};
 
     if (murmrState != null) {
+      /// This is null
       murmrJson = Map<String, Object?>.from(murmrState.content);
     }
 
