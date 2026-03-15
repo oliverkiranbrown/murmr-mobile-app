@@ -90,19 +90,19 @@ class SettingsScreen extends HookConsumerWidget {
               // ----------- Middle Third -------------
               Column(
                 children: [
-                  _SettingsRow(
+                  _IconSettingsRow(
                     icon: shadcn.BootstrapIcons.key,
                     label: 'Account',
                     route: '/settings/account_settings',
                     showArrow: true,
                   ),
-                  _SettingsRow(
+                  _IconSettingsRow(
                     icon: shadcn.BootstrapIcons.bell, 
                     label: 'Notifications', 
                     route: '/settings/notifications_config_settings',
                     showArrow: true
                   ),
-                  _SettingsRow(
+                  _IconSettingsRow(
                     icon: shadcn.BootstrapIcons.house, 
                     label: 'Location', 
                     route: '/settings/location_settings',
@@ -116,20 +116,30 @@ class SettingsScreen extends HookConsumerWidget {
               // ---------- Bottom Third -------------
               Column(
                 children: [
-                  _PlainSettingsRow(
-                    label: 'How to',
-                    route: '/login_signup',
-                    logOut: false,
+                  _BasicSettingsRow(
+                    label: 'How to', 
+                    onTap: () {
+                      context.go('/onboarding');
+                    }
                   ),
-                  _PlainSettingsRow(
-                    label: 'Share this app',
-                    route: '/login_signup',
-                    logOut: false,
+                  _BasicSettingsRow(
+                    label: 'Share app', 
+                    onTap: () {GoRouter.of(context).go('/login_signup');
+                    }
                   ),
-                  _PlainSettingsRow(
-                    label: 'Log out',
-                    route: '',
-                    logOut: true,
+                  _BasicSettingsRow(
+                    label: 'Log out', 
+                    onTap: () {
+                      showConfirmDialog(
+                        context: context,
+                        title: 'Are you sure?',
+                        description: 'Do you want to log out of your profile?',
+                        confirmLabel: 'Log Out',
+                        onConfirm: () {
+                          ref.read(authStateProvider.notifier).signOut();
+                        },
+                      );
+                    }
                   ),
                   SizedBox(width: 32,),
                 ],
@@ -143,13 +153,13 @@ class SettingsScreen extends HookConsumerWidget {
 }
 
 
-class _SettingsRow extends ConsumerWidget {
+class _IconSettingsRow extends ConsumerWidget {
   final IconData icon;
   final String label;
   final String route;
   final bool showArrow;
 
-  const _SettingsRow({
+  const _IconSettingsRow({
     required this.icon, 
     required this.label,
     required this.route,
@@ -178,46 +188,25 @@ class _SettingsRow extends ConsumerWidget {
   }
 }
 
-class _PlainSettingsRow extends ConsumerWidget {
+class _BasicSettingsRow extends ConsumerWidget {
   final String label;
-  final String route;
-  final bool logOut;
+  final Function() onTap;
 
-  const _PlainSettingsRow({
-    required this.label,
-    required this.route,
-    required this.logOut
+  const _BasicSettingsRow({
+    required this.label, 
+    required this.onTap
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    
     return shadcn.Button(
-      onPressed: () {
-        if (logOut == false) {
-          _goTo(context); 
-        }
-        else {
-          // Update the state
-          showConfirmDialog(
-            context: context,
-            title: 'Are you sure?',
-            description: 'Do you want to log out of your profile?',
-            confirmLabel: 'Log Out',
-            onConfirm: () {
-              ref.read(authStateProvider.notifier).signOut();
-            },
-          );
-        }
-      },
-      style: shadcn.ButtonVariance.ghost, 
+      style: shadcn.ButtonVariance.ghost,
+      onPressed: onTap,
       child: Align(
         alignment: Alignment.centerLeft,
         child: shadcn.Text(label),
       ),
     );
-  }
-
-  void _goTo(BuildContext context) {
-    GoRouter.of(context).go(route);
   }
 }

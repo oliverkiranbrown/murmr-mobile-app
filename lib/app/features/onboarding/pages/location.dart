@@ -1,0 +1,46 @@
+import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/ui/screens/onboarding.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+class LocationPermissionScreen extends ConsumerWidget {
+
+  final int index;
+  final int length;
+
+  const LocationPermissionScreen({
+    super.key, 
+    required this.index, 
+    required this.length
+  }); 
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return BaseOnboardingScreen(
+      index: index, 
+      length: length, 
+      child: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text( 
+              'Location Permission Coming Soon!', 
+              style: TextStyle(
+                fontSize: 32, 
+                fontWeight: FontWeight.bold
+              ),  
+              textAlign: TextAlign.center,
+            ),
+
+            SizedBox(height: 84),
+
+            PrimaryButton(child:  Text('Get Started'), onPressed: () {
+              context.go('/home');
+            })
+          ]
+        )
+      )
+    );
+  }
+}
