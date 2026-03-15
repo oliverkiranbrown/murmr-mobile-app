@@ -24,7 +24,9 @@ class MatrixService {
     _client = Client(
       'murmr_ess', 
       // Store state in memory
-      database: database
+      database: database,
+      /// Add custom events, so they're loaded on login
+      importantStateEvents: {"coop.murmr.event"},
       // TODO: add encryption later...
     );
     

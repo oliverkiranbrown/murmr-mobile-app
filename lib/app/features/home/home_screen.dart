@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:hudl_mobile_app/ui/components/edit_event_card.dart';
 import 'package:hudl_mobile_app/ui/components/event_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn; 
 import '../../../utils/datetime_formatter.dart';
@@ -142,23 +141,25 @@ class HomeScreen extends HookConsumerWidget {
                 return ListView.builder(
                   itemCount: events.length,
                   itemBuilder: (context, index) {
-                    final event = events[index];
+                    final (event, canEdit) = events[index];
                     return Padding(
                       padding: EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(6),
                         onTap: () {
                           // Implement event view
-                          shadcn.showDialog(
-                            context: context, 
-                            builder: (context) {
-                              return AlertDialog(
-                                content: MurmrEditEventCard(event: event),
-                              );
-                            }
-                          );
+                          // if (canEdit) {
+                          //   shadcn.showDialog(
+                          //     context: context, 
+                          //     builder: (context) {
+                          //       // return AlertDialog(
+                          //       //   content: MurmrEditEventCard(event: event, canEdit: canEdit),
+                          //       // );
+                          //     }
+                          //   );
+                          // }
                         },
-                        child: MurmrEventCard(event: event)
+                        child: MurmrEventCard(event: event, canEdit: canEdit)
                       ),
                     );
                   },

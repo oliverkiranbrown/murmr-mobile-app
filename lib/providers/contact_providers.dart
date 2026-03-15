@@ -49,7 +49,6 @@ class ContactsNotifier extends AsyncNotifier<List<Profile>> {
       }
 
       final members = room.getParticipants();
-      print("Relationship room ${room.id} has ${members.length} participants");
 
       /// Check for just one-on-one mates
       /// TODO: Could extend this to view friends of friends?

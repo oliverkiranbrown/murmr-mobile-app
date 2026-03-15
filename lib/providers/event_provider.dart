@@ -2,7 +2,6 @@
 
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
@@ -105,23 +104,24 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
 }
 
 final murmrEventsProvider =
-    AsyncNotifierProvider.autoDispose<MurmrEventsNotifier, List<MurmrEvent>>(
+    AsyncNotifierProvider.autoDispose<MurmrEventsNotifier, List<(MurmrEvent, bool)>>(
   MurmrEventsNotifier.new,
 );
 
-class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
+class MurmrEventsNotifier extends AsyncNotifier<List<(MurmrEvent, bool)>> {
 
   @override
-  Future<List<MurmrEvent>> build() async {
+  Future<List<(MurmrEvent, bool)>> build() async {
     return await _grabEvents();
   }
 
-  Future<List<MurmrEvent>> _grabEvents() async {
+  Future<List<(MurmrEvent, bool)>> _grabEvents() async {
 
-    ref.watch(matrixRoomStateProvider);  // Watch room state changes, not sync
+    //ref.watch(matrixRoomStateProvider);  // Watch room state changes, not sync
+    ref.watch(matrixSyncProvider); // Watch sync to get real-time updates
     final matrix = await ref.watch(matrixServiceProvider.future);
 
-    final events = <MurmrEvent>[];
+    final events = <(MurmrEvent, bool)>[];
 
     final rooms =  matrix.client.rooms;
 
@@ -130,34 +130,20 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
       final eventState = room.getState("m.room.create");
 
       final type = eventState?.content["type"];
-      final canEdit = eventState?.content["creator"] == matrix.client.userID;
 
       /// Filter out fluff
       if (type != "coop.murmr.event") continue;
 
-      /// See the JSON we've attatched
-      /// This is null after a logout. Why?
-      final state = room.getState("coop.murmr.event", "coop.murmr.event.type");
+      /// UI needs to flag whether user made this event or not
+      final canEdit = eventState?.content["creator"] == matrix.client.userID;
 
-      print("The user can edit this event: $canEdit");
+      // Ensure all state events are loaded
+      await room.postLoad(); 
 
-      print("The description of room ${room.id} is ${state?.content["description"]}");  
-      print("The location of room ${room.id} is ${state?.content["location"]}");  
-      print("The description of room ${room.id} is ${state?.content["description"]}");  
-      print("The start date of room ${room.id} is ${state?.content["startDate"]}");
-      print("The start time of room ${room.id} is ${state?.content["startTime"]}");
-      print("The end date of room ${room.id} is ${state?.content["endDate"]}");
-      print("The end time of room ${room.id} is ${state?.content["endTime"]}");
+      /// Event object to list  with ability to edit if user is creator
+      final pair = (MurmrEvent.fromRoom(room), canEdit);
 
-      /// Event object to list
-      //final pair = List<MurmrEvent.fromRoom(room), canEdit>
-      
-
-      events.add(MurmrEvent.fromRoom(room));
-    }
-
-    for (final event in events) {
-      print(event.toString());
+      events.add(pair);
     }
 
     return events;
@@ -186,7 +172,7 @@ class MurmrEventActions {
 
     final invitees = profileToIds(event.invitedUsers);
 
-    final roomId = await matrix.client.createRoom(
+    await matrix.client.createRoom(
       creationContent: {
         "type": "coop.murmr.event"
       },
@@ -202,22 +188,24 @@ class MurmrEventActions {
       topic: event.description,
     );
 
-    ref.read(matrixRoomStateProvider.future);
-
-    final room = matrix.client.getRoomById(roomId);
-
-    if (room == null) return;
-
-    /// Send the state event to the server
-    room.setState(StrippedStateEvent(
-      type: "coop.murmr.event", 
-      content: event.toJson(), 
-      senderId: matrix.client.userID!,
-      stateKey: "coop.murmr.event.type",
-    ));
-
     /// --- Reset event form
     ref.read(eventDraftProvider.notifier).reset();
+
+    /// refresh event list after sending
+    ref.invalidate(murmrEventsProvider);
+  }
+
+  Future<void> updateEvent(String roomId, MurmrEvent event) async {
+
+    final matrix = await ref.watch(matrixServiceProvider.future);
+
+    /// Send update to the server
+    await matrix.client.setRoomStateWithKey(
+      roomId, 
+      "coop.murmr.event", 
+      "coop.murmr.event.type", 
+      event.toJson()
+    );
 
     /// refresh event list after sending
     ref.invalidate(murmrEventsProvider);
