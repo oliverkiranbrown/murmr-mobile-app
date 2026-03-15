@@ -137,7 +137,7 @@ class MurmrEventsNotifier extends AsyncNotifier<List<MurmrEvent>> {
 
       /// See the JSON we've attatched
       /// This is null after a logout. Why?
-      final state = room.getState("coop.murmr.event", "");
+      final state = room.getState("coop.murmr.event", "coop.murmr.event.type");
 
       print("The user can edit this event: $canEdit");
 
@@ -194,7 +194,7 @@ class MurmrEventActions {
         StateEvent(
           type: "coop.murmr.event",
           content: event.toJson(),
-          stateKey: "",
+          stateKey: "coop.murmr.event.type",
         )
       ],
       invite: invitees,

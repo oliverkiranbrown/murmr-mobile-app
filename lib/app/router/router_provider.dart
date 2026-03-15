@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/app/features/contacts/requests_screen.dart';
+import 'package:hudl_mobile_app/app/features/onboarding/onboarding_flow.dart';
 import 'package:hudl_mobile_app/app/features/settings/profile/profile_picture_screen.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/providers/router_refresh_provider.dart';
@@ -124,7 +125,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/home', builder: (context, state) => HomeScreen()),
           GoRoute(
-            path: '/settings', 
+            path: '/settings',
             builder: (context, state) => SettingsScreen(),
             routes: [
               GoRoute(
@@ -154,7 +155,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      GoRoute(path: '/login_signup', builder: (context, state) => LoginSignupScreen())
+      GoRoute(
+        path: '/login_signup', 
+        builder: (context, state) => LoginSignupScreen()
+      ),
+
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => OnboardingFlow(),
+      )
     ]
   );
 });
