@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
@@ -9,7 +8,6 @@ import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import '../matrix/matrix_service.dart';
 import 'package:image_picker/image_picker.dart';
-import '../utils/user_status.dart';
 
 /// Provide a single instance of MatrixService
 //final matrixServiceProvider = FutureProvider.autoDispose<MatrixService>((ref) async {
@@ -367,7 +365,7 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     print(matrix.client);
     // client is null here
 
-    final id = await matrix.client.createRoom(
+    await matrix.client.createRoom(
       invite: [userId],
       isDirect: true,
     );

@@ -27,7 +27,7 @@ class MurmrEditEventCard extends HookWidget {
       text: event.location
     );
     
-    final FormController formController = FormController(); 
+    //final FormController formController = FormController(); 
     return AlertDialog(
       surfaceBlur: 1000,
       leading: IconButton(
@@ -223,20 +223,20 @@ class MurmrEditEventCard extends HookWidget {
   }
 
   /// --- Formatting helper
-  static String _formatDateTime(
-    DateTime? date,
-    TimeOfDay? time,
-  ) {
-    if (date == null) return "TBD";
+  // static String _formatDateTime(
+  //   DateTime? date,
+  //   TimeOfDay? time,
+  // ) {
+  //   if (date == null) return "TBD";
 
-    final dateStr =
-        "${date.day}/${date.month}/${date.year}";
+  //   final dateStr =
+  //       "${date.day}/${date.month}/${date.year}";
 
-    if (time == null) return dateStr;
+  //   if (time == null) return dateStr;
 
-    final timeStr =
-        "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
+  //   final timeStr =
+  //       "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
 
-    return "$dateStr • $timeStr";
-  }
+  //   return "$dateStr • $timeStr";
+  // }
 }

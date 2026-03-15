@@ -53,23 +53,23 @@ class ScaffoldWithNavBar extends StatelessWidget {
   }
 
   // Helper method to build navigation items with custom styling
-  NavigationItem _buildNavigationItem({
-    required Key key,
-    required String label,
-    required IconData icon,
-  }) {
-    return NavigationItem(
-      key: key,
-      style: customButtonStyle
-          ? const ButtonStyle.muted(density: ButtonDensity.icon)
-          : null,
-      selectedStyle: customButtonStyle
-          ? const ButtonStyle.fixed(density: ButtonDensity.icon)
-          : null,
-      label: Text(label),
-      child: Icon(icon),
-    );
-  }
+  // NavigationItem _buildNavigationItem({
+  //   required Key key,
+  //   required String label,
+  //   required IconData icon,
+  // }) {
+  //   return NavigationItem(
+  //     key: key,
+  //     style: customButtonStyle
+  //         ? const ButtonStyle.muted(density: ButtonDensity.icon)
+  //         : null,
+  //     selectedStyle: customButtonStyle
+  //         ? const ButtonStyle.fixed(density: ButtonDensity.icon)
+  //         : null,
+  //     label: Text(label),
+  //     child: Icon(icon),
+  //   );
+  // }
 
   // Calculate which key should be selected based on the current route
   static Key _calculateSelectedKey(BuildContext context) {
