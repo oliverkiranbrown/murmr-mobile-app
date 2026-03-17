@@ -148,8 +148,27 @@ class MurmrEventsNotifier extends AsyncNotifier<List<(MurmrEvent, String, bool)>
       await room.postLoad(); 
       print('post loaded room');
 
+      final event = MurmrEvent.fromRoom(room);
+
+      /// Handle case where user invited, not member
+      if (!room.participantListComplete) {
+        print("Don't have all the participants");
+        print("There are ${room.getParticipants().length} people in this room in cache");
+        
+        final invitedUsers = <Profile>[];
+        for (final user in room.getParticipants()) {
+          invitedUsers.add(
+            Profile(
+              userId: user.id,
+              displayName: user.displayName,
+              avatarUrl: user.avatarUrl
+            ));
+          event.copyWith(invitedUsers: invitedUsers);
+        }
+      } 
+
       /// Event object to list  with ability to edit if user is creator
-      final triple = (MurmrEvent.fromRoom(room), room.id, canEdit);
+      final triple = (event, room.id, canEdit);
 
       events.add(triple);
     }
