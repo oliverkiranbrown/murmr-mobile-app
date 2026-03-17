@@ -21,6 +21,13 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   }
 
   // -----------------------
+  // Build from event
+  // -----------------------
+  void fromEvent(MurmrEvent event) {
+    state = event;
+  }
+
+  // -----------------------
   // Metadata
   // -----------------------
 
@@ -104,24 +111,24 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
 }
 
 final murmrEventsProvider =
-    AsyncNotifierProvider.autoDispose<MurmrEventsNotifier, List<(MurmrEvent, bool)>>(
+    AsyncNotifierProvider.autoDispose<MurmrEventsNotifier, List<(MurmrEvent, String, bool)>>(
   MurmrEventsNotifier.new,
 );
 
-class MurmrEventsNotifier extends AsyncNotifier<List<(MurmrEvent, bool)>> {
+class MurmrEventsNotifier extends AsyncNotifier<List<(MurmrEvent, String, bool)>> {
 
   @override
-  Future<List<(MurmrEvent, bool)>> build() async {
+  Future<List<(MurmrEvent, String, bool)>> build() async {
     return await _grabEvents();
   }
 
-  Future<List<(MurmrEvent, bool)>> _grabEvents() async {
+  Future<List<(MurmrEvent, String, bool)>> _grabEvents() async {
 
     //ref.watch(matrixRoomStateProvider);  // Watch room state changes, not sync
     ref.watch(matrixSyncProvider); // Watch sync to get real-time updates
     final matrix = await ref.watch(matrixServiceProvider.future);
 
-    final events = <(MurmrEvent, bool)>[];
+    final events = <(MurmrEvent, String, bool)>[];
 
     final rooms =  matrix.client.rooms;
 
@@ -139,11 +146,12 @@ class MurmrEventsNotifier extends AsyncNotifier<List<(MurmrEvent, bool)>> {
 
       // Ensure all state events are loaded
       await room.postLoad(); 
+      print('post loaded room');
 
       /// Event object to list  with ability to edit if user is creator
-      final pair = (MurmrEvent.fromRoom(room), canEdit);
+      final triple = (MurmrEvent.fromRoom(room), room.id, canEdit);
 
-      events.add(pair);
+      events.add(triple);
     }
 
     return events;

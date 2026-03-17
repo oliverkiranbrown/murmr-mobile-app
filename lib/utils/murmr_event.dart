@@ -58,22 +58,23 @@ class MurmrEvent {
   /// --- Method to export event to JSON object
   Map<String, Object?> toJson() {
     return {
+      "version": 1,
       "title": title,
       "description": description,
       "location": location,
-      "startDate": startDate?.microsecondsSinceEpoch,
+      "startDate": startDate?.millisecondsSinceEpoch,
       "startTime": startTime == null
         ? null
         : {
             "hour": startTime?.hour,
             "minute": startTime?.minute
           },
-      "endDate": endDate?.microsecondsSinceEpoch,
+      "endDate": endDate?.millisecondsSinceEpoch,
       "endTime": endTime == null
         ? null
         : {
-            "hour": startTime?.hour,
-            "minute": startTime?.minute
+            "hour": endTime?.hour,
+            "minute": endTime?.minute
           },
       "hasEndTime": hasEndTime,
       "invitedUsers": profileToIds(invitedUsers),
@@ -175,6 +176,7 @@ class MurmrEvent {
     /// --- Parse invitees from membership
     final invitedUsers = <Profile>[];
 
+    /// TODO: we sometimes get stale membership from this if invited
     for (final member in room.getParticipants()) {
       if (member.membership == Membership.invite ||
           member.membership == Membership.join) {

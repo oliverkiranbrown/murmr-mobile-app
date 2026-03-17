@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
+import 'package:hudl_mobile_app/ui/components/event_overlay.dart';
 import 'package:hudl_mobile_app/ui/components/event_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn; 
 import '../../../utils/datetime_formatter.dart';
@@ -141,25 +142,34 @@ class HomeScreen extends HookConsumerWidget {
                 return ListView.builder(
                   itemCount: events.length,
                   itemBuilder: (context, index) {
-                    final (event, canEdit) = events[index];
+                    final (event, roomId, canEdit) = events[index];
                     return Padding(
                       padding: EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(6),
                         onTap: () {
+
+                          ref.read(eventDraftProvider.notifier)
+                             .fromEvent(event);
                           // Implement event view
-                          // if (canEdit) {
-                          //   shadcn.showDialog(
-                          //     context: context, 
-                          //     builder: (context) {
-                          //       // return AlertDialog(
-                          //       //   content: MurmrEditEventCard(event: event, canEdit: canEdit),
-                          //       // );
-                          //     }
-                          //   );
-                          // }
+                          shadcn.showDialog(
+                            context: context,
+                            fullScreen: true, 
+                            barrierColor: Colors.black54,
+                            builder: (context) {
+                              return MurmrOverlayEventCard(
+                                event: event, 
+                                roomId: roomId, 
+                                canEdit: canEdit
+                              );
+                            }
+                          );
                         },
-                        child: MurmrEventCard(event: event, canEdit: canEdit)
+                        child: MurmrEventCard(
+                          event: event, 
+                          roomId: roomId, 
+                          canEdit: canEdit
+                        )
                       ),
                     );
                   },

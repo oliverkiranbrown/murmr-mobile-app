@@ -1,4 +1,5 @@
 import 'time_view.dart';
+import 'package:shadcn_flutter/shadcn_flutter_experimental.dart' as shadcn;
 
 /// Utility class to print out dates. 
 class DateFormatter {
@@ -111,4 +112,22 @@ class DateFormatter {
   static bool _isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
+}
+
+/// --- Formatting helper
+String formatDateTime(
+  DateTime? date,
+  shadcn.TimeOfDay? time,
+) {
+  if (date == null) return "TBD";
+
+  final dateStr =
+      "${date.day}/${date.month}/${date.year}";
+
+  if (time == null) return dateStr;
+
+  final timeStr =
+      "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
+
+  return "$dateStr • $timeStr";
 }

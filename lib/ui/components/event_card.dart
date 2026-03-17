@@ -1,3 +1,5 @@
+import 'package:hudl_mobile_app/ui/components/event_overlay.dart';
+import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -7,10 +9,12 @@ class MurmrEventCard extends StatelessWidget {
   const MurmrEventCard({
     super.key,
     required this.event,
+    required this.roomId,
     required this.canEdit,
   });
 
   final MurmrEvent event;
+  final String roomId;
   final bool canEdit;
 
   @override
@@ -24,16 +28,7 @@ class MurmrEventCard extends StatelessWidget {
       child: Column(
           children: [
             /// --- Edit button (creator only)
-            if (canEdit)
-              Align(
-                alignment: Alignment.topRight,
-                child: IconButton(
-                  icon: Icon(Icons.edit, size: 16),
-                  onPressed: () {
-                    print('Edit event: ${event.title}');
-                  }, 
-                )
-              ),
+            
             
             /// Full column with padding
             Padding(
@@ -44,11 +39,34 @@ class MurmrEventCard extends StatelessWidget {
                   
 
                   /// --- Title
-                  Center(
-                    child: Text(
-                      event.title.isEmpty ? "Untitled Event" : event.title,
-                    ).h3,
+                  Stack(
+                    children: [
+                      Center(
+                        child: Text(
+                          event.title.isEmpty ? "Untitled Event" : event.title,
+                        ).h3,
+                      ),
+                      if (canEdit)
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          child: IconButton(
+                            icon: Icon(Icons.edit, size: 16),
+                            onPressed: () {
+                              shadcn.showDialog(
+                                context: context,
+                                fullScreen: true, 
+                                barrierColor: Colors.black54,
+                                builder: (context) {
+                                  return MurmrOverlayEventCard(event: event, roomId: roomId, canEdit: canEdit);
+                                }
+                              );
+                            }, 
+                          )
+                        ),
+                    ],
                   ),
+                  
 
                   const SizedBox(height: 12),
 
@@ -74,7 +92,7 @@ class MurmrEventCard extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(width: 8),
-                      Text(_formatDateTime(event.startDate, event.startTime)),
+                      Text(formatDateTime(event.startDate, event.startTime)),
                     ],
                   ),
 
@@ -91,7 +109,7 @@ class MurmrEventCard extends StatelessWidget {
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(width: 8),
-                        Text(_formatDateTime(event.endDate, event.endTime)),
+                        Text(formatDateTime(event.endDate, event.endTime)),
                       ],
                     ),
 
@@ -164,23 +182,5 @@ class MurmrEventCard extends StatelessWidget {
           ]
         )
     );
-  }
-
-  /// --- Formatting helper
-  static String _formatDateTime(
-    DateTime? date,
-    shadcn.TimeOfDay? time,
-  ) {
-    if (date == null) return "TBD";
-
-    final dateStr =
-        "${date.day}/${date.month}/${date.year}";
-
-    if (time == null) return dateStr;
-
-    final timeStr =
-        "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
-
-    return "$dateStr • $timeStr";
   }
 }

@@ -2,12 +2,10 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
+import 'package:hudl_mobile_app/ui/components/date_time_row.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../../../ui/components/compact_date_picker.dart';
 import '../../../../ui/components/compact_time_picker.dart';
-
-const double _inputHeight = 42;
-const double _labelWidth = 55;
 
 /// Fill up this form baby! 
 /// 
@@ -105,7 +103,7 @@ class InputEventDetails extends HookConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 /// --- Start ---
-                _DateTimeRow(
+                DateTimeRow(
                   label: "Start",
                   datePicker: CompactDatePicker(
                     value: draftEvent.startDate,
@@ -144,7 +142,7 @@ class InputEventDetails extends HookConsumerWidget {
                   child: draftEvent.hasEndTime
                       ? Column(
                           children: [
-                            _DateTimeRow(
+                            DateTimeRow(
                               label: "End",
                               datePicker: CompactDatePicker(
                                 value: draftEvent.endDate,
@@ -246,65 +244,6 @@ class InputEventDetails extends HookConsumerWidget {
           )
         ],
       ),
-    );
-  }
-}
-
-class _DateTimeRow extends StatelessWidget {
-  final String label;
-  final Widget datePicker;
-  final Widget timePicker;
-
-  const _DateTimeRow({
-    required this.label,
-    required this.datePicker,
-    required this.timePicker,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        /// Fixed label column (prevents shifting)
-        SizedBox(
-          width: _labelWidth,
-          child: Text(
-            label,
-            // style: const TextStyle(
-            //   fontWeight: FontWeight.w500,
-            // ),
-          ),
-        ),
-
-        const SizedBox(width: 20),
-
-        /// Inputs area
-        Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              /// Date (forced height)
-              Flexible(
-                flex: 3,
-                child: SizedBox(
-                  height: _inputHeight,
-                  child: datePicker,
-                ),
-              ),
-
-              const SizedBox(width: 8),
-
-              /// Time (forced height + fixed width)
-              SizedBox(
-                width: 92,
-                height: _inputHeight,
-                child: timePicker,
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
