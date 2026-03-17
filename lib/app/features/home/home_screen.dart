@@ -148,19 +148,26 @@ class HomeScreen extends HookConsumerWidget {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(6),
                         onTap: () {
-
-                          ref.read(eventDraftProvider.notifier)
-                             .fromEvent(event);
+                          
                           // Implement event view
                           shadcn.showDialog(
                             context: context,
                             fullScreen: true, 
                             barrierColor: Colors.black54,
                             builder: (context) {
-                              return MurmrOverlayEventCard(
-                                event: event, 
-                                roomId: roomId, 
-                                canEdit: canEdit
+                              return ProviderScope(
+                                overrides: [
+                                  eventDraftProvider.overrideWith(() {
+                                    final notifier = EventDraftNotifier();
+                                    notifier.setInitialEvent(event);
+                                    return notifier;
+                                  }),
+                                ],
+                                child: MurmrOverlayEventCard(
+                                  event: event,
+                                  roomId: roomId,
+                                  canEdit: canEdit,
+                                ),
                               );
                             }
                           );

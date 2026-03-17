@@ -9,14 +9,23 @@ import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
 final eventDraftProvider = 
-  NotifierProvider<EventDraftNotifier, MurmrEvent>(
+  NotifierProvider.autoDispose<EventDraftNotifier, MurmrEvent>(
     EventDraftNotifier.new
   );
 
 class EventDraftNotifier extends Notifier<MurmrEvent> {
 
+  MurmrEvent? _initialEvent;
+
+  void setInitialEvent(MurmrEvent event) {
+    _initialEvent = event;
+  }
+
   @override
   MurmrEvent build() {
+    if (_initialEvent != null) {
+      return _initialEvent!.copyWith();
+    }
     return const MurmrEvent();
   }
 
@@ -24,7 +33,7 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   // Build from event
   // -----------------------
   void fromEvent(MurmrEvent event) {
-    state = event;
+    state = event.copyWith();
   }
 
   // -----------------------
@@ -146,14 +155,12 @@ class MurmrEventsNotifier extends AsyncNotifier<List<(MurmrEvent, String, bool)>
 
       // Ensure all state events are loaded
       await room.postLoad(); 
-      print('post loaded room');
 
+      /// Grab room from stale (membership could be stale)
       final event = MurmrEvent.fromRoom(room);
 
       /// Handle case where user invited, not member
       if (!room.participantListComplete) {
-        print("Don't have all the participants");
-        print("There are ${room.getParticipants().length} people in this room in cache");
         
         final invitedUsers = <Profile>[];
         for (final user in room.getParticipants()) {

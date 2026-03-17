@@ -104,7 +104,6 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     print("People in this room are $invitees");
 
     ref.invalidateSelf();
-    //ref.read(matrixSyncProvider);
 
   }
 

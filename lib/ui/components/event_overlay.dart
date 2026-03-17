@@ -4,7 +4,6 @@ import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/ui/components/compact_date_picker.dart';
 import 'package:hudl_mobile_app/ui/components/compact_time_picker.dart';
 import 'package:hudl_mobile_app/ui/components/date_time_row.dart';
-import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -114,7 +113,7 @@ class MurmrOverlayEventBody extends HookConsumerWidget {
       descriptionController.text = draft.description;
       locationController.text = draft.location;
       return null;
-    }, []);
+    }, [draft]);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -191,7 +190,7 @@ class MurmrOverlayEventBody extends HookConsumerWidget {
                         enabled: canEdit,
                       ),
                       timePicker: CompactTimePicker(
-                        value: event.startTime,
+                        value: draft.startTime,
                         mode: shadcn.PromptMode.dialog,
                         onChanged: (value) {
                           /// --- Update provider
@@ -297,7 +296,8 @@ class MurmrOverlayEventBody extends HookConsumerWidget {
                         child: shadcn.TextField(
                           controller: locationController,
                           onChanged: (v) {
-                            draft.copyWith(location: v);
+                            ref.read(eventDraftProvider.notifier)
+                               .setLocation(v);
                           },
                           placeholder: Text(draft.location),
                           enabled: canEdit,
@@ -306,40 +306,35 @@ class MurmrOverlayEventBody extends HookConsumerWidget {
                     ],
                   ),
 
-                  const SizedBox(height: 24),
 
-                  /// --- Send out event update?
-                  if (canEdit)
-                    SafeArea(
-                      top: false,
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: shadcn.Button(
-                          style: const shadcn.ButtonStyle(
-                            variance: shadcn.ButtonVariance.primary,
-                            size: shadcn.ButtonSize.large,
-                          ),
-                          onPressed: () {
+                ] else ...[
+                  /// Enable a location to be added. 
+                ],
+                const SizedBox(height: 24),
 
-                            print("EVENT JSON:");
-                            print(draft.toJson());
-                            print("JSON types:");
-                            draft.toJson().forEach((k, v) {
-                              print("$k -> ${v.runtimeType} : $v");
-                            });
-                            ref
-                              .read(murmrEventActionsProvider)
-                              .updateEvent(roomId, draft);
-                            Navigator.pop(context);
-                          },
-                          child: const Center(child: Text("Update"),),
+                /// --- Send out event update?
+                if (canEdit)
+                  SafeArea(
+                    top: false,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: shadcn.Button(
+                        style: const shadcn.ButtonStyle(
+                          variance: shadcn.ButtonVariance.primary,
+                          size: shadcn.ButtonSize.large,
                         ),
+                        enabled: draft != event,
+                        onPressed: () {
+                          ref
+                            .read(murmrEventActionsProvider)
+                            .updateEvent(roomId, draft);
+                          Navigator.pop(context);
+                        },
+                        child: const Center(child: Text("Update"),),
                       ),
                     ),
-
-                    const SizedBox(height: 12),
-                ],
-                
+                  ),
+                  const SizedBox(height: 12),
                 
               ],
             ),
