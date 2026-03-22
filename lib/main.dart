@@ -27,28 +27,18 @@ class MyApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
 
     return matrix.when(
-      /// Main app entry point. 
+      /// Main app entry point.
       data: (_) => ShadcnApp.router(
         routerConfig: router,
         title: 'Murmr: actually *social* media',
-        theme: ThemeData(
-          colorScheme: ColorSchemes.lightZinc
-        ),
+        theme: ThemeData(colorScheme: ColorSchemes.lightZinc),
       ),
       error: (e, _) => ShadcnApp(
-        home: Scaffold(child: Center(
-          child: Text("Initialisation Error: $e"),
-        )),
-      ), 
+        home: Scaffold(child: Center(child: Text("Initialisation Error: $e"))),
+      ),
       loading: () => ShadcnApp(
-        home: Scaffold(child: Center(
-          child: CircularProgressIndicator()
-        )),
+        home: Scaffold(child: Center(child: CircularProgressIndicator())),
       ),
     );
   }
 }
-
-
-
-

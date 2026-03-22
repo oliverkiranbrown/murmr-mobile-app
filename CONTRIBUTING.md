@@ -17,15 +17,11 @@ Please see the following resources for more infomation.
 - [Style Guide](https://dart.dev/effective-dart/documentation)
 - [Why writing docs is important](https://blog.anmolthedeveloper.com/dear-future-me-a-flutter-devs-guide-to-writing-code-docs-without-crying-later)
 
-## 2. No slop code!
-
-When writing code, don't offload your thinking and understanding to an LLM. Sure, asking questions is helpful, but don't just copy-paste code [or use Github Copilot](https://news.ycombinator.com/item?id=44127739). Make sure you write every line yourself. 'Vibe coding' this project will result in a terrible, bug-ridden nightmare. Be creative! Think! It's good for the soul. 
-
-## 3. UI Components
+## 2. UI Components
 
 If you're creating a reusable component, please build up the `/ui` folder. We'll formalise this as soon as the app UI is more built out. 
 
-## 4. Git Workflow
+## 3. Git Workflow
 
 Whilst in development, we'll use a simple branching methodology. 
 - **Main branch** (`main`) is the only permanent branch.

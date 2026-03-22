@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Claude stuff (trying out for now! Venture into the unknown!)
+.claude/
+CLAUDE.md
