@@ -1,91 +1,124 @@
-
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
+/// Displays all pending friendship requests in two sections:
+/// incoming (requests the current user can accept or decline) and
+/// outgoing (requests the current user has sent and can cancel).
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-
-    /// grab the latest copy of matrix state from stream
     ref.watch(matrixSyncProvider);
-    final asyncRequests = ref.watch(outgoingRequestsProvider);
+
+    final asyncIncoming = ref.watch(incomingRequestsProvider);
+    final asyncOutgoing = ref.watch(outgoingRequestsProvider);
+
+    final isLoading = asyncIncoming.isLoading || asyncOutgoing.isLoading;
+    final hasError = asyncIncoming.hasError || asyncOutgoing.hasError;
 
     return shadcn.ShadcnUI(
       child: Scaffold(
-        appBar: AppBar(
-          title: SafeArea(
-            top: true,
-            child: Column(
-              children: [
-                Text('Requests').h4,
-              ],
-            )
-          ),
-        ),
-        body: asyncRequests.when(
-          error: (e, _) => Center(
-            child: Text('Error: $e'),
-          ), 
-          loading: () => Center(
-            child: CircularProgressIndicator(),
-          ),
-          data: (pendingRequests) {
-            if (pendingRequests.isEmpty) {
-              return Center(
-                child: Text('No pending invites'),
-              );
-            }
-
-            return ListView.builder(
-              itemCount: pendingRequests.length,
-              itemBuilder: (context, index) {
-                final pendingRequest = pendingRequests[index];
-                // TODO: might not be able to .requireValue here
-                final relationship = ref.watch(
-                  relationshipProvider(pendingRequest.other.id
-                )).requireValue;
-                /// Create a label for the inverse action
-                final label = switch (relationship) {
-                  FriendshipStatus.sentRequestAwaitingResponse => 'Cancel',
-                  FriendshipStatus.recievedRequestCanRespond => 'Accept',
-                  //Membership.ban => 'Blocked',
-                  _ => 'Not implemented'
-                };
-                return ListTile(
-                  leading: CircleAvatar(
-                    child: Text(pendingRequest.other.id[1].toUpperCase()),
-                  ),
-                  title: Text(
-                    pendingRequest.other.displayName 
-                    ?? pendingRequest.other.id
-                  ),
-                  subtitle: Text(pendingRequest.other.id).muted,
-                  trailing: TextButton(
-                    onPressed: () async {
-                      /// For this room, retract the creation and close
-                      ref
-                        .read(outgoingRequestsProvider.notifier)
-                        .cancelRequest(pendingRequest);
-                    }, 
-                    child: Text(label)
-                  ),
-                  /// Tap contact to go to their contact page
-                  onTap: () {
-                    GoRouter.of(context).go('/contacts/requests/${pendingRequest.other.id}');
-                  },
-                );
-              },
-            );
+        appBar: AppBar(title: SafeArea(top: true, child: Text('Requests').h4)),
+        body: () {
+          if (isLoading) {
+            return const Center(child: CircularProgressIndicator());
           }
-        )
+          if (hasError) {
+            final err = asyncIncoming.error ?? asyncOutgoing.error;
+            return Center(child: Text('Error: $err'));
+          }
+
+          final incoming = asyncIncoming.value ?? [];
+          final outgoing = asyncOutgoing.value ?? [];
+
+          if (incoming.isEmpty && outgoing.isEmpty) {
+            return const Center(child: Text('No pending requests'));
+          }
+
+          return ListView(
+            children: [
+              if (incoming.isNotEmpty) ...[
+                _SectionHeader(label: 'Incoming'),
+                ...incoming.map(
+                  (req) => ListTile(
+                    leading: CircleAvatar(
+                      child: Text(req.other.id[1].toUpperCase()),
+                    ),
+                    title: Text(req.other.displayName ?? req.other.id),
+                    subtitle: Text(req.other.id).muted,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: () async {
+                            await ref
+                                .read(incomingRequestsProvider.notifier)
+                                .acceptRequest(req);
+                          },
+                          child: const Text('Accept'),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            await ref
+                                .read(incomingRequestsProvider.notifier)
+                                .declineRequest(req);
+                          },
+                          child: const Text('Decline'),
+                        ),
+                      ],
+                    ),
+                    onTap: () => GoRouter.of(
+                      context,
+                    ).go('/contacts/requests/${req.other.id}'),
+                  ),
+                ),
+              ],
+              if (outgoing.isNotEmpty) ...[
+                _SectionHeader(label: 'Outgoing'),
+                ...outgoing.map(
+                  (req) => ListTile(
+                    leading: CircleAvatar(
+                      child: Text(req.other.id[1].toUpperCase()),
+                    ),
+                    title: Text(req.other.displayName ?? req.other.id),
+                    subtitle: Text(req.other.id).muted,
+                    trailing: TextButton(
+                      onPressed: () async {
+                        await ref
+                            .read(outgoingRequestsProvider.notifier)
+                            .cancelRequest(req);
+                      },
+                      child: const Text('Cancel'),
+                    ),
+                    onTap: () => GoRouter.of(
+                      context,
+                    ).go('/contacts/requests/${req.other.id}'),
+                  ),
+                ),
+              ],
+            ],
+          );
+        }(),
       ),
+    );
+  }
+}
+
+/// A simple section header row used to label the incoming/outgoing groups.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(label).muted.small,
     );
   }
 }

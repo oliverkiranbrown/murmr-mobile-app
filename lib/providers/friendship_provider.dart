@@ -1,5 +1,3 @@
-
-
 import 'dart:async';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
@@ -7,18 +5,15 @@ import 'package:hudl_mobile_app/utils/user_status.dart';
 import 'package:matrix/matrix.dart';
 
 final matrixRoomStateProvider = StreamProvider<void>((ref) async* {
-
   final matrix = await ref.watch(matrixServiceProvider.future);
 
   yield* matrix.client.onRoomState.stream;
 });
 
-final relationshipProvider = 
-  AsyncNotifierProvider.autoDispose.family<
-    RelationshipNotifier, 
-    FriendshipStatus, 
-    String
-  >(RelationshipNotifier.new);
+final relationshipProvider = AsyncNotifierProvider.autoDispose
+    .family<RelationshipNotifier, FriendshipStatus, String>(
+      RelationshipNotifier.new,
+    );
 
 class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
   RelationshipNotifier(this.userId);
@@ -26,95 +21,121 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
 
   @override
   FutureOr<FriendshipStatus> build() async {
-
-    /// Need user's ID
-    ref.watch(matrixRoomStateProvider.future);
-    final matrix = await ref.watch(matrixServiceProvider.future);
-    final room = await _findRelationshipRoom();
-
-    if (room == null) {
-      return FriendshipStatus.noRelationship;
-    };
-
-    /// Get the membership status in this room
-    /// used to track the data about rels
     ref.watch(matrixSyncProvider);
-    final members = room.getParticipants();
-    
-    final userMembership = 
-      members.firstWhere((m) => m.id == matrix.client.userID).membership;
+    final matrix = await ref.watch(matrixServiceProvider.future);
 
-    final otherMembership = 
-      members.firstWhere((m) => m.id != matrix.client.userID).membership;
+    // Scan relationship rooms with a broader membership filter that includes
+    // Membership.leave. The default getParticipants() filter excludes leave,
+    // which means we would not detect a room where the other user has already
+    // left (orphaned room). Detecting that case lets us:
+    //   (a) return noRelationship immediately instead of showing nothing, and
+    //   (b) schedule cleanup of the orphaned room so it cannot shadow a future
+    //       relationship room if the two users re-connect later.
+    const broadFilter = [
+      Membership.join,
+      Membership.invite,
+      Membership.knock,
+      Membership.leave,
+    ];
 
-    if (userMembership == Membership.invite) {
+    Room? room;
+    for (final r in matrix.client.rooms) {
+      final type = r.getState('m.room.create')?.content['type'] as String?;
+      if (type != 'coop.murmr.relationship') continue;
+
+      final members = r.getParticipants(broadFilter);
+      if (members.length == 2 && members.any((m) => m.id == userId)) {
+        room = r;
+        break;
+      }
+    }
+
+    if (room == null) return FriendshipStatus.noRelationship;
+
+    final members = room.getParticipants(broadFilter);
+    final me = members.firstWhere((m) => m.id == matrix.client.userID);
+    final other = members.firstWhere((m) => m.id != matrix.client.userID);
+
+    // The other user left — they ended the friendship from their side.
+    // Schedule cleanup of this now-orphaned room so it cannot interfere with
+    // a future relationship scan (e.g. if they later re-add us, a new room
+    // will be created and we must not find this dead one first).
+    // We use Future.microtask so this side-effect runs after build() returns
+    // its value, keeping the build function pure.
+    if (other.membership == Membership.leave) {
+      final deadRoom = room;
+      Future.microtask(() async {
+        try {
+          await deadRoom.leave();
+        } catch (_) {
+          // Already left — safe to ignore.
+        }
+        try {
+          await deadRoom.forget();
+        } catch (_) {
+          // Already forgotten — safe to ignore.
+        }
+        ref.invalidateSelf();
+      });
+      return FriendshipStatus.noRelationship;
+    }
+
+    if (me.membership == Membership.invite) {
       return FriendshipStatus.recievedRequestCanRespond;
     }
-
-    if (otherMembership == Membership.invite) {
+    if (other.membership == Membership.invite) {
       return FriendshipStatus.sentRequestAwaitingResponse;
     }
-
-    if (
-      userMembership == Membership.join &&
-      otherMembership == Membership.join
-    ) {
+    if (me.membership == Membership.join &&
+        other.membership == Membership.join) {
       return FriendshipStatus.friends;
     }
 
     return FriendshipStatus.noRelationship;
-    
   }
 
-  /// Send out a friendship request
+  /// Sends a friendship request to [userId] by creating a relationship room.
+  ///
+  /// Creates a `coop.murmr.relationship` room, marks it as a direct chat in
+  /// the user's `m.direct` account data (per Matrix spec §10.5.1), and
+  /// invites [userId] — all in a single `createRoom` call. Invitation via
+  /// the `invite` parameter is atomic with room creation; no second invite
+  /// is needed.
+  ///
+  /// Throws [StateError] if a relationship already exists with [userId].
   Future<void> sendRequest() async {
-
-    final relationship = state.value;
-
-    if (relationship != FriendshipStatus.noRelationship) {
-      throw StateError('This user should have no relationship with $userId');
+    if (state.value != FriendshipStatus.noRelationship) {
+      throw StateError('A relationship already exists with $userId');
     }
 
-    ref.read(matrixSyncProvider);
-    final matrix = await ref.watch(matrixServiceProvider.future);
+    final matrix = await ref.read(matrixServiceProvider.future);
 
     final roomId = await matrix.client.createRoom(
-      creationContent: {
-        "type": "coop.murmr.relationship"
-      },
+      creationContent: {'type': 'coop.murmr.relationship'},
       invite: [userId],
-      isDirect: true
+      isDirect: true,
     );
 
-    /// (hopefully?) Update local cache
-    ref.watch(matrixSyncProvider);
-    
     final room = matrix.client.getRoomById(roomId);
-    print("New room id is $roomId");
-
     if (room == null) {
-      throw StateError('Room $roomId not found, need custom state event');
+      throw StateError('Room $roomId not found after creation');
     }
-    
-    /// User should be invited before?
-    await room.invite(userId);
 
-    final invitees = await room.requestParticipants();
-
-    print("People in this room are $invitees");
+    // Persist the DM flag in m.direct account data so the room is recognised
+    // as a direct chat by all Matrix clients. isDirect: true in createRoom is
+    // only a server hint; the SDK's addToDirectChat() writes the account data.
+    await room.addToDirectChat(userId);
 
     ref.invalidateSelf();
-
   }
 
   /// Accept a request from a user
   Future<void> acceptRequest() async {
-
     final relationship = state.value;
 
     if (relationship != FriendshipStatus.recievedRequestCanRespond) {
       throw StateError(
-        'The relationship with $userId is $relationship while trying to accept a request'
+        'The relationship with $userId is $relationship while trying to accept a request',
       );
     }
 
@@ -129,108 +150,79 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     ref.invalidateSelf();
   }
 
-  /// Cancel a request from a user
-  /// 
-  /// THINK: could be many cases, might need careful handling
-  /// (a) unsending an request
-  /// (b) rejecting a request
-  /// (c) unfriending someone :(
-  Future<void> cancelUserRequest() async {
-
-    final matrix = await ref.watch(matrixServiceProvider.future);
-    final room = await _findRelationshipRoom();
-
-    if (room == null) {
-      throw StateError('Trying to cancel request but no room found');
+  /// Ends an existing friendship with [userId].
+  ///
+  /// Leaves and forgets the relationship room. The other user will receive a
+  /// `m.room.member` leave event on their next sync. Their [relationshipProvider]
+  /// will detect `other.membership == Membership.leave` via the broad participant
+  /// filter in [build], return [FriendshipStatus.noRelationship], and schedule
+  /// auto-cleanup of the now-orphaned room on their side.
+  ///
+  /// Throws [StateError] if the current relationship is not [FriendshipStatus.friends].
+  Future<void> unfriend() async {
+    if (state.value != FriendshipStatus.friends) {
+      throw StateError('Cannot unfriend: not currently friends with $userId');
     }
 
+    final room = await _findRelationshipRoom();
+    if (room == null) {
+      throw StateError('No relationship room found for $userId');
+    }
+
+    await room.leave();
+    await room.forget();
+
+    ref.invalidateSelf();
+  }
+
+  /// Cancels or declines a pending friendship request.
+  ///
+  /// Handles both directions:
+  /// - Outgoing (`sentRequestAwaitingResponse`): retracts the sent request.
+  /// - Incoming (`recievedRequestCanRespond`): declines the received request.
+  ///
+  /// Relationship state in murmr is derived solely from Matrix room membership,
+  /// so no custom state events are required — leaving and forgetting the room
+  /// is sufficient. The other user will see the room leave event via their
+  /// own sync and the room will be removed from their client on next sync.
+  ///
+  /// Throws [StateError] if no relationship room exists or if the current
+  /// state does not represent a pending request.
+  Future<void> cancelUserRequest() async {
     final relationship = state.value;
 
     if (relationship == null) {
-      throw StateError('Trying to cancel request but no relationship found');
+      throw StateError('No relationship state found for $userId');
     }
 
-    /// You've sent this request to the user or you recieved and want to reject
-    if (
-      relationship == FriendshipStatus.sentRequestAwaitingResponse ||
-      relationship == FriendshipStatus.recievedRequestCanRespond
-    ) {
-
-      /// Update room state events
-      room.setState(
-        /// Overwrite so you never knew them
-        StrippedStateEvent(
-          type: "coop.murmr.relationship",
-          stateKey: userId,
-          content: {
-            "relationship": "noRelationship"
-          }, 
-          /// NOTE: this could be risky? 
-          /// Assuming client logged in.
-          senderId: matrix.client.userID!
-        )
+    if (relationship != FriendshipStatus.sentRequestAwaitingResponse &&
+        relationship != FriendshipStatus.recievedRequestCanRespond) {
+      throw StateError(
+        'Cannot cancel: relationship with $userId is $relationship',
       );
-
-      room.setState(
-        /// Overwrite so they don't see req
-        StrippedStateEvent(
-          type: "coop.murmr.relationship",
-          stateKey: matrix.client.userID!,
-          content: {
-            "relationship": "noRelationship"
-          }, 
-          /// NOTE: this could be risky? 
-          /// Assuming client logged in.
-          senderId: matrix.client.userID!
-        )
-      );
-
-      /// Can leave the room? Doesn't really matter
-      await room.leave();
-      await room.forget();
-      /// TODO: note this doesn't actually remove the room for the other user. 
-      /// Need to send an update to the server so this room is removed for the other user too. 
-
-      ref.invalidateSelf();
     }
+
+    final room = await _findRelationshipRoom();
+    if (room == null) {
+      throw StateError('No relationship room found for $userId');
+    }
+
+    await room.leave();
+    await room.forget();
+
+    ref.invalidateSelf();
   }
- 
-  // Future<Room?> _getRoom(String userId) async {
-
-  //   ref.watch(matrixSyncProvider);
-  //   final matrix = await ref.watch(matrixServiceProvider.future);
-  //   final rooms = matrix.client.rooms;
-
-  //   print("FOR USER ${matrix.client.userID!} there are ${rooms.length} rooms visible");
-
-  //   for (final room in rooms) {
-
-  //     final members = room.getParticipants();
-      
-  //     if (members.length != 2) continue;
-
-  //     if (members.any((m) => m.id == userId)) {
-  //       return room;
-  //     }
-  //   }
-
-  //   return null;
-  // } 
 
   Future<Room?> _findRelationshipRoom() async {
-
     ref.read(matrixSyncProvider);
 
     final matrix = await ref.watch(matrixServiceProvider.future);
     final rooms = matrix.client.rooms;
 
     for (final room in rooms) {
-
       final create = room.getState("m.room.create");
 
       final type = create?.content["type"];
-
-      print("Room ${room.id} has type: $type");
 
       if (type != "coop.murmr.relationship") {
         continue;

@@ -2,6 +2,7 @@
 
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
@@ -227,6 +228,8 @@ class MurmrEventActions {
 
     /// refresh event list after sending
     ref.invalidate(murmrEventsProvider);
+
+    ref.read(eventCreationPageProvider.notifier).goTo(EventDrawerPage.inputDetails);
   }
 
   Future<void> updateEvent(String roomId, MurmrEvent event) async {
