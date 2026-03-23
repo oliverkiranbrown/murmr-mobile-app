@@ -36,17 +36,6 @@ final userProfileProvider = FutureProvider<UserProfile>((ref) async {
   );
 });
 
-// final userIdProvider = 
-//   AsyncNotifierProvider<UserIdNotifier, String?>(UserIdNotifier.new);
-
-// class UserIdNotifier extends AsyncNotifier<String?> {
-//   @override
-//   FutureOr<String?> build() async {
-//     ref.watch(matrixSyncProvider);
-//     final matrix = await ref.read(matrixServiceProvider.future);
-//     return matrix.client.userID;
-//   }
-// }
 
 final userIdProvider = 
   NotifierProvider<UserIdNotifier, String?>(UserIdNotifier.new);
