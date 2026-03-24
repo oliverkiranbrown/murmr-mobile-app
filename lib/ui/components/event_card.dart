@@ -252,7 +252,7 @@ class _CancelEventDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return shadcn.AlertDialog(
       title: const Text("Cancel Event"),
       content: const Text(
         "Are you sure you want to cancel this event? All invitees will be removed.",
