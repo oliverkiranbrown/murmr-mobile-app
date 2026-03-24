@@ -1,3 +1,5 @@
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/ui/components/event_overlay.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
@@ -80,10 +82,20 @@ class MurmrEventCard extends StatelessWidget {
                               fullScreen: true,
                               barrierColor: Colors.black54,
                               builder: (context) {
-                                return MurmrOverlayEventCard(
-                                  event: event,
-                                  roomId: roomId,
-                                  canEdit: canEdit,
+                                return ProviderScope(
+                                  overrides: [
+                                    eventDraftProvider.overrideWith(() {
+                                      final notifier = EventDraftNotifier();
+                                      notifier.setInitialEvent(event);
+                                      return notifier;
+                                    }),
+                                  ],
+                                  child: MurmrOverlayEventCard(
+                                    event: event,
+                                    roomId: roomId,
+                                    canEdit: canEdit,
+                                    hasAccepted: hasAccepted,
+                                  ),
                                 );
                               },
                             );

@@ -117,6 +117,38 @@ class MurmrEvent {
     );
   }
 
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! MurmrEvent) return false;
+    if (title != other.title) return false;
+    if (description != other.description) return false;
+    if (location != other.location) return false;
+    if (startDate != other.startDate) return false;
+    if (startTime != other.startTime) return false;
+    if (endDate != other.endDate) return false;
+    if (endTime != other.endTime) return false;
+    if (hasEndTime != other.hasEndTime) return false;
+    if (invitedUsers.length != other.invitedUsers.length) return false;
+    for (int i = 0; i < invitedUsers.length; i++) {
+      if (invitedUsers[i].userId != other.invitedUsers[i].userId) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        title,
+        description,
+        location,
+        startDate,
+        startTime,
+        endDate,
+        endTime,
+        hasEndTime,
+        Object.hashAll(invitedUsers.map((p) => p.userId)),
+      );
+
   factory MurmrEvent.fromRoom(Room room) {
 
     /// --- Title from room name
