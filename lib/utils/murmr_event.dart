@@ -117,24 +117,58 @@ class MurmrEvent {
     );
   }
 
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! MurmrEvent) return false;
+    if (title != other.title) return false;
+    if (description != other.description) return false;
+    if (location != other.location) return false;
+    if (startDate != other.startDate) return false;
+    if (startTime != other.startTime) return false;
+    if (endDate != other.endDate) return false;
+    if (endTime != other.endTime) return false;
+    if (hasEndTime != other.hasEndTime) return false;
+    if (invitedUsers.length != other.invitedUsers.length) return false;
+    for (int i = 0; i < invitedUsers.length; i++) {
+      if (invitedUsers[i].userId != other.invitedUsers[i].userId) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        title,
+        description,
+        location,
+        startDate,
+        startTime,
+        endDate,
+        endTime,
+        hasEndTime,
+        Object.hashAll(invitedUsers.map((p) => p.userId)),
+      );
+
   factory MurmrEvent.fromRoom(Room room) {
 
-    /// --- Title from room name
-    final title = room.name;
-
-    /// --- Description from topic
-    final description = room.topic;
-
-    /// --- Custom Murmr state
+    /// --- Custom Murmr state (read first — updateEvent only writes here,
+    /// so title/description stored here are always the freshest values).
     final murmrState = room.getState("coop.murmr.event", "coop.murmr.event.type");
-    // NOTE: This just isn't present. 
 
     Map<String, Object?> murmrJson = {};
 
     if (murmrState != null) {
-      /// This is null
       murmrJson = Map<String, Object?>.from(murmrState.content);
     }
+
+    /// Prefer title/description from the murmr state event content (updated
+    /// by updateEvent). Fall back to room.name / room.topic for rooms that
+    /// pre-date this field being written, or where the state hasn't synced yet.
+    final title = murmrJson["title"] as String?
+        ?? room.name;
+
+    final description = murmrJson["description"] as String?
+        ?? room.topic;
 
     /// --- Parse dates
     DateTime? startDate;

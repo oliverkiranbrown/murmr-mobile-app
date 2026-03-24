@@ -208,7 +208,7 @@ class MurmrEventActions {
   }
 
   Future<void> updateEvent(String roomId, MurmrEvent event) async {
-    final matrix = await ref.watch(matrixServiceProvider.future);
+    final matrix = await ref.read(matrixServiceProvider.future);
 
     /// Send update to the server
     await matrix.client.setRoomStateWithKey(

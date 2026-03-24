@@ -178,6 +178,7 @@ class HomeScreen extends HookConsumerWidget {
                                   event: event,
                                   roomId: roomId,
                                   canEdit: canEdit,
+                                  hasAccepted: hasAccepted,
                                 ),
                               );
                             },
