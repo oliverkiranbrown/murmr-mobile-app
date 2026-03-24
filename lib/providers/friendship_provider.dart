@@ -178,13 +178,10 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
   /// Cancels or declines a pending friendship request.
   ///
   /// Handles both directions:
-  /// - Outgoing (`sentRequestAwaitingResponse`): retracts the sent request.
-  /// - Incoming (`recievedRequestCanRespond`): declines the received request.
-  ///
-  /// Relationship state in murmr is derived solely from Matrix room membership,
-  /// so no custom state events are required — leaving and forgetting the room
-  /// is sufficient. The other user will see the room leave event via their
-  /// own sync and the room will be removed from their client on next sync.
+  /// - Outgoing (`sentRequestAwaitingResponse`): kicks the other user to revoke
+  ///   their invite, then leaves and forgets the room.
+  /// - Incoming (`recievedRequestCanRespond`): declines the received request
+  ///   by leaving and forgetting the room.
   ///
   /// Throws [StateError] if no relationship room exists or if the current
   /// state does not represent a pending request.
@@ -205,6 +202,11 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     final room = await _findRelationshipRoom();
     if (room == null) {
       throw StateError('No relationship room found for $userId');
+    }
+
+    // Kick the other user to revoke their invite and prevent stale invites.
+    if (relationship == FriendshipStatus.sentRequestAwaitingResponse) {
+      await room.kick(userId);
     }
 
     await room.leave();

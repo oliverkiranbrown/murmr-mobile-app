@@ -284,12 +284,11 @@ class OutgoingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
     return pending;
   }
 
-  /// Cancels [req] by leaving and forgetting the relationship room.
-  ///
-  /// The room is left on the server (`room.leave()`) and then removed from
-  /// the local cache (`room.forget()`). Invalidates this provider so the UI
-  /// updates immediately.
+  /// Cancels [req] by kicking the other user, then leaving and forgetting
+  /// the relationship room. The kick revokes the invite so the other user
+  /// does not see a stale request.
   Future<void> cancelRequest(PendingRequest req) async {
+    await req.room.kick(req.other.id);
     await req.room.leave();
     await req.room.forget();
     ref.invalidateSelf(asReload: true);

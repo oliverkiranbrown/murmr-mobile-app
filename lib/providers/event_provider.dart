@@ -1,6 +1,3 @@
-
-
-
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
@@ -9,13 +6,12 @@ import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
-final eventDraftProvider = 
-  NotifierProvider.autoDispose<EventDraftNotifier, MurmrEvent>(
-    EventDraftNotifier.new
-  );
+final eventDraftProvider =
+    NotifierProvider.autoDispose<EventDraftNotifier, MurmrEvent>(
+      EventDraftNotifier.new,
+    );
 
 class EventDraftNotifier extends Notifier<MurmrEvent> {
-
   MurmrEvent? _initialEvent;
 
   void setInitialEvent(MurmrEvent event) {
@@ -74,9 +70,7 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   }
 
   void toggleEndTime() {
-    state = state.copyWith(
-      hasEndTime: !state.hasEndTime,
-    );
+    state = state.copyWith(hasEndTime: !state.hasEndTime);
   }
 
   // -----------------------
@@ -85,24 +79,16 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
 
   /// Toggle invite status for a user
   void toggleInvite(Profile profile) {
-
-    final exists = state.invitedUsers
-        .any((p) => p.userId == profile.userId);
+    final exists = state.invitedUsers.any((p) => p.userId == profile.userId);
 
     if (exists) {
-
       final updated = state.invitedUsers
           .where((p) => p.userId != profile.userId)
           .toList();
 
       state = state.copyWith(invitedUsers: updated);
-
     } else {
-
-      final updated = [
-        ...state.invitedUsers,
-        profile,
-      ];
+      final updated = [...state.invitedUsers, profile];
 
       state = state.copyWith(invitedUsers: updated);
     }
@@ -117,68 +103,60 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   void reset() {
     state = const MurmrEvent();
   }
-
 }
 
+/// Tuple: (event, roomId, canEdit, hasAccepted)
+/// - canEdit: true if current user created the event
+/// - hasAccepted: true if current user has joined the room (auto-true for creator)
 final murmrEventsProvider =
-    AsyncNotifierProvider.autoDispose<MurmrEventsNotifier, List<(MurmrEvent, String, bool)>>(
-  MurmrEventsNotifier.new,
-);
+    AsyncNotifierProvider.autoDispose<
+      MurmrEventsNotifier,
+      List<(MurmrEvent, String, bool, bool)>
+    >(MurmrEventsNotifier.new);
 
-class MurmrEventsNotifier extends AsyncNotifier<List<(MurmrEvent, String, bool)>> {
-
+class MurmrEventsNotifier
+    extends AsyncNotifier<List<(MurmrEvent, String, bool, bool)>> {
   @override
-  Future<List<(MurmrEvent, String, bool)>> build() async {
+  Future<List<(MurmrEvent, String, bool, bool)>> build() async {
     return await _grabEvents();
   }
 
-  Future<List<(MurmrEvent, String, bool)>> _grabEvents() async {
-
-    //ref.watch(matrixRoomStateProvider);  // Watch room state changes, not sync
-    ref.watch(matrixSyncProvider); // Watch sync to get real-time updates
+  Future<List<(MurmrEvent, String, bool, bool)>> _grabEvents() async {
+    ref.watch(matrixSyncProvider);
     final matrix = await ref.watch(matrixServiceProvider.future);
 
-    final events = <(MurmrEvent, String, bool)>[];
+    final events = <(MurmrEvent, String, bool, bool)>[];
 
-    final rooms =  matrix.client.rooms;
+    final rooms = matrix.client.rooms;
 
     for (final room in rooms) {
-
       final eventState = room.getState("m.room.create");
-
       final type = eventState?.content["type"];
 
-      /// Filter out fluff
       if (type != "coop.murmr.event") continue;
 
-      /// UI needs to flag whether user made this event or not
       final canEdit = eventState?.content["creator"] == matrix.client.userID;
+      final hasAccepted = room.membership == Membership.join;
 
-      // Ensure all state events are loaded
-      await room.postLoad(); 
+      await room.postLoad();
 
-      /// Grab room from stale (membership could be stale)
       final event = MurmrEvent.fromRoom(room);
 
-      /// Handle case where user invited, not member
       if (!room.participantListComplete) {
-        
         final invitedUsers = <Profile>[];
         for (final user in room.getParticipants()) {
           invitedUsers.add(
             Profile(
               userId: user.id,
               displayName: user.displayName,
-              avatarUrl: user.avatarUrl
-            ));
+              avatarUrl: user.avatarUrl,
+            ),
+          );
           event.copyWith(invitedUsers: invitedUsers);
         }
-      } 
+      }
 
-      /// Event object to list  with ability to edit if user is creator
-      final triple = (event, room.id, canEdit);
-
-      events.add(triple);
+      events.add((event, room.id, canEdit, hasAccepted));
     }
 
     return events;
@@ -191,32 +169,27 @@ class MurmrEventsNotifier extends AsyncNotifier<List<(MurmrEvent, String, bool)>
 }
 
 /// Don't hold state, just send actions off
-final murmrEventActionsProvider =
-    Provider<MurmrEventActions>((ref) {
+final murmrEventActionsProvider = Provider<MurmrEventActions>((ref) {
   return MurmrEventActions(ref);
 });
 
 class MurmrEventActions {
-
   MurmrEventActions(this.ref);
   final Ref ref;
 
   Future<void> sendEvent(MurmrEvent event) async {
-
     final matrix = await ref.watch(matrixServiceProvider.future);
 
     final invitees = profileToIds(event.invitedUsers);
 
     await matrix.client.createRoom(
-      creationContent: {
-        "type": "coop.murmr.event"
-      },
+      creationContent: {"type": "coop.murmr.event"},
       initialState: [
         StateEvent(
           type: "coop.murmr.event",
           content: event.toJson(),
           stateKey: "coop.murmr.event.type",
-        )
+        ),
       ],
       invite: invitees,
       name: event.title,
@@ -229,22 +202,61 @@ class MurmrEventActions {
     /// refresh event list after sending
     ref.invalidate(murmrEventsProvider);
 
-    ref.read(eventCreationPageProvider.notifier).goTo(EventDrawerPage.inputDetails);
+    ref
+        .read(eventCreationPageProvider.notifier)
+        .goTo(EventDrawerPage.inputDetails);
   }
 
   Future<void> updateEvent(String roomId, MurmrEvent event) async {
-
     final matrix = await ref.watch(matrixServiceProvider.future);
 
     /// Send update to the server
     await matrix.client.setRoomStateWithKey(
-      roomId, 
-      "coop.murmr.event", 
-      "coop.murmr.event.type", 
-      event.toJson()
+      roomId,
+      "coop.murmr.event",
+      "coop.murmr.event.type",
+      event.toJson(),
     );
 
     /// refresh event list after sending
+    ref.invalidate(murmrEventsProvider);
+  }
+
+  /// Accept an event invite by joining the room.
+  Future<void> acceptEvent(String roomId) async {
+    final matrix = await ref.read(matrixServiceProvider.future);
+    final room = matrix.client.getRoomById(roomId);
+    if (room == null) throw StateError('Event room $roomId not found');
+
+    await room.join();
+    ref.invalidate(murmrEventsProvider);
+  }
+
+  /// Decline an event invite by leaving and forgetting the room.
+  Future<void> declineEvent(String roomId) async {
+    final matrix = await ref.read(matrixServiceProvider.future);
+    final room = matrix.client.getRoomById(roomId);
+    if (room == null) throw StateError('Event room $roomId not found');
+
+    await room.leave();
+    await room.forget();
+    ref.invalidate(murmrEventsProvider);
+  }
+
+  /// Cancel an event (creator only): kick all other members, then leave and forget.
+  Future<void> cancelEvent(String roomId) async {
+    final matrix = await ref.read(matrixServiceProvider.future);
+    final room = matrix.client.getRoomById(roomId);
+    if (room == null) throw StateError('Event room $roomId not found');
+
+    final members = room.getParticipants([Membership.join, Membership.invite]);
+    for (final member in members) {
+      if (member.id == matrix.client.userID) continue;
+      await room.kick(member.id);
+    }
+
+    await room.leave();
+    await room.forget();
     ref.invalidate(murmrEventsProvider);
   }
 }
