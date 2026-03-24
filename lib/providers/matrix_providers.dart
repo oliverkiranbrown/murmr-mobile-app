@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
-import 'package:hudl_mobile_app/utils/mxc_to_http.dart';
+import 'package:hudl_mobile_app/utils/matrix_profile.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
@@ -43,8 +43,7 @@ final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
   yield* matrix.client.onSync.stream;
 });
 
-/// Grab user display name
-/// TODO: Apply DRY and simplify code
+/// Provides the current user's display name, rebuilding on every Matrix sync.
 final userDisplayNameProvider =
     AsyncNotifierProvider.autoDispose<UserDisplayNameNotifier, String?>(
       UserDisplayNameNotifier.new,
@@ -88,12 +87,10 @@ class UserDisplayNameNotifier extends AsyncNotifier<String?> {
   }
 }
 
-/// Method to grab user profile
+/// Provides the current user's profile photo, hitting the server directly
+/// (bypasses cache) so changes are reflected immediately.
 ///
-/// Slightly redundant, have a general [profilePhotoProvider]
-/// However, this accesses Synapse directly, without cache allowing
-/// for immediate updates.
-/// TODO: Refactor this to follow DRY
+/// See also [profilePhotoProvider] for a cached variant keyed by user ID.
 final userProfilePhotoProvider =
     AsyncNotifierProvider.autoDispose<UserProfilePhotoNotifier, FileResponse?>(
       UserProfilePhotoNotifier.new,
@@ -102,34 +99,14 @@ final userProfilePhotoProvider =
 class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
   @override
   FutureOr<FileResponse?> build() async {
-    /// grab the latest copy of matrix state from stream
     ref.watch(matrixSyncProvider);
 
     final matrix = await ref.watch(matrixServiceProvider.future);
     final userId = matrix.client.userID;
 
-    //matrix.client.inviteBy3PID(roomId, body)
-
     if (userId == null) return null;
 
-    /// This API call hits server directly rather than cache, getting the latest change instantly
-    /// Following: https://spec.matrix.org/v1.17/client-server-api/#get_matrixclientv3profileuseridkeyname
-    final avatarUrl = await matrix.client.getProfileField(userId, 'avatar_url');
-
-    /// Unpack Map<String, Object?> structure
-    final uri = Map.fromEntries(avatarUrl.entries)['avatar_url'] as String?;
-
-    if (uri == null) {
-      return null;
-    }
-
-    /// grab media id from uri
-    final [serverName, mediaId] = mxcToHttp(uri);
-
-    /// Get the FileResponse from the API to view the result
-    final fileResponse = await matrix.client.getContent(serverName, mediaId);
-
-    return fileResponse;
+    return fetchAvatarContent(matrix.client, userId);
   }
 
   /// Method to update the profile photo (accessed in settings UI)
@@ -174,7 +151,8 @@ class DirectorySearchNotifier extends AsyncNotifier<List<Profile>> {
   }
 }
 
-/// TODO: Refactor this to follow DRY
+/// Provides the profile photo for any [userId], served from the local Matrix
+/// cache. Use when immediate freshness is not required.
 final profilePhotoProvider = AsyncNotifierProvider.autoDispose
     .family<ProfilePhotoNotifier, FileResponse?, String?>(
       ProfilePhotoNotifier.new,
@@ -186,78 +164,40 @@ class ProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
 
   @override
   FutureOr<FileResponse?> build() async {
-    /// grab the latest copy of matrix state from stream
     ref.watch(matrixSyncProvider);
 
     final matrix = await ref.watch(matrixServiceProvider.future);
 
     if (userId == null) return null;
 
-    /// This API takes from cache so won't update immediately after a change
-    final profile = await matrix.client.getUserProfile(userId!);
-    final avatarUrl = profile.avatarUrl;
-
-    if (avatarUrl == null) return null;
-
-    /// grab media id from uri
-    final [serverName, mediaId] = mxcToHttp(avatarUrl.toString());
-
-    /// Get the FileResponse from the API to view the result
-    final fileResponse = await matrix.client.getContent(serverName, mediaId);
-
-    return fileResponse;
+    return fetchCachedAvatarContent(matrix.client, userId!);
   }
 }
 
-/// TODO: Refactor this to follow DRY
+/// Provides a 40×40 thumbnail of the profile photo for any [userId], hitting
+/// the server directly so changes are reflected immediately.
 final profileThumbnailProvider = AsyncNotifierProvider.autoDispose
-    .family<ProfileThumbnaillNotifier, FileResponse?, String?>(
-      ProfileThumbnaillNotifier.new,
+    .family<ProfileThumbnailNotifier, FileResponse?, String?>(
+      ProfileThumbnailNotifier.new,
     );
 
-class ProfileThumbnaillNotifier extends AsyncNotifier<FileResponse?> {
-  ProfileThumbnaillNotifier(this.userId);
+class ProfileThumbnailNotifier extends AsyncNotifier<FileResponse?> {
+  ProfileThumbnailNotifier(this.userId);
   final String? userId;
 
   @override
   FutureOr<FileResponse?> build() async {
-    /// grab the latest copy of matrix state from stream
     ref.watch(matrixSyncProvider);
 
     final matrix = await ref.watch(matrixServiceProvider.future);
 
     if (userId == null) return null;
 
-    final avatarUrl = await matrix.client.getProfileField(
-      userId!,
-      'avatar_url',
-    );
-
-    /// Unpack Map<String, Object?> structure
-    final uri = Map.fromEntries(avatarUrl.entries)['avatar_url'] as String?;
-
-    if (uri == null) {
-      return null;
-    }
-
-    /// grab media id from uri
-    final [serverName, mediaId] = mxcToHttp(uri);
-
-    int width = 40;
-    int height = 40;
-
-    final fileResponse = matrix.client.getContentThumbnail(
-      serverName,
-      mediaId,
-      width,
-      height,
-    );
-
-    return fileResponse;
+    return fetchAvatarThumbnail(matrix.client, userId!, 40, 40);
   }
 }
 
-/// TODO: Refactor this to follow DRY
+/// Provides the full [Profile] for any [userId] from the local Matrix cache.
 final profileProvider = AsyncNotifierProvider.autoDispose
     .family<ProfileNotifier, Profile, String>(ProfileNotifier.new);
 
