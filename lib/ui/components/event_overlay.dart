@@ -297,7 +297,9 @@ class _EditBody extends HookConsumerWidget {
                       .updateEvent(roomId, draft);
                   Navigator.pop(context);
                 },
-                child: const Text("Update Event"),
+                child: const Center(
+                  child: Text("Update Event"),
+                ),
               ),
             ),
           ),
@@ -455,33 +457,24 @@ class _ViewBody extends ConsumerWidget {
                 : Row(
                     children: [
                       Expanded(
-                        child: shadcn.Button(
-                          style: const shadcn.ButtonStyle(
-                            variance: shadcn.ButtonVariance.secondary,
-                            size: shadcn.ButtonSize.large,
-                          ),
+                        child: shadcn.IconButton(
+                          variance: shadcn.ButtonVariance.destructive,
+                          icon: Icon(Icons.cancel),
                           onPressed: () {
                             Navigator.pop(context);
                             actions.declineEvent(roomId);
                           },
-                          child: Text(
-                            "Decline",
-                            style: TextStyle(color: Colors.red.shade700),
-                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: shadcn.Button(
-                          style: const shadcn.ButtonStyle(
-                            variance: shadcn.ButtonVariance.primary,
-                            size: shadcn.ButtonSize.large,
-                          ),
+                        child: shadcn.IconButton(
+                          variance: shadcn.ButtonVariance.primary,
+                          icon: Icon(shadcn.BootstrapIcons.check),
                           onPressed: () {
                             Navigator.pop(context);
                             actions.acceptEvent(roomId);
                           },
-                          child: const Text("Accept"),
                         ),
                       ),
                     ],
