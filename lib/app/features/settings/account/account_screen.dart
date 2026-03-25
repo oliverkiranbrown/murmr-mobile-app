@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -34,12 +33,15 @@ class AccountSettingsScreen extends HookConsumerWidget {
     useEffect(() {
       Future<void> fetchUrls() async {
         final matrix = await ref.read(matrixServiceProvider.future);
-        profileUrl.value =
-            await matrix.getAccountManagementUrl(action: 'org.matrix.profile');
+        profileUrl.value = await matrix.getAccountManagementUrl(
+          action: 'org.matrix.profile',
+        );
         sessionsUrl.value = await matrix.getAccountManagementUrl(
-            action: 'org.matrix.sessions_list');
+          action: 'org.matrix.sessions_list',
+        );
         crossSigningUrl.value = await matrix.getAccountManagementUrl(
-            action: 'org.matrix.cross_signing_reset');
+          action: 'org.matrix.cross_signing_reset',
+        );
         isLoading.value = false;
       }
 
@@ -65,58 +67,57 @@ class AccountSettingsScreen extends HookConsumerWidget {
       }
     }
 
-    final hasAnyAction = profileUrl.value != null ||
+    final hasAnyAction =
+        profileUrl.value != null ||
         sessionsUrl.value != null ||
         crossSigningUrl.value != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: shadcn.Text('Account').h4,
-      ),
+      appBar: AppBar(title: shadcn.Text('Account').h4),
       body: shadcn.ShadcnUI(
         child: Padding(
           padding: EdgeInsetsGeometry.all(16),
           child: isLoading.value
               ? const Center(child: CircularProgressIndicator())
               : !hasAnyAction
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.manage_accounts_outlined, size: 48),
-                          const SizedBox(height: 16),
-                          shadcn.Text('Account management unavailable').h4,
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Your server does not support account management.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.manage_accounts_outlined, size: 48),
+                      const SizedBox(height: 16),
+                      shadcn.Text('Account management unavailable').h4,
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Your server does not support account management.',
+                        textAlign: TextAlign.center,
                       ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (profileUrl.value != null)
-                          _AccountActionRow(
-                            icon: shadcn.BootstrapIcons.person,
-                            label: 'Manage Profile',
-                            onTap: () => openMasPage(profileUrl.value!),
-                          ),
-                        if (sessionsUrl.value != null)
-                          _AccountActionRow(
-                            icon: shadcn.BootstrapIcons.laptop,
-                            label: 'Active Sessions',
-                            onTap: () => openMasPage(sessionsUrl.value!),
-                          ),
-                        if (crossSigningUrl.value != null)
-                          _AccountActionRow(
-                            icon: shadcn.BootstrapIcons.shield,
-                            label: 'Reset Cross-Signing',
-                            onTap: () => openMasPage(crossSigningUrl.value!),
-                          ),
-                      ],
-                    ),
+                    ],
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (profileUrl.value != null)
+                      _AccountActionRow(
+                        icon: shadcn.BootstrapIcons.person,
+                        label: 'Manage Profile',
+                        onTap: () => openMasPage(profileUrl.value!),
+                      ),
+                    if (sessionsUrl.value != null)
+                      _AccountActionRow(
+                        icon: shadcn.BootstrapIcons.laptop,
+                        label: 'Active Sessions',
+                        onTap: () => openMasPage(sessionsUrl.value!),
+                      ),
+                    if (crossSigningUrl.value != null)
+                      _AccountActionRow(
+                        icon: shadcn.BootstrapIcons.shield,
+                        label: 'Reset Cross-Signing',
+                        onTap: () => openMasPage(crossSigningUrl.value!),
+                      ),
+                  ],
+                ),
         ),
       ),
     );

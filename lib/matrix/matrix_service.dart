@@ -153,6 +153,9 @@ class MatrixService {
   /// The matrix-dart-sdk v6.1.1 does not yet expose accountManagementUri from
   /// its typed GetAuthMetadataResponse (pending PR #2024), so we call the
   /// endpoint directly and parse the fields we need.
+  ///
+  /// Uses [_client.homeserver] (resolved via .well-known discovery) rather than
+  /// a hardcoded URL so this works regardless of the actual homeserver hostname.
   Future<Map<String, dynamic>?> _fetchAccountManagementMeta() async {
     if (_accountManagementMeta != null &&
         _metaFetchedAt != null &&
@@ -160,9 +163,13 @@ class MatrixService {
       return _accountManagementMeta;
     }
     try {
-      final response = await http.get(
-        Uri.parse('http://murmr.localhost/_matrix/client/v1/auth_metadata'),
-      );
+      // _client.homeserver is set to the resolved homeserver URI after
+      // checkHomeserver() runs (e.g. https://matrix.murmr.localhost via
+      // .well-known discovery). Never use a hardcoded URL here.
+      final homeserver = _client.homeserver;
+      if (homeserver == null) return null;
+      final uri = homeserver.replace(path: '/_matrix/client/v1/auth_metadata');
+      final response = await http.get(uri);
       if (response.statusCode == 200) {
         _accountManagementMeta =
             jsonDecode(response.body) as Map<String, dynamic>;
