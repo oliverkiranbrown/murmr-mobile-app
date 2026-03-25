@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
+import 'package:hudl_mobile_app/utils/avatar_upload.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/matrix_profile.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
@@ -109,19 +110,24 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
     return fetchAvatarContent(matrix.client, userId);
   }
 
-  /// Method to update the profile photo (accessed in settings UI)
+  /// Updates the current user's profile photo.
+  ///
+  /// Wraps [image] in a [MatrixFile] (for automatic MIME-type detection from
+  /// the filename) then delegates to [Client.setAvatar], which handles the
+  /// upload and profile update in a single SDK call. Updates local state
+  /// immediately so the UI reflects the change without waiting for the next sync.
+  ///
+  /// For room avatars, use [uploadAvatarFile] from `utils/avatar_upload.dart`
+  /// instead — it performs the same [MatrixFile]-based upload but returns the
+  /// MXC URI so the caller can set `m.room.avatar` via
+  /// [Client.setRoomStateWithKey].
+  ///
+  /// Throws [MatrixException] if the upload or profile update fails.
   Future<void> set(XFile image) async {
-    final bytes = await image.readAsBytes();
-
-    final matrixFile = MatrixFile(bytes: bytes, name: image.name);
-
     final matrix = await ref.read(matrixServiceProvider.future);
-
+    final matrixFile = await xFileToMatrixFile(image);
     await matrix.client.setAvatar(matrixFile);
-
-    /// test for phones
-
-    state = AsyncData(FileResponse(contentType: image.mimeType, data: bytes));
+    state = AsyncData(FileResponse(contentType: image.mimeType, data: matrixFile.bytes));
   }
 }
 
@@ -194,6 +200,33 @@ class ProfileThumbnailNotifier extends AsyncNotifier<FileResponse?> {
     if (userId == null) return null;
 
     return fetchAvatarThumbnail(matrix.client, userId!, 40, 40);
+  }
+}
+
+/// Provides a 50×50 thumbnail of the avatar for a Matrix room [roomId],
+/// hitting the server directly so changes via [Room.setAvatar] are reflected
+/// immediately without waiting for the local cache to sync.
+///
+/// Returns null while loading or if the room has no avatar.
+///
+/// See also [profileThumbnailProvider] for the equivalent per-user provider.
+final roomAvatarProvider = AsyncNotifierProvider.autoDispose
+    .family<RoomAvatarNotifier, FileResponse?, String>(
+      RoomAvatarNotifier.new,
+    );
+
+/// Notifier for [roomAvatarProvider].
+class RoomAvatarNotifier extends AsyncNotifier<FileResponse?> {
+  RoomAvatarNotifier(this.roomId);
+  final String roomId;
+
+  @override
+  FutureOr<FileResponse?> build() async {
+    ref.watch(matrixSyncProvider);
+
+    final matrix = await ref.watch(matrixServiceProvider.future);
+
+    return fetchRoomAvatarThumbnail(matrix.client, roomId, 50, 50);
   }
 }
 

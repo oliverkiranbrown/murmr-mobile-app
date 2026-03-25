@@ -1,0 +1,444 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/contact_providers.dart';
+import 'package:hudl_mobile_app/providers/group_provider.dart';
+import 'package:hudl_mobile_app/providers/matrix_providers.dart';
+import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
+import 'package:hudl_mobile_app/utils/friend_group.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:matrix/matrix.dart';
+import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+
+/// Two-step drawer for creating or editing a friend group.
+///
+/// **Step 1 — Select Members**: shows the current user's friends via
+/// [FriendPickerList]. The "Next" button is disabled until ≥1 member is selected.
+///
+/// **Step 2 — Name & Avatar**: avatar picker (pre-populated from server when
+/// editing) and a group name field. A delete icon in the AppBar lets the user
+/// delete the group when editing. The "Create" / "Save" button is disabled
+/// until the name is non-empty.
+///
+/// When [existingGroup] is provided the drawer starts pre-populated and saves
+/// changes via [GroupsNotifier] actions rather than creating a new room.
+class GroupDrawer extends HookConsumerWidget {
+  /// The group to edit, or null when creating a new group.
+  final FriendGroup? existingGroup;
+
+  const GroupDrawer({super.key, this.existingGroup});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isEditing = existingGroup != null;
+
+    // Step state: false = select members, true = name & avatar.
+    final onNameStep = useState(false);
+
+    // Selected member user IDs (drives both steps).
+    final selectedIds = useState<Set<String>>(
+      isEditing
+          ? existingGroup!.members.map((m) => m.userId).toSet()
+          : const {},
+    );
+
+    // Name text field controller, pre-populated when editing.
+    final nameController =
+        useTextEditingController(text: isEditing ? existingGroup!.name : '');
+
+    // Locally picked avatar image (null = keep existing / none).
+    final pickedAvatar = useState<XFile?>(null);
+
+    // Whether an async operation is in flight.
+    final isLoading = useState(false);
+
+    final asyncContacts = ref.watch(contactsProvider);
+
+    return Container(
+      constraints: BoxConstraints.expand(
+        height: MediaQuery.sizeOf(context).height,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: onNameStep.value
+          ? _NameAvatarStep(
+              nameController: nameController,
+              pickedAvatar: pickedAvatar,
+              existingRoomId: existingGroup?.roomId,
+              isEditing: isEditing,
+              isLoading: isLoading.value,
+              onBack: () => onNameStep.value = false,
+              onDelete: isEditing
+                  ? () async {
+                      isLoading.value = true;
+                      try {
+                        await ref
+                            .read(groupsProvider.notifier)
+                            .deleteGroup(existingGroup!.roomId);
+                        if (context.mounted) shadcn.closeDrawer(context);
+                      } finally {
+                        isLoading.value = false;
+                      }
+                    }
+                  : null,
+              onConfirm: () async {
+                final name = nameController.text.trim();
+                if (name.isEmpty) return;
+
+                isLoading.value = true;
+                try {
+                  if (isEditing) {
+                    await _saveEdits(
+                      ref,
+                      existingGroup!,
+                      name,
+                      pickedAvatar.value,
+                      selectedIds.value,
+                      asyncContacts.value ?? [],
+                    );
+                  } else {
+                    final contacts = asyncContacts.value ?? [];
+                    final members = contacts
+                        .where((p) => selectedIds.value.contains(p.userId))
+                        .toList();
+                    await ref
+                        .read(groupsProvider.notifier)
+                        .createGroup(name, pickedAvatar.value, members);
+                  }
+                  if (context.mounted) shadcn.closeDrawer(context);
+                } finally {
+                  isLoading.value = false;
+                }
+              },
+            )
+          : _SelectMembersStep(
+              asyncContacts: asyncContacts,
+              selectedIds: selectedIds,
+              isEditing: isEditing,
+              onClose: () => shadcn.closeDrawer(context),
+              onNext: () => onNameStep.value = true,
+            ),
+    );
+  }
+
+  /// Applies the minimal set of edits needed to update [group] to the new state.
+  ///
+  /// Only calls [GroupsNotifier] actions for fields that actually changed:
+  /// rename if the name differs, update avatar if a new image was picked,
+  /// invite newly selected members, kick deselected members.
+  Future<void> _saveEdits(
+    WidgetRef ref,
+    FriendGroup group,
+    String name,
+    XFile? pickedAvatar,
+    Set<String> newSelectedIds,
+    List<Profile> allContacts,
+  ) async {
+    final notifier = ref.read(groupsProvider.notifier);
+
+    if (name != group.name) {
+      await notifier.renameGroup(group.roomId, name);
+    }
+
+    if (pickedAvatar != null) {
+      await notifier.updateAvatar(group.roomId, pickedAvatar);
+    }
+
+    final oldIds = group.members.map((m) => m.userId).toSet();
+
+    for (final id in newSelectedIds.difference(oldIds)) {
+      final profile = allContacts.where((p) => p.userId == id).firstOrNull;
+      if (profile != null) await notifier.addMember(group.roomId, profile);
+    }
+
+    for (final id in oldIds.difference(newSelectedIds)) {
+      final profile = group.members.where((m) => m.userId == id).firstOrNull;
+      if (profile != null) await notifier.removeMember(group.roomId, profile);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Step 1: select members
+// ---------------------------------------------------------------------------
+
+/// Internal widget for the member-selection step of [GroupDrawer].
+///
+/// Delegates the contact list to [FriendPickerList]. "Next" is disabled until
+/// at least one member is selected.
+class _SelectMembersStep extends ConsumerWidget {
+  final AsyncValue<List<Profile>> asyncContacts;
+  final ValueNotifier<Set<String>> selectedIds;
+  final bool isEditing;
+  final VoidCallback onClose;
+  final VoidCallback onNext;
+
+  const _SelectMembersStep({
+    required this.asyncContacts,
+    required this.selectedIds,
+    required this.isEditing,
+    required this.onClose,
+    required this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canProceed = selectedIds.value.isNotEmpty;
+
+    return Column(
+      children: [
+        AppBar(
+          title: Center(
+            child: shadcn
+                .Text(isEditing ? 'Edit Members' : 'Select Members')
+                .h4,
+          ),
+          leading: shadcn.IconButton(
+            icon: const Icon(Icons.close),
+            variance: shadcn.ButtonStyle.ghost(),
+            onPressed: onClose,
+          ),
+          actions: [
+            shadcn.IconButton(
+              icon: const Icon(Icons.chevron_right),
+              variance: shadcn.ButtonStyle.ghost(),
+              onPressed: canProceed ? onNext : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: shadcn.ShadcnUI(
+            child: asyncContacts.when(
+              data: (contacts) => FriendPickerList(
+                contacts: contacts,
+                selectedIds: selectedIds.value,
+                onToggle: (p) {
+                  final next = Set<String>.from(selectedIds.value);
+                  if (next.contains(p.userId)) {
+                    next.remove(p.userId);
+                  } else {
+                    next.add(p.userId);
+                  }
+                  selectedIds.value = next;
+                },
+              ),
+              error: (e, _) => Center(child: Text('Error: $e')),
+              loading: () =>
+                  const Center(child: CircularProgressIndicator()),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        shadcn.ShadcnUI(
+          child: shadcn.Card(
+            padding: const EdgeInsets.all(24),
+            child: shadcn.Button(
+              enabled: canProceed,
+              style: const shadcn.ButtonStyle(
+                variance: shadcn.ButtonVariance.secondary,
+                size: shadcn.ButtonSize.normal,
+              ),
+              onPressed: canProceed ? onNext : null,
+              child: const Text('Next'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Step 2: name & avatar
+// ---------------------------------------------------------------------------
+
+/// Internal widget for the name-and-avatar step of [GroupDrawer].
+///
+/// When [existingRoomId] is non-null (edit mode), the avatar is pre-populated
+/// by watching [roomAvatarProvider] directly from the server — the same
+/// approach used by [UserProfilePhotoNotifier] to avoid serving stale cache.
+/// Picking a new image via the gallery overrides the server avatar with a
+/// local preview.
+///
+/// When [onDelete] is non-null (edit mode), a delete icon is shown in the
+/// AppBar. Tapping it shows a confirmation dialog before calling [onDelete].
+class _NameAvatarStep extends HookConsumerWidget {
+  final TextEditingController nameController;
+  final ValueNotifier<XFile?> pickedAvatar;
+
+  /// Room ID of the group being edited, used to fetch the current avatar
+  /// server-direct. Null when creating a new group.
+  final String? existingRoomId;
+
+  final bool isEditing;
+  final bool isLoading;
+  final VoidCallback onBack;
+
+  /// Called when the user confirms deletion (after a dialog). Null for create.
+  final Future<void> Function()? onDelete;
+
+  final VoidCallback onConfirm;
+
+  const _NameAvatarStep({
+    required this.nameController,
+    required this.pickedAvatar,
+    required this.existingRoomId,
+    required this.isEditing,
+    required this.isLoading,
+    required this.onBack,
+    required this.onDelete,
+    required this.onConfirm,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final nameEmpty = useState(nameController.text.trim().isEmpty);
+    useEffect(() {
+      void listener() {
+        nameEmpty.value = nameController.text.trim().isEmpty;
+      }
+      nameController.addListener(listener);
+      return () => nameController.removeListener(listener);
+    }, [nameController]);
+
+    // Fetch the current room avatar from the server so edits are reflected
+    // immediately — same pattern as userProfilePhotoProvider.
+    final asyncServerAvatar = existingRoomId != null
+        ? ref.watch(roomAvatarProvider(existingRoomId!))
+        : const AsyncData<FileResponse?>(null);
+
+    // Determine which image to show: locally picked > server-fetched > initials.
+    ImageProvider? avatarProvider;
+    if (pickedAvatar.value != null) {
+      avatarProvider = FileImage(File(pickedAvatar.value!.path));
+    } else if (asyncServerAvatar.asData?.value != null) {
+      avatarProvider = MemoryImage(asyncServerAvatar.asData!.value!.data);
+    }
+
+    final canConfirm = !nameEmpty.value && !isLoading;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppBar(
+          title: Center(
+            child: shadcn.Text(isEditing ? 'Edit Group' : 'Name Group').h4,
+          ),
+          leading: shadcn.IconButton(
+            icon: const Icon(Icons.chevron_left),
+            variance: shadcn.ButtonStyle.ghost(),
+            onPressed: onBack,
+          ),
+          actions: [
+            if (onDelete != null)
+              shadcn.IconButton(
+                icon: const Icon(Icons.delete_outline),
+                variance: shadcn.ButtonStyle.ghost(),
+                onPressed: () => _confirmDelete(context),
+              ),
+          ],
+        ),
+        const SizedBox(height: 24),
+
+        // Avatar picker — tapping opens the image gallery.
+        Center(
+          child: GestureDetector(
+            onTap: () async {
+              final picker = ImagePicker();
+              final image =
+                  await picker.pickImage(source: ImageSource.gallery);
+              if (image != null) pickedAvatar.value = image;
+            },
+            child: Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                shadcn.Avatar(
+                  initials: nameController.text.trim().isNotEmpty
+                      ? nameController.text.trim()[0].toUpperCase()
+                      : '?',
+                  provider: avatarProvider,
+                  size: 80,
+                ),
+                Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.black54,
+                    shape: BoxShape.circle,
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  child: const Icon(
+                    Icons.camera_alt,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        shadcn.ShadcnUI(
+          child: shadcn.TextField(
+            controller: nameController,
+            placeholder: const Text('Group name'),
+          ),
+        ),
+
+        const Spacer(),
+
+        shadcn.ShadcnUI(
+          child: shadcn.Card(
+            padding: const EdgeInsets.all(24),
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : shadcn.Button(
+                    enabled: canConfirm,
+                    style: const shadcn.ButtonStyle(
+                      variance: shadcn.ButtonVariance.secondary,
+                      size: shadcn.ButtonSize.normal,
+                    ),
+                    onPressed: canConfirm ? onConfirm : null,
+                    child: Center(
+                      child: Text(isEditing ? 'Save' : 'Create'),
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  /// Shows a confirmation dialog; calls [onDelete] if the user confirms.
+  void _confirmDelete(BuildContext context) {
+    shadcn.showDialog<void>(
+      context: context,
+      builder: (ctx) => shadcn.AlertDialog(
+        title: const Text('Delete group?'),
+        content: const Text(
+          'This will remove the group. Your friendships are not affected.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              onDelete?.call();
+            },
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
