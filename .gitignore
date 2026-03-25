@@ -46,4 +46,4 @@ app.*.map.json
 
 # Claude stuff (trying out for now! Venture into the unknown!)
 .claude/
-CLAUDE.md
+#CLAUDE.md

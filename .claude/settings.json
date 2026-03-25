@@ -1,0 +1,78 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(lib/**)",
+      "Read(test/**)",
+      "Read(docs/**)",
+      "Read(pubspec.yaml)",
+      "Read(pubspec.lock)",
+      "Read(analysis_options.yaml)",
+      "Read(.claude/**)",
+      "Edit(lib/**)",
+      "Edit(test/**)",
+      "Edit(docs/**)",
+      "Bash(flutter run *)",
+      "Bash(flutter test *)",
+      "Bash(flutter analyze)",
+      "Bash(flutter pub get)",
+      "Bash(dart run build_runner *)",
+      "Bash(dart format *)",
+      "Bash(git checkout -b *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git branch *)",
+      "Bash(cat *)",
+      "Bash(ls *)",
+      "Bash(find *)",
+      "Bash(grep *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(wc *)",
+      "Read(//Users/oliverkiranbrown/.pub-cache/hosted/pub.dev/matrix-6.1.1/lib/src/**)",
+      "WebFetch(domain:element-hq.github.io)",
+      "Read(//Users/oliverkiranbrown/.pub-cache/hosted/pub.dev/matrix-6.1.1/lib/**)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(git push *)",
+      "Bash(git merge *)",
+      "Bash(git rebase *)",
+      "Bash(flutter clean)",
+      "Read(.env*)",
+      "Read(**/credentials*)",
+      "Read(**/secrets*)",
+      "Edit(pubspec.yaml)",
+      "Edit(pubspec.lock)",
+      "Edit(analysis_options.yaml)",
+      "Edit(.github/**)",
+      "Edit(android/**)",
+      "Edit(ios/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // empty' | { read -r f; [ -n \"$f\" ] && dart format \"$f\"; } 2>/dev/null || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"/Users/oliverkiranbrown/Dev/murmr/murmr_mobile_app\" && flutter analyze --no-pub 2>&1 | tail -5"
+          }
+        ]
+      }
+    ]
+  }
+}
