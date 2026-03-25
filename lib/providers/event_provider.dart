@@ -174,20 +174,15 @@ class MurmrEventsNotifier
 
       await room.postLoad();
 
-      final event = MurmrEvent.fromRoom(room);
+      var event = MurmrEvent.fromRoom(room);
 
       if (!room.participantListComplete) {
-        final invitedUsers = <Profile>[];
-        for (final user in room.getParticipants()) {
-          invitedUsers.add(
-            Profile(
-              userId: user.id,
-              displayName: user.displayName,
-              avatarUrl: user.avatarUrl,
-            ),
-          );
-          event.copyWith(invitedUsers: invitedUsers);
-        }
+        final invitedUsers = room.getParticipants().map((user) => Profile(
+          userId: user.id,
+          displayName: user.displayName,
+          avatarUrl: user.avatarUrl,
+        )).toList();
+        event = event.copyWith(invitedUsers: invitedUsers);
       }
 
       events.add((event, room.id, canEdit, hasAccepted));

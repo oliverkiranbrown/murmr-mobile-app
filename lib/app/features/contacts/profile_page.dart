@@ -38,9 +38,9 @@ class ProfilePage extends ConsumerWidget {
                     child: asyncProfilePhoto.when(
                       data: (image) {
                         return shadcn.Avatar(
-                          initials: profile.displayName != null
+                          initials: profile.displayName?.isNotEmpty == true
                               ? profile.displayName![0].toUpperCase()
-                              : userId[0].toUpperCase(),
+                              : userId.isNotEmpty ? userId[0].toUpperCase() : '?',
                           provider: image != null
                               ? MemoryImage(image.data)
                               : null,

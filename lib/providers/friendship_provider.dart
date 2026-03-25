@@ -145,7 +145,7 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
       throw StateError('Room with $userId cannot be found');
     }
 
-    room.join();
+    await room.join();
 
     ref.invalidateSelf();
   }
