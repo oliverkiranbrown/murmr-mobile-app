@@ -87,6 +87,10 @@ class AuthController extends AsyncNotifier<AuthState> {
         register: register
       );
 
+      // Prime the account management URL cache in the background.
+      // Modelled on Element X Android's LoggedInPresenter.preloadAccountManagementUrl().
+      unawaited(matrix.warmAccountManagementCache());
+
       ref
         .read(userIdProvider.notifier)
         .set(matrix.client.userID!);

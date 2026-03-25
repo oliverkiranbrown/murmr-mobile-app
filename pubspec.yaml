@@ -52,6 +52,7 @@ dependencies:
   image_picker: ^1.2.1
   flutter_web_auth_2: ^5.0.1
   flutter_vodozemac: ^0.5.0
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
 import 'package:sqflite/sqflite.dart'; // local storage (cache)
 import 'package:path/path.dart';
@@ -8,6 +10,14 @@ class MatrixService {
   late final Client _client;
   // Define a public getter for the client.
   Client get client => _client;
+
+  // ── Account management metadata cache ──────────────────────────────────────
+  // Mirrors the Rust SDK's 24-hour volatile cache used by Element X iOS/Android.
+  // Populated by warmAccountManagementCache() after login, then re-used on
+  // every call to getAccountManagementUrl() until the TTL expires.
+  Map<String, dynamic>? _accountManagementMeta;
+  DateTime? _metaFetchedAt;
+  static const Duration _metaCacheDuration = Duration(hours: 24);
 
   /// Expose the sync stream
   //late final Stream<SyncUpdate> _client.onSync.stream;
@@ -129,6 +139,71 @@ class MatrixService {
 
     /// Now we have code, can just login
     await _client.oidcLogin(session: session, code: code, state: state);
+  }
+
+  /// Called after a successful login to prime the in-memory cache.
+  /// Fire-and-forget — never throws.
+  Future<void> warmAccountManagementCache() async {
+    await _fetchAccountManagementMeta();
+  }
+
+  /// Fetches (or returns the cached) auth metadata from the homeserver.
+  ///
+  /// Uses /_matrix/client/v1/auth_metadata (Matrix spec v1.15 / MSC2965).
+  /// The matrix-dart-sdk v6.1.1 does not yet expose accountManagementUri from
+  /// its typed GetAuthMetadataResponse (pending PR #2024), so we call the
+  /// endpoint directly and parse the fields we need.
+  ///
+  /// Uses [_client.homeserver] (resolved via .well-known discovery) rather than
+  /// a hardcoded URL so this works regardless of the actual homeserver hostname.
+  Future<Map<String, dynamic>?> _fetchAccountManagementMeta() async {
+    if (_accountManagementMeta != null &&
+        _metaFetchedAt != null &&
+        DateTime.now().difference(_metaFetchedAt!) < _metaCacheDuration) {
+      return _accountManagementMeta;
+    }
+    try {
+      // _client.homeserver is set to the resolved homeserver URI after
+      // checkHomeserver() runs (e.g. https://matrix.murmr.localhost via
+      // .well-known discovery). Never use a hardcoded URL here.
+      final homeserver = _client.homeserver;
+      if (homeserver == null) return null;
+      final uri = homeserver.replace(path: '/_matrix/client/v1/auth_metadata');
+      final response = await http.get(uri);
+      if (response.statusCode == 200) {
+        _accountManagementMeta =
+            jsonDecode(response.body) as Map<String, dynamic>;
+        _metaFetchedAt = DateTime.now();
+        return _accountManagementMeta;
+      }
+    } catch (_) {
+      // Silently fail — server may not support this endpoint yet.
+    }
+    return null;
+  }
+
+  /// Returns the account management URL for the given MSC4191 action, or null
+  /// if the server does not advertise it in account_management_actions_supported.
+  ///
+  /// Pass action = null to get the bare account_management_uri.
+  /// Per MSC4191, the action is only appended if the server advertises support.
+  Future<String?> getAccountManagementUrl({String? action}) async {
+    final meta = await _fetchAccountManagementMeta();
+    if (meta == null) return null;
+
+    final baseUri = meta['account_management_uri'] as String?;
+    if (baseUri == null) return null;
+
+    if (action == null) return baseUri;
+
+    final supported =
+        (meta['account_management_actions_supported'] as List<dynamic>?)
+            ?.cast<String>() ??
+        [];
+
+    if (!supported.contains(action)) return null;
+
+    return '$baseUri?action=$action';
   }
 
   void _listenToSync() {
