@@ -73,7 +73,7 @@ class SettingsScreen extends HookConsumerWidget {
                             Text(
                               userId ??
                               'No user id'
-                            ),
+                            ).mono,
                             /// Noot-noot
                             //Text('big-fish-melted'),
                           ],

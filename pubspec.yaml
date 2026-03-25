@@ -111,3 +111,18 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+  fonts:
+    - family: sans
+      fonts:
+        - asset: fonts/HedvigLettersSans-Regular.ttf
+          weight: 400
+    - family: serif
+      fonts: 
+        - asset: fonts/HedvigLettersSerif_14pt-Regular.ttf
+          weight: 400
+        - asset: fonts/HedvigLettersSerif_18pt-Regular.ttf
+          weight: 600
+    - family: monospace
+      fonts: 
+        - asset: fonts/SpaceMono-Regular.ttf
+          weight: 400

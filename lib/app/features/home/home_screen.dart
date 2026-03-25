@@ -53,7 +53,7 @@ class HomeScreen extends HookConsumerWidget {
               false,
             ), //, selectedTimeView),
             selectionColor: Colors.black,
-          ).h4,
+          ).h4.mono,
         ),
 
         /// Move backwards in time
