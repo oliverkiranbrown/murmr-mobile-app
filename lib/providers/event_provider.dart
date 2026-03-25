@@ -1,6 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
+import 'package:hudl_mobile_app/utils/friend_group.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
@@ -94,6 +95,39 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
     }
   }
 
+  /// Toggles all members of [group] in the invite list.
+  ///
+  /// If **any** member of [group] is currently in [invitedUsers], removes all
+  /// of them (the group is considered "selected" and this is a deselect).
+  /// Otherwise, adds all group members not yet invited (bulk-invite).
+  ///
+  /// [group] is the [FriendGroup] to toggle.
+  ///
+  /// Individual members remain separately toggleable via [toggleInvite] after
+  /// a group has been selected.
+  void toggleInviteGroup(FriendGroup group) {
+    final memberIds = group.members.map((m) => m.userId).toSet();
+    final anyInvited =
+        state.invitedUsers.any((u) => memberIds.contains(u.userId));
+
+    if (anyInvited) {
+      // Deselect: remove every group member that is currently invited.
+      state = state.copyWith(
+        invitedUsers:
+            state.invitedUsers.where((u) => !memberIds.contains(u.userId)).toList(),
+      );
+    } else {
+      // Select: add all group members not yet in the list.
+      final updated = List<Profile>.from(state.invitedUsers);
+      for (final member in group.members) {
+        if (!updated.any((p) => p.userId == member.userId)) {
+          updated.add(member);
+        }
+      }
+      state = state.copyWith(invitedUsers: updated);
+    }
+  }
+
   /// Remove all invites
   void clearInvites() {
     state = state.copyWith(invitedUsers: []);
@@ -140,20 +174,15 @@ class MurmrEventsNotifier
 
       await room.postLoad();
 
-      final event = MurmrEvent.fromRoom(room);
+      var event = MurmrEvent.fromRoom(room);
 
       if (!room.participantListComplete) {
-        final invitedUsers = <Profile>[];
-        for (final user in room.getParticipants()) {
-          invitedUsers.add(
-            Profile(
-              userId: user.id,
-              displayName: user.displayName,
-              avatarUrl: user.avatarUrl,
-            ),
-          );
-          event.copyWith(invitedUsers: invitedUsers);
-        }
+        final invitedUsers = room.getParticipants().map((user) => Profile(
+          userId: user.id,
+          displayName: user.displayName,
+          avatarUrl: user.avatarUrl,
+        )).toList();
+        event = event.copyWith(invitedUsers: invitedUsers);
       }
 
       events.add((event, room.id, canEdit, hasAccepted));

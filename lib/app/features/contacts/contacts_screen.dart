@@ -1,12 +1,22 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/app/features/contacts/group_drawer.dart';
+import 'package:hudl_mobile_app/providers/friendship_provider.dart';
+import 'package:hudl_mobile_app/providers/group_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
+import 'package:hudl_mobile_app/utils/friend_group.dart';
+import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-import 'package:flutter/material.dart';
 import '../../../providers/contact_providers.dart';
 
-/// Screen for contacts page
-/// 
+/// Screen for contacts page.
+///
+/// Shows a "Groups" section (friend groups owned by the current user) above
+/// the individual friends list. A FAB opens the [GroupDrawer] for creating
+/// a new group. Tapping an existing group opens it for editing; long-pressing
+/// shows a delete confirmation.
+///
 /// TODO (shorter-term):
 /// - Add a search bar so you can add friends from across the matrix network
 /// - Make those new friends appear in the contact UI
@@ -15,10 +25,10 @@ import '../../../providers/contact_providers.dart';
 /// - Make the search list also include people from the contact list
 /// - Create some ability to send a friend request
 /// - Store pending contacts on the contacts page
-/// 
-/// TODO (longer-term): 
+///
+/// TODO (longer-term):
 /// - Ability to import contacts from phone.
-/// - Manupulating and viewing the list of contacts.
+/// - Manipulating and viewing the list of contacts.
 /// - Better permissions handling
 class ContactsScreen extends ConsumerWidget {
   const ContactsScreen({super.key});
@@ -26,6 +36,7 @@ class ContactsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncContacts = ref.watch(contactsProvider);
+    final asyncGroups = ref.watch(groupsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -38,10 +49,9 @@ class ContactsScreen extends ConsumerWidget {
             icon: Icon(shadcn.BootstrapIcons.personAdd),
             size: shadcn.ButtonSize(1.2),
             onPressed: () {
-              // Open friend requests screen
               GoRouter.of(context).go('/contacts/requests');
             },
-          )
+          ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(80),
@@ -51,11 +61,11 @@ class ContactsScreen extends ConsumerWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () {
-                  // Open search sheet here
                   GoRouter.of(context).go('/contacts/search');
                 },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   child: Row(
                     children: [
                       Icon(
@@ -80,63 +90,218 @@ class ContactsScreen extends ConsumerWidget {
         ),
       ),
       body: shadcn.ShadcnUI(
-        // Needs .when to unpack async value.
-        //child: Center(child: Text('To implement')),)
         child: asyncContacts.when(
           data: (contactsList) {
+            // Build a unified, sectioned list: groups first, then individuals.
+            final groups = asyncGroups.asData?.value ?? [];
+
+            // Each item in the flat list is either a header String, a
+            // FriendGroup, or a Profile. Using dynamic keeps the builder simple.
+            final items = <dynamic>[];
+
+            if (groups.isNotEmpty) {
+              items.add('Groups');
+              items.addAll(groups);
+            }
+
+            if (contactsList.isNotEmpty) {
+              items.add('Friends');
+              items.addAll(contactsList);
+            }
+
+            if (items.isEmpty) {
+              return const Center(child: Text('No contacts yet.'));
+            }
+
             return ListView.builder(
-              itemCount: contactsList.length,
+              itemCount: items.length,
               itemBuilder: (context, index) {
-                final p = contactsList[index];
-                final asyncProfilePhoto = ref.watch(profileThumbnailProvider(p.userId));
+                final item = items[index];
+
+                // --- Section header ---
+                if (item is String) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: shadcn.Text(item).muted.small,
+                  );
+                }
+
+                // --- Group tile ---
+                if (item is FriendGroup) {
+                  return _GroupTile(
+                    group: item,
+                    onTap: () => _openGroupDrawer(context, group: item),
+                    onLongPress: () =>
+                        _confirmDeleteGroup(context, ref, item),
+                  );
+                }
+
+                // --- Contact (Profile) tile ---
+                final p = item as Profile;
+                final asyncProfilePhoto =
+                    ref.watch(profileThumbnailProvider(p.userId));
                 return ListTile(
                   leading: asyncProfilePhoto.when(
-                    data: (image) {
-                      return shadcn.Avatar(
-                        initials: p.displayName?.isNotEmpty ?? false
+                    data: (image) => shadcn.Avatar(
+                      initials: p.displayName?.isNotEmpty ?? false
                           ? p.displayName![0].toUpperCase()
                           : p.userId[0].toUpperCase(),
-                          // show avatar if avalible
-                        provider: image != null
-                          ? MemoryImage(image.data)
-                          : null,
-                        size: 50,
-                      );
-                    }, 
-                    error: (e, _) => Text('Error $e'), 
-                    loading: () => CircularProgressIndicator()
+                      provider:
+                          image != null ? MemoryImage(image.data) : null,
+                      size: 50,
+                    ),
+                    error: (e, _) => Text('Error $e'),
+                    loading: () => const CircularProgressIndicator(),
                   ),
                   title: Text(p.displayName ?? p.userId),
                   subtitle: Text(p.userId),
                   onTap: () {
-                    // When a user clicks on a profile
                     GoRouter.of(context).go('/contacts/${p.userId}');
                   },
+                  onLongPress: () => _confirmUnfriend(context, ref, p),
                 );
               },
             );
-          }, 
-          error: (err, stack) => Center(child: Text('Error: $err')), 
-          loading: () => const Center(child: CircularProgressIndicator(),)
-        )
-      )
+          },
+          error: (err, stack) => Center(child: Text('Error: $err')),
+          loading: () => const Center(child: CircularProgressIndicator()),
+        ),
+      ),
+      floatingActionButton: shadcn.IconButton.primary(
+        icon: const Icon(Icons.add),
+        shape: shadcn.ButtonShape.circle,
+        size: shadcn.ButtonSize.large,
+        density: shadcn.ButtonDensity.iconDense,
+        onPressed: () => _openGroupDrawer(context),
+      ),
+    );
+  }
+
+  /// Shows a confirmation dialog and removes the friendship with [profile] on confirmation.
+  void _confirmUnfriend(BuildContext context, WidgetRef ref, Profile profile) {
+    shadcn.showDialog(
+      context: context,
+      builder: (context) => shadcn.ShadcnUI(
+        child: shadcn.AlertDialog(
+          title: Text('Remove ${profile.displayName ?? profile.userId}?'),
+          content: const Text('This will end your friendship.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await ref
+                    .read(relationshipProvider(profile.userId).notifier)
+                    .unfriend();
+              },
+              child: const Text(
+                'Remove',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Opens the [GroupDrawer] for creating a new group, or editing [group].
+  void _openGroupDrawer(BuildContext context, {FriendGroup? group}) {
+    shadcn.openDrawer(
+      context: context,
+      builder: (context) => GroupDrawer(existingGroup: group),
+      position: shadcn.OverlayPosition.bottom,
+    );
+  }
+
+  /// Shows a confirmation dialog and deletes [group] on confirmation.
+  void _confirmDeleteGroup(
+    BuildContext context,
+    WidgetRef ref,
+    FriendGroup group,
+  ) {
+    shadcn.showDialog(
+      context: context,
+      builder: (context) => shadcn.ShadcnUI(
+        child: shadcn.AlertDialog(
+          title: Text('Delete "${group.name}"?'),
+          content: const Text(
+            'This will remove the group. Your friendships are not affected.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await ref
+                    .read(groupsProvider.notifier)
+                    .deleteGroup(group.roomId);
+              },
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-        // child: contacts.when(
-        //   data: (contacts) {
-        //     return ListView.builder(
-        //       itemCount: contacts.length,
-        //       itemBuilder: (context, i) {
-        //         final contact = contacts[i];
-        //         return ListTile(
-        //           title: Text(contact.displayName),
-        //         );
-        //       },
-        //     );
-        //   }, 
-        //   error: (err, stack) => Center(child: Text('Error: $err')), 
-        //   loading: () => const Center(child: CircularProgressIndicator(),)
-        // ),
+// ---------------------------------------------------------------------------
+// Group tile widget
+// ---------------------------------------------------------------------------
 
+/// A list tile representing a single [FriendGroup].
+///
+/// Shows the group avatar (initials fallback), name, and member count.
+/// [onTap] opens the edit drawer; [onLongPress] triggers the delete flow.
+class _GroupTile extends ConsumerWidget {
+  final FriendGroup group;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  const _GroupTile({
+    required this.group,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final memberCount = group.members.length;
+    final subtitle = memberCount == 1 ? '1 member' : '$memberCount members';
+    final asyncAvatar = ref.watch(roomAvatarProvider(group.roomId));
+
+    return ListTile(
+      leading: asyncAvatar.when(
+        data: (image) => shadcn.Avatar(
+          initials: group.name.isNotEmpty
+              ? group.name[0].toUpperCase()
+              : '?',
+          provider: image != null ? MemoryImage(image.data) : null,
+          size: 50,
+        ),
+        error: (e, _) => shadcn.Avatar(
+          initials: group.name.isNotEmpty
+              ? group.name[0].toUpperCase()
+              : '?',
+          size: 50,
+        ),
+        loading: () => const CircularProgressIndicator(strokeWidth: 2),
+      ),
+      title: Text(group.name),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+      onLongPress: onLongPress,
+    );
+  }
+}

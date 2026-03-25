@@ -29,9 +29,9 @@ Widget buildFriendInviteDrawer(
             asyncProfilePhoto.when(
               data: (image) {
                 return shadcn.Avatar(
-                  initials: profile.displayName != null 
+                  initials: profile.displayName?.isNotEmpty == true
                     ? profile.displayName![0].toUpperCase()
-                    : userId[0].toUpperCase(),
+                    : userId.isNotEmpty ? userId[0].toUpperCase() : '?',
                   provider: image != null 
                     ? MemoryImage(image.data)
                     : null,
@@ -81,11 +81,11 @@ Widget buildFriendInviteDrawer(
                     
                     onPressed: () async {
                       if (relationship == FriendshipStatus.noRelationship) {
-                        ref
+                        await ref
                           .read(relationshipProvider(userId).notifier)
                           .sendRequest();
                       }
-                      await shadcn.closeSheet(context);
+                      if (context.mounted) await shadcn.closeSheet(context);
                     },
                   ),
                   /// Send
