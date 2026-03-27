@@ -492,7 +492,7 @@ class _ViewBody extends ConsumerWidget {
                       child: Text(
                         "Withdraw RSVP",
                         style: TextStyle(color: Colors.red.shade700),
-                      ).h4,
+                      ).h4.center(),
                     ),
                   )
                 : Row(
