@@ -8,44 +8,48 @@ class ConfirmEvent extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-
     /// --- Grab all the user input data from UI
     final draftEvent = ref.watch(eventDraftProvider);
 
     return Container(
-      constraints: BoxConstraints.expand(height: MediaQuery.sizeOf(context).height),
+      constraints: BoxConstraints.expand(
+        height: MediaQuery.sizeOf(context).height,
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-
           /// --- Main title
           AppBar(
-            title: Center(child: Text('Confirm Event').h4,),
+            title: Center(child: Text('Confirm Event').h4),
+
             /// --- Go back to inviting users
             leading: [
               IconButton(
-                icon: Icon(Icons.chevron_left), 
+                icon: Icon(Icons.chevron_left),
                 variance: ButtonStyle.ghost(),
                 onPressed: () {
-                  ref.read(eventCreationPageProvider.notifier)
-                     .goTo(EventDrawerPage.inviteUsers);
+                  ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.inviteUsers);
                 },
-              )
+              ),
             ],
+
             /// --- Switch to adding friends
             trailing: [
               IconButton(
-                icon: Icon(LucideIcons.send), 
+                icon: Icon(LucideIcons.send),
                 variance: ButtonStyle.ghost(),
                 onPressed: () {
-                  ref.read(eventCreationPageProvider.notifier)
-                     .goTo(EventDrawerPage.confirmation);
+                  ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.confirmation);
                 },
-              )
+              ),
             ],
           ),
-          SizedBox(height: 16,),
+          SizedBox(height: 16),
 
           /// --- Display the event
           Card(
@@ -59,7 +63,6 @@ class ConfirmEvent extends HookConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
                   /// --- Title ---
                   Center(
                     child: Text(
@@ -73,11 +76,7 @@ class ConfirmEvent extends HookConsumerWidget {
 
                   /// --- Description ---
                   if (draftEvent.description.isNotEmpty)
-                    Center(
-                      child: Text(
-                        draftEvent.description,
-                      ).muted,
-                    ),
+                    Center(child: Text(draftEvent.description).muted),
 
                   if (draftEvent.description.isNotEmpty)
                     const SizedBox(height: 16),
@@ -134,11 +133,10 @@ class ConfirmEvent extends HookConsumerWidget {
                       ],
                     ),
 
-                  if (draftEvent.hasEndTime)
-                    const SizedBox(height: 12),
+                  if (draftEvent.hasEndTime) const SizedBox(height: 12),
 
                   /// --- Location ---
-                  if (draftEvent.location.isNotEmpty) ...[
+                  if (draftEvent.location != null) ...[
                     const Divider(),
                     const SizedBox(height: 12),
 
@@ -147,11 +145,7 @@ class ConfirmEvent extends HookConsumerWidget {
                         const Icon(Icons.location_on, size: 18),
                         const SizedBox(width: 8),
 
-                        Expanded(
-                          child: Text(
-                            draftEvent.location,
-                          ),
-                        ),
+                        Expanded(child: Text(draftEvent.location!.displayName)),
                       ],
                     ),
 
@@ -172,7 +166,6 @@ class ConfirmEvent extends HookConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-
                             Text(
                               "Invited (${draftEvent.invitedUsers.length})",
                               style: const TextStyle(
@@ -191,9 +184,7 @@ class ConfirmEvent extends HookConsumerWidget {
                                 runSpacing: 6,
                                 children: [
                                   for (final user in draftEvent.invitedUsers)
-                                    Text(
-                                      user.displayName ?? user.userId,
-                                    ),
+                                    Text(user.displayName ?? user.userId),
                                 ],
                               ),
                           ],
@@ -219,20 +210,18 @@ class ConfirmEvent extends HookConsumerWidget {
                   size: ButtonSize.large,
                 ),
                 onPressed: () {
-                  ref
-                    .read(murmrEventActionsProvider)
-                    .sendEvent(draftEvent);
+                  ref.read(murmrEventActionsProvider).sendEvent(draftEvent);
+
                   /// --- Event sent
                   closeDrawer(context);
                 },
-                child: const Center(child: Text("Send"),),
+                child: const Center(child: Text("Send")),
               ),
             ),
           ),
 
           const SizedBox(height: 12),
         ],
-        
       ),
     );
   }
@@ -241,8 +230,7 @@ class ConfirmEvent extends HookConsumerWidget {
 String _formatDateTime(DateTime? date, TimeOfDay? time) {
   if (date == null) return "Not set";
 
-  final d =
-      "${date.day}/${date.month}/${date.year}";
+  final d = "${date.day}/${date.month}/${date.year}";
 
   if (time == null) return d;
 

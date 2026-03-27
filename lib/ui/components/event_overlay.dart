@@ -4,12 +4,26 @@ import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/ui/components/compact_date_picker.dart';
 import 'package:hudl_mobile_app/ui/components/compact_time_picker.dart';
 import 'package:hudl_mobile_app/ui/components/date_time_row.dart';
+import 'package:hudl_mobile_app/ui/components/location_picker.dart';
+import 'package:hudl_mobile_app/ui/components/static_map_tile.dart';
+import 'package:hudl_mobile_app/ui/components/warning_popup.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
+import 'package:hudl_mobile_app/utils/maps_launcher.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-class MurmrOverlayEventCard extends StatelessWidget {
+/// The full-screen overlay card shown when a user taps an event.
+///
+/// Renders an edit view for the event creator (with a delete bin in the header)
+/// or a read-only / RSVP view for invitees.
+class MurmrOverlayEventCard extends ConsumerWidget {
+  /// Creates a [MurmrOverlayEventCard].
+  ///
+  /// [event] — the event data to display or edit.
+  /// [roomId] — the Matrix room ID for this event.
+  /// [canEdit] — true if the current user is the event creator.
+  /// [hasAccepted] — true if the current user has joined the room.
   const MurmrOverlayEventCard({
     super.key,
     required this.event,
@@ -24,7 +38,7 @@ class MurmrOverlayEventCard extends StatelessWidget {
   final bool hasAccepted;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final size = MediaQuery.sizeOf(context);
 
     return Center(
@@ -39,7 +53,16 @@ class MurmrOverlayEventCard extends StatelessWidget {
           ),
           child: Column(
             children: [
-              _Header(canEdit: canEdit, hasAccepted: hasAccepted),
+              _Header(
+                canEdit: canEdit,
+                hasAccepted: hasAccepted,
+                onCancel: canEdit
+                    ? () {
+                        Navigator.pop(context);
+                        ref.read(murmrEventActionsProvider).cancelEvent(roomId);
+                      }
+                    : null,
+              ),
               const Divider(height: 1),
               Expanded(
                 child: MurmrOverlayEventBody(
@@ -62,27 +85,48 @@ class MurmrOverlayEventCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _Header extends StatelessWidget {
-  const _Header({required this.canEdit, required this.hasAccepted});
+  const _Header({
+    required this.canEdit,
+    required this.hasAccepted,
+    this.onCancel,
+  });
 
   final bool canEdit;
   final bool hasAccepted;
+
+  /// Called (after a confirm dialog) when the creator taps the delete bin.
+  /// Null when the current user is not the event creator.
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
     final title = canEdit
         ? "Edit Event"
         : hasAccepted
-            ? "Event Details"
-            : "You're Invited";
+        ? "Event Details"
+        : "You're Invited";
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: Row(
         children: [
-          const SizedBox(width: 40),
-          Expanded(
-            child: Center(child: Text(title).h3),
-          ),
+          // Bin icon mirrors the position of the close button on the other side.
+          if (canEdit)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => showConfirmDialog(
+                context: context,
+                title: 'Cancel Event',
+                description:
+                    'Are you sure you want to cancel this event? All invitees will be removed.',
+                confirmLabel: 'Yes, cancel event',
+                cancelLabel: 'No, keep it',
+                onConfirm: onCancel ?? () {},
+              ),
+            )
+          else
+            const SizedBox(width: 40),
+          Expanded(child: Center(child: Text(title).h3)),
           IconButton(
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.pop(context),
@@ -137,10 +181,9 @@ class _EditBody extends HookConsumerWidget {
     // Initialised once with the original event values so the user sees
     // the current text, and onChanged keeps the draft provider in sync.
     final titleController = useTextEditingController(text: event.title);
-    final descriptionController =
-        useTextEditingController(text: event.description);
-    final locationController = useTextEditingController(text: event.location);
-
+    final descriptionController = useTextEditingController(
+      text: event.description,
+    );
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -150,8 +193,7 @@ class _EditBody extends HookConsumerWidget {
           shadcn.TextField(
             placeholder: const Text("Event title"),
             controller: titleController,
-            onChanged: (v) =>
-                ref.read(eventDraftProvider.notifier).setTitle(v),
+            onChanged: (v) => ref.read(eventDraftProvider.notifier).setTitle(v),
           ),
 
           const SizedBox(height: 12),
@@ -214,8 +256,8 @@ class _EditBody extends HookConsumerWidget {
                                 mode: shadcn.PromptMode.dialog,
                                 stateBuilder: (date) =>
                                     date.isBefore(DateTime.now())
-                                        ? shadcn.DateState.disabled
-                                        : shadcn.DateState.enabled,
+                                    ? shadcn.DateState.disabled
+                                    : shadcn.DateState.enabled,
                                 onChanged: (v) => ref
                                     .read(eventDraftProvider.notifier)
                                     .setEndDate(v!),
@@ -249,9 +291,8 @@ class _EditBody extends HookConsumerWidget {
                     ),
                     Switch(
                       value: draft.hasEndTime,
-                      onChanged: (_) => ref
-                          .read(eventDraftProvider.notifier)
-                          .toggleEndTime(),
+                      onChanged: (_) =>
+                          ref.read(eventDraftProvider.notifier).toggleEndTime(),
                     ),
                   ],
                 ),
@@ -259,20 +300,10 @@ class _EditBody extends HookConsumerWidget {
                 const Divider(height: 28),
 
                 // Location — always visible so the creator can add one
-                Row(
-                  children: [
-                    const Icon(Icons.location_on, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: shadcn.TextField(
-                        controller: locationController,
-                        onChanged: (v) =>
-                            ref.read(eventDraftProvider.notifier).setLocation(v),
-                        placeholder: const Text("Add location"),
-                        enabled: true,
-                      ),
-                    ),
-                  ],
+                LocationPicker(
+                  value: draft.location,
+                  onChanged: (loc) =>
+                      ref.read(eventDraftProvider.notifier).setLocation(loc),
                 ),
               ],
             ),
@@ -297,9 +328,7 @@ class _EditBody extends HookConsumerWidget {
                       .updateEvent(roomId, draft);
                   Navigator.pop(context);
                 },
-                child: const Center(
-                  child: Text("Update Event"),
-                ),
+                child: const Center(child: Text("Update Event")),
               ),
             ),
           ),
@@ -375,12 +404,23 @@ class _ViewBody extends ConsumerWidget {
                         ),
                       ],
 
-                      if (event.location.isNotEmpty) ...[
+                      if (event.location != null) ...[
                         const Divider(height: 24),
                         _DetailRow(
                           icon: Icons.location_on,
                           label: "Location",
-                          value: event.location,
+                          value: event.location!.displayName,
+                        ),
+                        const SizedBox(height: 8),
+                        GestureDetector(
+                          onTap: () => launchMapsForLocation(event.location!),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: StaticMapTile(
+                              lat: event.location!.lat,
+                              lng: event.location!.lng,
+                            ),
+                          ),
                         ),
                       ],
 
@@ -399,7 +439,8 @@ class _ViewBody extends ConsumerWidget {
                                 Text(
                                   "Invited (${event.invitedUsers.length})",
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w600),
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 const SizedBox(height: 8),
                                 if (event.invitedUsers.isEmpty)
@@ -451,7 +492,7 @@ class _ViewBody extends ConsumerWidget {
                       child: Text(
                         "Withdraw RSVP",
                         style: TextStyle(color: Colors.red.shade700),
-                      ),
+                      ).h4,
                     ),
                   )
                 : Row(
@@ -507,10 +548,7 @@ class _DetailRow extends StatelessWidget {
       children: [
         Icon(icon, size: 18),
         const SizedBox(width: 8),
-        Text(
-          "$label:",
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        Text("$label:", style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(width: 8),
         Expanded(child: Text(value)),
       ],

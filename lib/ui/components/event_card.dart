@@ -150,7 +150,7 @@ class MurmrEventCard extends StatelessWidget {
                 if (event.hasEndTime) const SizedBox(height: 12),
 
                 /// --- Location
-                if (event.location.isNotEmpty) ...[
+                if (event.location != null) ...[
                   const Divider(),
                   const SizedBox(height: 12),
 
@@ -159,7 +159,7 @@ class MurmrEventCard extends StatelessWidget {
                       const Icon(Icons.location_on, size: 18),
                       const SizedBox(width: 8),
 
-                      Expanded(child: Text(event.location)),
+                      Expanded(child: Text(event.location!.displayName)),
                     ],
                   ),
 
