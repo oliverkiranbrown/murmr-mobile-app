@@ -44,10 +44,7 @@ class MatrixService {
       // TODO: add encryption later...
     );
 
-    /// Debug logging
-    print("CLIENT INSTANCE: ${_client.hashCode}");
     // _client.onSyncStatus.stream.listen((status) {
-    //   //print('SYNC STATUS ${status.status}');
     // });
 
     /// Check the homeserver. Needed for [login]
@@ -211,20 +208,11 @@ class MatrixService {
       for (final room in _client.rooms) {
         if (!room.participantListComplete &&
             room.membership == Membership.join) {
-          print("✓ Requesting participants for joined room ${room.id}");
-
-          /// Do you need to be a room member to request participants?
-          //if (room.membership != Membership.join) continue;
-
           await room.requestParticipants(
             [Membership.join, Membership.invite, Membership.knock],
             //false, // stop skipping over warning about trying to access room list
             true,
             true,
-          );
-        } else if (!room.participantListComplete) {
-          print(
-            "⚠ Skipping participant request for ${room.id}: membership=${room.membership}",
           );
         }
       }

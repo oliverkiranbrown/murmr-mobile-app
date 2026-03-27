@@ -49,7 +49,7 @@ class RequestsScreen extends ConsumerWidget {
                       child: Text(req.other.id[1].toUpperCase()),
                     ),
                     title: Text(req.other.displayName ?? req.other.id),
-                    subtitle: Text(req.other.id).muted,
+                    subtitle: Text(req.other.id).muted.mono,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -85,7 +85,7 @@ class RequestsScreen extends ConsumerWidget {
                       child: Text(req.other.id[1].toUpperCase()),
                     ),
                     title: Text(req.other.displayName ?? req.other.id),
-                    subtitle: Text(req.other.id).muted,
+                    subtitle: Text(req.other.id).muted.mono,
                     trailing: TextButton(
                       onPressed: () async {
                         await ref
@@ -118,7 +118,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(label).muted.small,
+      child: Text(label).muted.small.mono,
     );
   }
 }

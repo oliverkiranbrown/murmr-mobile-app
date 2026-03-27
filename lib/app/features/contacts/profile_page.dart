@@ -40,7 +40,9 @@ class ProfilePage extends ConsumerWidget {
                         return shadcn.Avatar(
                           initials: profile.displayName?.isNotEmpty == true
                               ? profile.displayName![0].toUpperCase()
-                              : userId.isNotEmpty ? userId[0].toUpperCase() : '?',
+                              : userId.isNotEmpty
+                              ? userId[0].toUpperCase()
+                              : '?',
                           provider: image != null
                               ? MemoryImage(image.data)
                               : null,
@@ -56,7 +58,7 @@ class ProfilePage extends ConsumerWidget {
                   SizedBox(height: 16),
 
                   /// --- MIDDLE THIRD ---
-                  Text(userId, style: TextStyle(fontSize: 16)).muted,
+                  Text(userId).muted.mono,
                   SizedBox(height: 16),
 
                   /// --- User Relationship ---
@@ -68,8 +70,6 @@ class ProfilePage extends ConsumerWidget {
                       error: (e, _) => Center(child: Text("Error: $e")),
                       loading: () => CircularProgressIndicator(),
                       data: (relationship) {
-                        print('The relationship for $userId is $relationship');
-
                         /// Discovered a new user and request them
                         if (relationship == FriendshipStatus.noRelationship) {
                           //if (relationship.canSendRequest) {
@@ -103,7 +103,6 @@ class ProfilePage extends ConsumerWidget {
                         /// Been invited to room by user
                         else if (relationship ==
                             FriendshipStatus.sentRequestAwaitingResponse) {
-                          print('can cancel event bc invieted to room');
                           return shadcn.Button.secondary(
                             /// TODO: Check logic here
                             //enabled: relationship == null,
@@ -181,7 +180,6 @@ class ProfilePage extends ConsumerWidget {
           );
         },
         error: (e, _) {
-          print(e);
           return shadcn.Center(child: Text('Error: $e'));
         },
         loading: () => shadcn.CircularProgressIndicator(),

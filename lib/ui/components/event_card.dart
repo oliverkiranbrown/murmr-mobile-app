@@ -126,7 +126,7 @@ class MurmrEventCard extends StatelessWidget {
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(width: 8),
-                    Text(formatDateTime(event.startDate, event.startTime)),
+                    Text(formatDateTime(event.startDate, event.startTime)).mono,
                   ],
                 ),
 
@@ -143,7 +143,7 @@ class MurmrEventCard extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(width: 8),
-                      Text(formatDateTime(event.endDate, event.endTime)),
+                      Text(formatDateTime(event.endDate, event.endTime)).mono,
                     ],
                   ),
 
@@ -183,7 +183,7 @@ class MurmrEventCard extends StatelessWidget {
                           Text(
                             "Invited (${event.invitedUsers.length})",
                             style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
+                          ).mono,
 
                           const SizedBox(height: 6),
 

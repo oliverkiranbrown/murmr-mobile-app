@@ -441,7 +441,7 @@ class _ViewBody extends ConsumerWidget {
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                   ),
-                                ),
+                                ).mono,
                                 const SizedBox(height: 8),
                                 if (event.invitedUsers.isEmpty)
                                   const Text("No one else invited").muted,
@@ -550,7 +550,7 @@ class _DetailRow extends StatelessWidget {
         const SizedBox(width: 8),
         Text("$label:", style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(width: 8),
-        Expanded(child: Text(value)),
+        Expanded(child: Text(value).mono),
       ],
     );
   }

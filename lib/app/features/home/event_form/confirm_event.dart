@@ -104,7 +104,7 @@ class ConfirmEvent extends HookConsumerWidget {
                           draftEvent.startDate,
                           draftEvent.startTime,
                         ),
-                      ),
+                      ).mono,
                     ],
                   ),
 
@@ -129,7 +129,7 @@ class ConfirmEvent extends HookConsumerWidget {
                             draftEvent.endDate,
                             draftEvent.endTime,
                           ),
-                        ),
+                        ).mono,
                       ],
                     ),
 
@@ -145,7 +145,9 @@ class ConfirmEvent extends HookConsumerWidget {
                         const Icon(Icons.location_on, size: 18),
                         const SizedBox(width: 8),
 
-                        Expanded(child: Text(draftEvent.location!.displayName)),
+                        Expanded(
+                          child: Text(draftEvent.location!.displayName).mono,
+                        ),
                       ],
                     ),
 
@@ -171,7 +173,7 @@ class ConfirmEvent extends HookConsumerWidget {
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
-                            ),
+                            ).mono,
 
                             const SizedBox(height: 6),
 

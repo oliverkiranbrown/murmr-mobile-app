@@ -40,10 +40,7 @@ class ContactsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: SafeArea(
-          top: true,
-          child: shadcn.Text('Contacts').h4,
-        ),
+        title: SafeArea(top: true, child: shadcn.Text('Contacts').h4),
         actions: [
           shadcn.IconButton.link(
             icon: Icon(shadcn.BootstrapIcons.personAdd),
@@ -64,8 +61,10 @@ class ContactsScreen extends ConsumerWidget {
                   GoRouter.of(context).go('/contacts/search');
                 },
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       Icon(
@@ -76,10 +75,7 @@ class ContactsScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Text(
                         'Search for contacts',
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 16,
-                        ),
+                        style: TextStyle(color: Colors.grey[600], fontSize: 16),
                       ),
                     ],
                   ),
@@ -122,7 +118,7 @@ class ContactsScreen extends ConsumerWidget {
                 if (item is String) {
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: shadcn.Text(item).muted.small,
+                    child: shadcn.Text(item).muted.small.mono,
                   );
                 }
 
@@ -131,30 +127,29 @@ class ContactsScreen extends ConsumerWidget {
                   return _GroupTile(
                     group: item,
                     onTap: () => _openGroupDrawer(context, group: item),
-                    onLongPress: () =>
-                        _confirmDeleteGroup(context, ref, item),
+                    onLongPress: () => _confirmDeleteGroup(context, ref, item),
                   );
                 }
 
                 // --- Contact (Profile) tile ---
                 final p = item as Profile;
-                final asyncProfilePhoto =
-                    ref.watch(profileThumbnailProvider(p.userId));
+                final asyncProfilePhoto = ref.watch(
+                  profileThumbnailProvider(p.userId),
+                );
                 return ListTile(
                   leading: asyncProfilePhoto.when(
                     data: (image) => shadcn.Avatar(
                       initials: p.displayName?.isNotEmpty ?? false
                           ? p.displayName![0].toUpperCase()
                           : p.userId[0].toUpperCase(),
-                      provider:
-                          image != null ? MemoryImage(image.data) : null,
+                      provider: image != null ? MemoryImage(image.data) : null,
                       size: 50,
                     ),
                     error: (e, _) => Text('Error $e'),
                     loading: () => const CircularProgressIndicator(),
                   ),
                   title: Text(p.displayName ?? p.userId),
-                  subtitle: Text(p.userId),
+                  subtitle: Text(p.userId).mono,
                   onTap: () {
                     GoRouter.of(context).go('/contacts/${p.userId}');
                   },
@@ -197,10 +192,7 @@ class ContactsScreen extends ConsumerWidget {
                     .read(relationshipProvider(profile.userId).notifier)
                     .unfriend();
               },
-              child: const Text(
-                'Remove',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Remove', style: TextStyle(color: Colors.red)),
             ),
           ],
         ),
@@ -243,10 +235,7 @@ class ContactsScreen extends ConsumerWidget {
                     .read(groupsProvider.notifier)
                     .deleteGroup(group.roomId);
               },
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
             ),
           ],
         ),
@@ -283,22 +272,18 @@ class _GroupTile extends ConsumerWidget {
     return ListTile(
       leading: asyncAvatar.when(
         data: (image) => shadcn.Avatar(
-          initials: group.name.isNotEmpty
-              ? group.name[0].toUpperCase()
-              : '?',
+          initials: group.name.isNotEmpty ? group.name[0].toUpperCase() : '?',
           provider: image != null ? MemoryImage(image.data) : null,
           size: 50,
         ),
         error: (e, _) => shadcn.Avatar(
-          initials: group.name.isNotEmpty
-              ? group.name[0].toUpperCase()
-              : '?',
+          initials: group.name.isNotEmpty ? group.name[0].toUpperCase() : '?',
           size: 50,
         ),
         loading: () => const CircularProgressIndicator(strokeWidth: 2),
       ),
       title: Text(group.name),
-      subtitle: Text(subtitle),
+      subtitle: Text(subtitle).mono,
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
       onLongPress: onLongPress,

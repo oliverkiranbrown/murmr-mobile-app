@@ -23,9 +23,6 @@ class HomeScreen extends HookConsumerWidget {
     /// [TimeView] selection
     final selectedTimeView = ref.watch(timeViewProvider);
 
-    /// [EventView] selection (map, list or timeline)
-    final selectedEventView = ref.watch(eventViewProvider);
-
     /// Connect to matrix, grab events
     final asyncEvents = ref.watch(murmrEventsProvider);
 
@@ -36,7 +33,6 @@ class HomeScreen extends HookConsumerWidget {
           /// Update which date granularity to view events.
           onPressed: () {
             ref.read(timeViewProvider.notifier).cycle();
-            print(selectedTimeView.toString());
           },
 
           /// Make the central title black always.
@@ -102,7 +98,6 @@ class HomeScreen extends HookConsumerWidget {
                     onPressed: () {
                       /// TODO: Implement map view.
                       ref.read(eventViewProvider.notifier).setMap();
-                      print(selectedEventView.toString());
                     },
                     icon: Icon(shadcn.BootstrapIcons.map),
                   ),
@@ -112,7 +107,6 @@ class HomeScreen extends HookConsumerWidget {
                     onPressed: () {
                       /// TODO: Implement list view.
                       ref.read(eventViewProvider.notifier).setList();
-                      print(selectedEventView.toString());
                     },
                     icon: Icon(shadcn.BootstrapIcons.list),
                   ),
@@ -122,7 +116,6 @@ class HomeScreen extends HookConsumerWidget {
                     onPressed: () {
                       /// TODO: Implement list view.
                       ref.read(eventViewProvider.notifier).setTimeline();
-                      print(selectedEventView.toString());
                     },
                     icon: Icon(shadcn.BootstrapIcons.clockHistory),
                   ),
