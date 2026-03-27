@@ -3,80 +3,78 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/ui/components/date_time_row.dart';
+import 'package:hudl_mobile_app/ui/components/location_picker.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../../../ui/components/compact_date_picker.dart';
 import '../../../../ui/components/compact_time_picker.dart';
 
-/// Fill up this form baby! 
-/// 
-/// Please write docstrings so can both know what's 
+/// Fill up this form baby!
+///
+/// Please write docstrings so can both know what's
 /// going on <3
 class InputEventDetails extends HookConsumerWidget {
   const InputEventDetails({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-
     final draftEvent = ref.watch(eventDraftProvider);
-    final titleController = useTextEditingController(
-      text: draftEvent.title
-    );
+    final titleController = useTextEditingController(text: draftEvent.title);
     final descriptionController = useTextEditingController(
-      text: draftEvent.description
+      text: draftEvent.description,
     );
-    final locationController = useTextEditingController(
-      text: draftEvent.location
-    );
-
     return Container(
-      constraints: BoxConstraints.expand(height: MediaQuery.sizeOf(context).height),
+      constraints: BoxConstraints.expand(
+        height: MediaQuery.sizeOf(context).height,
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-
           /// --- Main title ---
           AppBar(
-            title: Center(child: Text('Create Event').h4,),
+            title: Center(child: Text('Create Event').h4),
+
             /// --- Close the drawer
             leading: [
               IconButton(
-                icon: Icon(Icons.close), 
+                icon: Icon(Icons.close),
                 variance: ButtonStyle.ghost(),
                 onPressed: () {
                   closeDrawer(context);
                 },
-              )
+              ),
             ],
+
             /// --- Switch to adding friends
             trailing: [
               IconButton(
-                icon: Icon(Icons.chevron_right), 
+                icon: Icon(Icons.chevron_right),
                 variance: ButtonStyle.ghost(),
                 onPressed: () {
-                  ref.read(eventCreationPageProvider.notifier)
-                     .goTo(EventDrawerPage.inviteUsers);
+                  ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.inviteUsers);
                 },
-              )
+              ),
             ],
           ),
           //SizedBox(height: 16),
 
-          /// --- Name and Description --- 
+          /// --- Name and Description ---
           Card(
             padding: EdgeInsets.all(20),
             child: Column(
               children: [
                 /// --- Input event title
                 TextField(
-                  placeholder: Text('Add event name', ),
+                  placeholder: Text('Add event name'),
                   onChanged: (value) {
-                    ref.read(eventDraftProvider.notifier)
-                       .setTitle(value);
+                    ref.read(eventDraftProvider.notifier).setTitle(value);
                   },
                   controller: titleController,
                 ),
-                SizedBox(height: 8,),
+                SizedBox(height: 8),
+
                 /// --- Input event description
                 TextArea(
                   textAlignVertical: TextAlignVertical.top,
@@ -86,17 +84,16 @@ class InputEventDetails extends HookConsumerWidget {
                   // Start with a taller initial height to show multiple lines.
                   initialHeight: 80,
                   onChanged: (value) {
-                    ref.read(eventDraftProvider.notifier)
-                       .setDescription(value);
+                    ref.read(eventDraftProvider.notifier).setDescription(value);
                   },
                   controller: descriptionController,
-                )
+                ),
               ],
             ),
           ),
           SizedBox(height: 24),
 
-          /// --- Date and time block --- 
+          /// --- Date and time block ---
           Card(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -116,8 +113,9 @@ class InputEventDetails extends HookConsumerWidget {
                     },
                     onChanged: (value) {
                       /// --- Update provider
-                      ref.read(eventDraftProvider.notifier)
-                         .setStartDate(value!);
+                      ref
+                          .read(eventDraftProvider.notifier)
+                          .setStartDate(value!);
                     },
                     placeholder: const Text('Date'),
                   ),
@@ -126,8 +124,9 @@ class InputEventDetails extends HookConsumerWidget {
                     mode: PromptMode.dialog,
                     onChanged: (value) {
                       /// --- Update provider
-                      ref.read(eventDraftProvider.notifier)
-                         .setStartTime(value!);
+                      ref
+                          .read(eventDraftProvider.notifier)
+                          .setStartTime(value!);
                     },
                     placeholder: const Text("Time"),
                   ),
@@ -155,8 +154,9 @@ class InputEventDetails extends HookConsumerWidget {
                                 },
                                 onChanged: (value) {
                                   /// --- Update provider
-                                  ref.read(eventDraftProvider.notifier)
-                                    .setEndDate(value!);
+                                  ref
+                                      .read(eventDraftProvider.notifier)
+                                      .setEndDate(value!);
                                 },
                                 placeholder: const Text('Date'),
                               ),
@@ -165,8 +165,9 @@ class InputEventDetails extends HookConsumerWidget {
                                 mode: PromptMode.dialog,
                                 onChanged: (value) {
                                   /// --- Update provider
-                                  ref.read(eventDraftProvider.notifier)
-                                    .setEndTime(value!);
+                                  ref
+                                      .read(eventDraftProvider.notifier)
+                                      .setEndTime(value!);
                                 },
                                 placeholder: const Text("Time"),
                               ),
@@ -184,8 +185,8 @@ class InputEventDetails extends HookConsumerWidget {
                     Expanded(
                       child: Text(
                         draftEvent.hasEndTime
-                        ? "Remove end time" 
-                        : "Add end time",
+                            ? "Remove end time"
+                            : "Add end time",
                         style: TextStyle(fontSize: 14),
                       ),
                     ),
@@ -193,8 +194,7 @@ class InputEventDetails extends HookConsumerWidget {
                       value: draftEvent.hasEndTime,
                       onChanged: (_) {
                         /// Optional end time visible
-                        ref.read(eventDraftProvider.notifier)
-                           .toggleEndTime();
+                        ref.read(eventDraftProvider.notifier).toggleEndTime();
                       },
                     ),
                   ],
@@ -202,27 +202,16 @@ class InputEventDetails extends HookConsumerWidget {
               ],
             ),
           ),
-          SizedBox(height: 24,),
+          SizedBox(height: 24),
 
-          /// --- Event location --- 
-          Card(
-            padding: EdgeInsets.all(24),
-            child: Column(
-              children: [
-                TextField(
-                  placeholder: Text(
-                    'Event location'
-                  ),
-                  onChanged: (value) {
-                    ref.read(eventDraftProvider.notifier)
-                       .setLocation(value);
-                  },
-                  controller: locationController,
-                )
-              ],
-            ),
+          /// --- Event location ---
+          LocationPicker(
+            value: draftEvent.location,
+            onChanged: (loc) {
+              ref.read(eventDraftProvider.notifier).setLocation(loc);
+            },
           ),
-          SizedBox(height: 24,),
+          const SizedBox(height: 24),
 
           /// --- Invite Friends Button ---
           Card(
@@ -230,18 +219,17 @@ class InputEventDetails extends HookConsumerWidget {
             child: Button(
               style: ButtonStyle(
                 variance: ButtonVariance.secondary,
-                size: ButtonSize.normal
+                size: ButtonSize.normal,
               ),
               onPressed: () {
                 /// --- Take to [InviteFriends] ---
-                ref.read(eventCreationPageProvider.notifier)
-                   .goTo(EventDrawerPage.inviteUsers);
+                ref
+                    .read(eventCreationPageProvider.notifier)
+                    .goTo(EventDrawerPage.inviteUsers);
               },
-              child: Text(
-                'Invite Friends'
-              ).h4
+              child: Text('Invite Friends').h4,
             ),
-          )
+          ),
         ],
       ),
     );

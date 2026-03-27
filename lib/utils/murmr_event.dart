@@ -1,28 +1,62 @@
+import 'package:hudl_mobile_app/utils/murmr_location.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
+/// Matrix state event type used for murmr event rooms.
 const murmrEventStateType = "coop.murmr.event";
-class MurmrEvent {
-  final String title;
-  final String description;
-  /// TOOD: make this a proper location
-  final String location;
 
+/// Sentinel value used by [MurmrEvent.copyWith] to distinguish "keep current
+/// value (even if null)" from "set to a new value".
+const _sentinel = Object();
+
+/// Represents a murmr event, mapping to a Matrix room of type
+/// `coop.murmr.event`.
+///
+/// Instances are created either from user input (via [MurmrEvent.copyWith] on
+/// the draft state) or by deserialising the room's custom state event via
+/// [MurmrEvent.fromRoom].
+///
+/// All mutable fields are stored in the `coop.murmr.event` state event, not in
+/// `m.room.create` (which is immutable).
+class MurmrEvent {
+  /// Human-readable event title, mirrored to the Matrix room name.
+  final String title;
+
+  /// Optional description for the event, mirrored to the Matrix room topic.
+  final String description;
+
+  /// Optional structured location for the event.
+  ///
+  /// `null` indicates no location has been set.
+  final MurmrLocation? location;
+
+  /// Optional start date (without time component).
   final DateTime? startDate;
+
+  /// Optional start time (without date component).
   final TimeOfDay? startTime;
 
+  /// Optional end date (without time component).
   final DateTime? endDate;
+
+  /// Optional end time (without date component).
   final TimeOfDay? endTime;
 
+  /// Whether an end time has been enabled for this event.
   final bool hasEndTime;
 
+  /// List of users who have been invited to (or have joined) the event room.
   final List<Profile> invitedUsers;
 
+  /// Creates an immutable [MurmrEvent].
+  ///
+  /// All fields are optional; unset fields default to empty strings, `null`,
+  /// `false`, or empty lists as appropriate.
   const MurmrEvent({
     this.title = '',
     this.description = '',
-    this.location = '',
+    this.location,
     this.startDate,
     this.startTime,
     this.endDate,
@@ -31,10 +65,17 @@ class MurmrEvent {
     this.invitedUsers = const [],
   });
 
+  /// Returns a copy of this event with the specified fields replaced.
+  ///
+  /// Because [location] is nullable, a sentinel object is used to distinguish
+  /// "caller did not pass location" (keep current value) from "caller passed
+  /// `null`" (clear the location).
+  ///
+  /// All other fields use standard `??` coalescing.
   MurmrEvent copyWith({
     String? title,
     String? description,
-    String? location,
+    Object? location = _sentinel,
     DateTime? startDate,
     TimeOfDay? startTime,
     DateTime? endDate,
@@ -45,7 +86,11 @@ class MurmrEvent {
     return MurmrEvent(
       title: title ?? this.title,
       description: description ?? this.description,
-      location: location ?? this.location,
+      // If the caller did not pass `location`, keep the current value.
+      // If they explicitly passed null, clear it.
+      location: location == _sentinel
+          ? this.location
+          : location as MurmrLocation?,
       startDate: startDate ?? this.startDate,
       startTime: startTime ?? this.startTime,
       endDate: endDate ?? this.endDate,
@@ -55,64 +100,67 @@ class MurmrEvent {
     );
   }
 
-  /// --- Method to export event to JSON object
+  /// Serialises this event to a JSON-compatible map for storage as a Matrix
+  /// state event (`coop.murmr.event`).
+  ///
+  /// Returns a [Map] suitable for passing to [Client.setRoomStateWithKey] or
+  /// [Client.createRoom]'s `initialState`.
   Map<String, Object?> toJson() {
     return {
       "version": 1,
       "title": title,
       "description": description,
-      "location": location,
+      "location": location?.toJson(),
       "startDate": startDate?.millisecondsSinceEpoch,
       "startTime": startTime == null
-        ? null
-        : {
-            "hour": startTime?.hour,
-            "minute": startTime?.minute
-          },
+          ? null
+          : {"hour": startTime?.hour, "minute": startTime?.minute},
       "endDate": endDate?.millisecondsSinceEpoch,
       "endTime": endTime == null
-        ? null
-        : {
-            "hour": endTime?.hour,
-            "minute": endTime?.minute
-          },
+          ? null
+          : {"hour": endTime?.hour, "minute": endTime?.minute},
       "hasEndTime": hasEndTime,
       "invitedUsers": profileToIds(invitedUsers),
     };
   }
 
+  /// Deserialises a [MurmrEvent] from a JSON map previously produced by
+  /// [toJson].
+  ///
+  /// [json] — the map to read from. Missing fields default to empty strings,
+  /// `null`, or `false` as appropriate.
+  ///
+  /// Returns a [MurmrEvent] populated from [json].
   factory MurmrEvent.fromJson(Map<String, Object?> json) {
-
     final startTimeJson = json["startTime"] as Map<String, Object?>?;
     final endTimeJson = json["endTime"] as Map<String, Object?>?;
 
     return MurmrEvent(
       title: json["title"] as String? ?? '',
       description: json["description"] as String? ?? '',
-      location: json["location"] as String? ?? '',
-
+      location: json["location"] is Map
+          ? MurmrLocation.fromJson(
+              Map<String, Object?>.from(json["location"] as Map),
+            )
+          : null,
       startDate: json["startDate"] != null
           ? DateTime.fromMillisecondsSinceEpoch(json["startDate"] as int)
           : null,
-
       startTime: startTimeJson != null
           ? TimeOfDay(
               hour: startTimeJson["hour"] as int,
               minute: startTimeJson["minute"] as int,
             )
           : null,
-
       endDate: json["endDate"] != null
           ? DateTime.fromMillisecondsSinceEpoch(json["endDate"] as int)
           : null,
-
       endTime: endTimeJson != null
           ? TimeOfDay(
               hour: endTimeJson["hour"] as int,
               minute: endTimeJson["minute"] as int,
             )
           : null,
-
       hasEndTime: json["hasEndTime"] as bool? ?? false,
     );
   }
@@ -138,22 +186,33 @@ class MurmrEvent {
 
   @override
   int get hashCode => Object.hash(
-        title,
-        description,
-        location,
-        startDate,
-        startTime,
-        endDate,
-        endTime,
-        hasEndTime,
-        Object.hashAll(invitedUsers.map((p) => p.userId)),
-      );
+    title,
+    description,
+    location,
+    startDate,
+    startTime,
+    endDate,
+    endTime,
+    hasEndTime,
+    Object.hashAll(invitedUsers.map((p) => p.userId)),
+  );
 
+  /// Constructs a [MurmrEvent] from the state events of a Matrix [room] of
+  /// type `coop.murmr.event`.
+  ///
+  /// Reads the custom `coop.murmr.event` state event for structured metadata
+  /// (dates, times, location). Falls back to [Room.name] / [Room.topic] for
+  /// title and description in case the custom state event is absent.
+  ///
+  /// [room] — the Matrix room to read from.
+  ///
+  /// Returns a [MurmrEvent] populated from the room's current state.
   factory MurmrEvent.fromRoom(Room room) {
-
-    /// --- Custom Murmr state (read first — updateEvent only writes here,
-    /// so title/description stored here are always the freshest values).
-    final murmrState = room.getState("coop.murmr.event", "coop.murmr.event.type");
+    /// Custom murmr state — read first, as updateEvent only writes here.
+    final murmrState = room.getState(
+      "coop.murmr.event",
+      "coop.murmr.event.type",
+    );
 
     Map<String, Object?> murmrJson = {};
 
@@ -161,14 +220,11 @@ class MurmrEvent {
       murmrJson = Map<String, Object?>.from(murmrState.content);
     }
 
-    /// Prefer title/description from the murmr state event content (updated
-    /// by updateEvent). Fall back to room.name / room.topic for rooms that
+    /// Prefer title/description from the murmr state event (updated by
+    /// updateEvent). Fall back to room.name / room.topic for rooms that
     /// pre-date this field being written, or where the state hasn't synced yet.
-    final title = murmrJson["title"] as String?
-        ?? room.name;
-
-    final description = murmrJson["description"] as String?
-        ?? room.topic;
+    final title = murmrJson["title"] as String? ?? room.name;
+    final description = murmrJson["description"] as String? ?? room.topic;
 
     /// --- Parse dates
     DateTime? startDate;
@@ -207,6 +263,13 @@ class MurmrEvent {
       );
     }
 
+    /// --- Parse location
+    final MurmrLocation? location = murmrJson["location"] is Map
+        ? MurmrLocation.fromJson(
+            Map<String, Object?>.from(murmrJson["location"] as Map),
+          )
+        : null;
+
     /// --- Parse invitees from membership
     final invitedUsers = <Profile>[];
 
@@ -214,7 +277,6 @@ class MurmrEvent {
     for (final member in room.getParticipants()) {
       if (member.membership == Membership.invite ||
           member.membership == Membership.join) {
-
         invitedUsers.add(
           Profile(
             displayName: member.displayName,
@@ -228,7 +290,7 @@ class MurmrEvent {
     return MurmrEvent(
       title: title,
       description: description,
-      location: murmrJson["location"] as String? ?? '',
+      location: location,
       startDate: startDate,
       startTime: startTime,
       endDate: endDate,

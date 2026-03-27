@@ -3,6 +3,7 @@ import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/friend_group.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
+import 'package:hudl_mobile_app/utils/murmr_location.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
@@ -46,7 +47,12 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
     state = state.copyWith(description: value);
   }
 
-  void setLocation(String value) {
+  /// Updates the location of the draft event.
+  ///
+  /// [value] — the selected [MurmrLocation], or `null` to clear the location.
+  ///
+  /// Side effect: updates [state] and triggers a UI rebuild.
+  void setLocation(MurmrLocation? value) {
     state = state.copyWith(location: value);
   }
 
@@ -107,14 +113,16 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   /// a group has been selected.
   void toggleInviteGroup(FriendGroup group) {
     final memberIds = group.members.map((m) => m.userId).toSet();
-    final anyInvited =
-        state.invitedUsers.any((u) => memberIds.contains(u.userId));
+    final anyInvited = state.invitedUsers.any(
+      (u) => memberIds.contains(u.userId),
+    );
 
     if (anyInvited) {
       // Deselect: remove every group member that is currently invited.
       state = state.copyWith(
-        invitedUsers:
-            state.invitedUsers.where((u) => !memberIds.contains(u.userId)).toList(),
+        invitedUsers: state.invitedUsers
+            .where((u) => !memberIds.contains(u.userId))
+            .toList(),
       );
     } else {
       // Select: add all group members not yet in the list.
@@ -177,11 +185,16 @@ class MurmrEventsNotifier
       var event = MurmrEvent.fromRoom(room);
 
       if (!room.participantListComplete) {
-        final invitedUsers = room.getParticipants().map((user) => Profile(
-          userId: user.id,
-          displayName: user.displayName,
-          avatarUrl: user.avatarUrl,
-        )).toList();
+        final invitedUsers = room
+            .getParticipants()
+            .map(
+              (user) => Profile(
+                userId: user.id,
+                displayName: user.displayName,
+                avatarUrl: user.avatarUrl,
+              ),
+            )
+            .toList();
         event = event.copyWith(invitedUsers: invitedUsers);
       }
 

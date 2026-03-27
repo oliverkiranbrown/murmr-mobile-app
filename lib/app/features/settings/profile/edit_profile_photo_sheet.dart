@@ -14,51 +14,45 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('Edit Profile Picture').h4,
-            SizedBox(height: 16,),
+            SizedBox(height: 16),
             shadcn.Button.text(
               onPressed: () async {
                 // choose a photo
                 final picker = ImagePicker();
-                final XFile? image = 
-                  await picker.pickImage(source: ImageSource.gallery);
-                
+                final XFile? image = await picker.pickImage(
+                  source: ImageSource.gallery,
+                );
+
                 if (image == null) return;
 
-                print(image.name);
-
-                await ref
-                  .read(userProfilePhotoProvider.notifier)
-                  .set(image);
+                await ref.read(userProfilePhotoProvider.notifier).set(image);
 
                 shadcn.closeSheet(context);
               },
               child: Text('Choose Photo'),
             ),
-            SizedBox(height: 16,),
+            SizedBox(height: 16),
             shadcn.Button.text(
               onPressed: () async {
                 // choose a photo
                 final picker = ImagePicker();
-                final XFile? image = 
-                  await picker.pickImage(source: ImageSource.camera);
-                
+                final XFile? image = await picker.pickImage(
+                  source: ImageSource.camera,
+                );
+
                 if (image == null) return;
 
-                print(image.name);
-
-                await ref
-                  .read(userProfilePhotoProvider.notifier)
-                  .set(image);
+                await ref.read(userProfilePhotoProvider.notifier).set(image);
 
                 shadcn.closeSheet(context);
                 // Navigate back to profile screen
                 GoRouter.of(context).go('/settings/profile_settings');
               },
-              child: Text('Take Photo')
-            )
+              child: Text('Take Photo'),
+            ),
           ],
         ),
       ),
-    )
+    ),
   );
 }
