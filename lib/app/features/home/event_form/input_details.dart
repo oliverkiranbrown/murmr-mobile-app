@@ -8,12 +8,23 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../../../ui/components/compact_date_picker.dart';
 import '../../../../ui/components/compact_time_picker.dart';
 
-/// Fill up this form baby!
+/// Step 1 of the event creation/edit flow: title, description, date/time,
+/// and location.
 ///
-/// Please write docstrings so can both know what's
-/// going on <3
+/// In **create** mode ([editRoomId] is `null`) the bottom button navigates to
+/// the invite step. In **edit** mode it calls [murmrEventActionsProvider]
+/// `.updateEvent` on the existing room and closes the drawer.
+///
+/// [editRoomId] — Matrix room ID of the event being edited, or `null` for a
+///   new event.
 class InputEventDetails extends HookConsumerWidget {
-  const InputEventDetails({super.key});
+  /// Creates an [InputEventDetails].
+  ///
+  /// [editRoomId] — when non-null, saving calls `updateEvent` instead of
+  ///   navigating to the invite step.
+  const InputEventDetails({super.key, this.editRoomId});
+
+  final String? editRoomId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -213,23 +224,44 @@ class InputEventDetails extends HookConsumerWidget {
           ),
           const SizedBox(height: 24),
 
-          /// --- Invite Friends Button ---
-          Card(
-            padding: EdgeInsets.all(24),
-            child: Button(
-              style: ButtonStyle(
-                variance: ButtonVariance.secondary,
-                size: ButtonSize.normal,
+          /// In edit mode: save changes to the existing room and close.
+          /// In create mode: navigate to the invite step.
+          if (editRoomId != null)
+            SafeArea(
+              top: false,
+              child: SizedBox(
+                width: double.infinity,
+                child: Button(
+                  style: const ButtonStyle(
+                    variance: ButtonVariance.primary,
+                    size: ButtonSize.large,
+                  ),
+                  onPressed: () {
+                    ref
+                        .read(murmrEventActionsProvider)
+                        .updateEvent(editRoomId!, draftEvent);
+                    closeDrawer(context);
+                  },
+                  child: const Center(child: Text('Update Event')),
+                ),
               ),
-              onPressed: () {
-                /// --- Take to [InviteFriends] ---
-                ref
-                    .read(eventCreationPageProvider.notifier)
-                    .goTo(EventDrawerPage.inviteUsers);
-              },
-              child: Text('Invite Friends').h4,
+            )
+          else
+            Card(
+              padding: const EdgeInsets.all(24),
+              child: Button(
+                style: const ButtonStyle(
+                  variance: ButtonVariance.secondary,
+                  size: ButtonSize.normal,
+                ),
+                onPressed: () {
+                  ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.inviteUsers);
+                },
+                child: Text('Invite Friends').h4,
+              ),
             ),
-          ),
         ],
       ),
     );

@@ -1,6 +1,3 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:hudl_mobile_app/ui/components/event_overlay.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +12,6 @@ class MurmrEventCard extends StatelessWidget {
     required this.hasAccepted,
     this.onAccept,
     this.onDecline,
-    this.onCancel,
   });
 
   final MurmrEvent event;
@@ -24,7 +20,6 @@ class MurmrEventCard extends StatelessWidget {
   final bool hasAccepted;
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
-  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -46,63 +41,11 @@ class MurmrEventCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                /// --- Title row with bin icon (left) and edit icon (right)
-                Stack(
-                  children: [
-                    Center(
-                      child: Text(
-                        event.title.isEmpty ? "Untitled Event" : event.title,
-                      ).h3,
-                    ),
-                    if (canEdit)
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        child: IconButton(
-                          icon: Icon(Icons.delete_outline, size: 16),
-                          onPressed: () {
-                            shadcn.showDialog(
-                              context: context,
-                              builder: (context) {
-                                return _CancelEventDialog(onConfirm: onCancel);
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    if (canEdit)
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: IconButton(
-                          icon: Icon(Icons.edit, size: 16),
-                          onPressed: () {
-                            shadcn.showDialog(
-                              context: context,
-                              fullScreen: true,
-                              barrierColor: Colors.black54,
-                              builder: (context) {
-                                return ProviderScope(
-                                  overrides: [
-                                    eventDraftProvider.overrideWith(() {
-                                      final notifier = EventDraftNotifier();
-                                      notifier.setInitialEvent(event);
-                                      return notifier;
-                                    }),
-                                  ],
-                                  child: MurmrOverlayEventCard(
-                                    event: event,
-                                    roomId: roomId,
-                                    canEdit: canEdit,
-                                    hasAccepted: hasAccepted,
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                  ],
+                /// --- Title
+                Center(
+                  child: Text(
+                    event.title.isEmpty ? "Untitled Event" : event.title,
+                  ).h3,
                 ),
 
                 const SizedBox(height: 12),
@@ -253,38 +196,6 @@ class MurmrEventCard extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _CancelEventDialog extends StatelessWidget {
-  const _CancelEventDialog({required this.onConfirm});
-
-  final VoidCallback? onConfirm;
-
-  @override
-  Widget build(BuildContext context) {
-    return shadcn.AlertDialog(
-      title: const Text("Cancel Event"),
-      content: const Text(
-        "Are you sure you want to cancel this event? All invitees will be removed.",
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text("No, keep it"),
-        ),
-        TextButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-            onConfirm?.call();
-          },
-          child: Text(
-            "Yes, cancel event",
-            style: TextStyle(color: Colors.red.shade700),
-          ),
-        ),
-      ],
     );
   }
 }

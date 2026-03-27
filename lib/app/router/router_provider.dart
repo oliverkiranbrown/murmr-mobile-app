@@ -1,10 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/app/features/contacts/requests_screen.dart';
+import 'package:hudl_mobile_app/app/features/home/event_screen.dart';
 import 'package:hudl_mobile_app/app/features/onboarding/onboarding_flow.dart';
 import 'package:hudl_mobile_app/app/features/settings/profile/profile_picture_screen.dart';
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/providers/router_refresh_provider.dart';
+import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../ui/components/navbar.dart';
 import '../features/home/home_screen.dart';
@@ -48,7 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       return null;
     },
-    
+
     routes: [
       ShellRoute(
         navigatorKey: _shellNavigatorKey,
@@ -56,7 +58,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/contacts',
-            builder:(context, state) => ContactsScreen(),
+            builder: (context, state) => ContactsScreen(),
             routes: [
               GoRoute(
                 path: '/search',
@@ -76,10 +78,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                           final userId = state.pathParameters['userId']!;
                           return ProfilePicturePage(userId: userId);
                         },
-                      )
-                    ]
-                  )
-                ]
+                      ),
+                    ],
+                  ),
+                ],
               ),
               GoRoute(
                 path: '/requests',
@@ -99,10 +101,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                           final userId = state.pathParameters['userId']!;
                           return ProfilePicturePage(userId: userId);
                         },
-                      )
-                    ]
-                  )
-                ]
+                      ),
+                    ],
+                  ),
+                ],
               ),
               // Clicking on a user profile
               GoRoute(
@@ -118,10 +120,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                       final userId = state.pathParameters['userId']!;
                       return ProfilePicturePage(userId: userId);
                     },
-                  )
-                ]
+                  ),
+                ],
               ),
-            ]
+            ],
           ),
           GoRoute(path: '/home', builder: (context, state) => HomeScreen()),
           GoRoute(
@@ -135,8 +137,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: '/profile_picture',
                     builder: (context, state) => ProfilePictureScreen(),
-                  )
-                ]
+                  ),
+                ],
               ),
               GoRoute(
                 path: '/account_settings',
@@ -150,20 +152,43 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/location_settings',
                 builder: (context, state) => LocationSettingsScreen(),
               ),
-            ]
-          )
+            ],
+          ),
         ],
       ),
 
+      // Full-screen event detail — outside the shell so no navbar is shown.
+      // Data is passed via GoRouter `extra` as a typed record.
       GoRoute(
-        path: '/login_signup', 
-        builder: (context, state) => LoginSignupScreen()
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/event',
+        builder: (context, state) {
+          final args =
+              state.extra!
+                  as ({
+                    String roomId,
+                    MurmrEvent event,
+                    bool canEdit,
+                    bool hasAccepted,
+                  });
+          return EventScreen(
+            roomId: args.roomId,
+            event: args.event,
+            canEdit: args.canEdit,
+            hasAccepted: args.hasAccepted,
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/login_signup',
+        builder: (context, state) => LoginSignupScreen(),
       ),
 
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => OnboardingFlow(),
-      )
-    ]
+      ),
+    ],
   );
 });

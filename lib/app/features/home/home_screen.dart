@@ -1,9 +1,9 @@
 // Need material here because shadcn port doesn't support floating buttons.
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:hudl_mobile_app/ui/components/event_overlay.dart';
 import 'package:hudl_mobile_app/ui/components/event_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import '../../../utils/datetime_formatter.dart';
@@ -153,30 +153,15 @@ class HomeScreen extends HookConsumerWidget {
                       padding: EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(6),
-                        onTap: () {
-                          shadcn.showDialog(
-                            context: context,
-                            fullScreen: true,
-                            barrierColor: Colors.black54,
-                            builder: (context) {
-                              return ProviderScope(
-                                overrides: [
-                                  eventDraftProvider.overrideWith(() {
-                                    final notifier = EventDraftNotifier();
-                                    notifier.setInitialEvent(event);
-                                    return notifier;
-                                  }),
-                                ],
-                                child: MurmrOverlayEventCard(
-                                  event: event,
-                                  roomId: roomId,
-                                  canEdit: canEdit,
-                                  hasAccepted: hasAccepted,
-                                ),
-                              );
-                            },
-                          );
-                        },
+                        onTap: () => context.push(
+                          '/event',
+                          extra: (
+                            roomId: roomId,
+                            event: event,
+                            canEdit: canEdit,
+                            hasAccepted: hasAccepted,
+                          ),
+                        ),
                         child: MurmrEventCard(
                           event: event,
                           roomId: roomId,
@@ -188,9 +173,6 @@ class HomeScreen extends HookConsumerWidget {
                           onDecline: () => ref
                               .read(murmrEventActionsProvider)
                               .declineEvent(roomId),
-                          onCancel: () => ref
-                              .read(murmrEventActionsProvider)
-                              .cancelEvent(roomId),
                         ),
                       ),
                     );

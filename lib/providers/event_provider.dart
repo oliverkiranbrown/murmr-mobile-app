@@ -285,6 +285,35 @@ class MurmrEventActions {
     ref.invalidate(murmrEventsProvider);
   }
 
+  /// Invites [users] to an existing event room, skipping anyone already present.
+  ///
+  /// [roomId] — the Matrix room ID of the event.
+  /// [users] — profiles to invite. Users who are already joined or invited are
+  ///   silently skipped.
+  ///
+  /// Side effect: invalidates [murmrEventsProvider] so the event list refreshes.
+  ///
+  /// Throws [MatrixException] if the server rejects an invite.
+  Future<void> inviteUsersToEvent(String roomId, List<Profile> users) async {
+    final matrix = await ref.read(matrixServiceProvider.future);
+    final room = matrix.client.getRoomById(roomId);
+    if (room == null) throw StateError('Event room $roomId not found');
+
+    // Build a set of already-present member IDs so we don't double-invite.
+    final existingIds = room
+        .getParticipants([Membership.join, Membership.invite])
+        .map((m) => m.id)
+        .toSet();
+
+    for (final user in users) {
+      if (!existingIds.contains(user.userId)) {
+        await room.invite(user.userId);
+      }
+    }
+
+    ref.invalidate(murmrEventsProvider);
+  }
+
   /// Cancel an event (creator only): kick all other members, then leave and forget.
   Future<void> cancelEvent(String roomId) async {
     final matrix = await ref.read(matrixServiceProvider.future);
