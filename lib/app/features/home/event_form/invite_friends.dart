@@ -6,6 +6,7 @@ import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/providers/group_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
+import 'package:hudl_mobile_app/ui/components/frosted_card.dart';
 import 'package:hudl_mobile_app/utils/friend_group.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
@@ -53,33 +54,52 @@ class InviteFriends extends HookConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --- Title bar
-          AppBar(
-            title: Center(child: shadcn.Text('Invite Friends').h4),
-            leading: shadcn.IconButton(
-              icon: const Icon(Icons.chevron_left),
-              variance: shadcn.ButtonStyle.ghost(),
-              onPressed: () => ref
-                  .read(eventCreationPageProvider.notifier)
-                  .goTo(EventDrawerPage.inputDetails),
+          // ── Header ─────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.chevron_left, color: Colors.white),
+                  onPressed: () => ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.inputDetails),
+                ),
+                const Expanded(
+                  child: Center(
+                    child: Text(
+                      'Invite Friends',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.chevron_right, color: Colors.white),
+                  onPressed: () => ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.confirmation),
+                ),
+              ],
             ),
-            actions: [
-              shadcn.IconButton(
-                icon: const Icon(Icons.chevron_right),
-                variance: shadcn.ButtonStyle.ghost(),
-                onPressed: () => ref
-                    .read(eventCreationPageProvider.notifier)
-                    .goTo(EventDrawerPage.confirmation),
-              ),
-            ],
           ),
-          const SizedBox(height: 8),
 
-          // --- Groups section (non-scrolling; groups are typically few)
+          // ── Groups section ──────────────────────────────────────────
           if (groups.isNotEmpty) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
-              child: shadcn.Text('Groups').muted.small,
+              padding: const EdgeInsets.fromLTRB(4, 4, 0, 6),
+              child: Text(
+                'GROUPS',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.8,
+                ),
+              ),
             ),
             ...groups.map(
               (group) => _GroupInviteTile(
@@ -88,16 +108,23 @@ class InviteFriends extends HookConsumerWidget {
                 onTap: () => notifier.toggleInviteGroup(group),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
           ],
 
-          // --- Friends section header
+          // ── Friends section ─────────────────────────────────────────
           Padding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
-            child: shadcn.Text('Friends').muted.small,
+            padding: const EdgeInsets.fromLTRB(4, 0, 0, 6),
+            child: Text(
+              'FRIENDS',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.55),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
+              ),
+            ),
           ),
 
-          // --- Individual friends list (scrollable)
           Expanded(
             child: shadcn.ShadcnUI(
               child: asyncContacts.when(
@@ -106,68 +133,95 @@ class InviteFriends extends HookConsumerWidget {
                   selectedIds: invitedIds,
                   onToggle: notifier.toggleInvite,
                 ),
-                error: (e, _) => Center(child: Text('Error: $e')),
+                error: (e, _) => Center(
+                  child: Text(
+                    'Error: $e',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
                 loading: () => const Center(child: CircularProgressIndicator()),
               ),
             ),
           ),
 
-          // --- Divider
-          const SizedBox(height: 24),
-          const Divider(),
           const SizedBox(height: 16),
+          Divider(color: Colors.white.withValues(alpha: 0.2)),
+          const SizedBox(height: 12),
 
-          // --- Invitees summary
-          Center(child: shadcn.Text('Invitees').h4.muted),
-          const SizedBox(height: 16),
-          Expanded(
-            child: shadcn.ShadcnUI(
-              child: ListView.builder(
-                itemCount: invitedUsers.length,
-                itemBuilder: (context, index) {
-                  final p = invitedUsers[index];
-                  final asyncPhoto = ref.watch(
-                    profileThumbnailProvider(p.userId),
-                  );
-                  return ListTile(
-                    leading: asyncPhoto.when(
-                      data: (image) => shadcn.Avatar(
-                        initials: p.displayName?.isNotEmpty ?? false
-                            ? p.displayName![0].toUpperCase()
-                            : p.userId[0].toUpperCase(),
-                        provider: image != null
-                            ? MemoryImage(image.data)
-                            : null,
-                        size: 50,
-                      ),
-                      error: (e, _) => Text('Error $e'),
-                      loading: () =>
-                          const CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    trailing: const AnimatedSwitcher(
-                      duration: Duration(milliseconds: 200),
-                      child: Icon(Icons.cancel),
-                    ),
-                    title: Text(p.displayName ?? p.userId),
-                    subtitle: Text(p.userId),
-                    onTap: () => notifier.toggleInvite(p),
-                  );
-                },
+          // ── Invitees summary ────────────────────────────────────────
+          Center(
+            child: Text(
+              'Invitees (${invitedUsers.length})',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
+          const SizedBox(height: 8),
 
-          // --- Confirm button
-          // Edit mode: invite new users to the existing room and close.
-          // Create mode: navigate to the confirmation step.
-          shadcn.ShadcnUI(
-            child: shadcn.Card(
-              padding: const EdgeInsets.all(24),
+          if (invitedUsers.isNotEmpty)
+            SizedBox(
+              height: 100,
+              child: shadcn.ShadcnUI(
+                child: ListView.builder(
+                  itemCount: invitedUsers.length,
+                  itemBuilder: (context, index) {
+                    final p = invitedUsers[index];
+                    final asyncPhoto = ref.watch(
+                      profileThumbnailProvider(p.userId),
+                    );
+                    return ListTile(
+                      dense: true,
+                      leading: asyncPhoto.when(
+                        data: (image) => shadcn.Avatar(
+                          initials: p.displayName?.isNotEmpty ?? false
+                              ? p.displayName![0].toUpperCase()
+                              : p.userId[0].toUpperCase(),
+                          provider: image != null
+                              ? MemoryImage(image.data)
+                              : null,
+                          size: 36,
+                        ),
+                        error: (e, _) => const SizedBox(width: 36),
+                        loading: () => const SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                      trailing: Icon(
+                        Icons.cancel,
+                        color: Colors.white.withValues(alpha: 0.5),
+                        size: 18,
+                      ),
+                      title: Text(
+                        p.displayName ?? p.userId,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                        ),
+                      ),
+                      onTap: () => notifier.toggleInvite(p),
+                    );
+                  },
+                ),
+              ),
+            ),
+
+          const SizedBox(height: 16),
+
+          // ── Confirm button ──────────────────────────────────────────
+          SafeArea(
+            top: false,
+            child: SizedBox(
+              width: double.infinity,
               child: shadcn.Button(
                 enabled: invitedUsers.isNotEmpty,
                 style: const shadcn.ButtonStyle(
-                  variance: shadcn.ButtonVariance.secondary,
-                  size: shadcn.ButtonSize.normal,
+                  variance: shadcn.ButtonVariance.primary,
+                  size: shadcn.ButtonSize.large,
                 ),
                 onPressed: editRoomId != null
                     ? () {
@@ -179,12 +233,15 @@ class InviteFriends extends HookConsumerWidget {
                     : () => ref
                           .read(eventCreationPageProvider.notifier)
                           .goTo(EventDrawerPage.confirmation),
-                child: shadcn.Text(
-                  editRoomId != null ? 'Save Invitees' : 'Confirm selection',
-                ).h4.center(),
+                child: Center(
+                  child: Text(
+                    editRoomId != null ? 'Save Invitees' : 'Confirm selection',
+                  ),
+                ),
               ),
             ),
           ),
+          const SizedBox(height: 8),
         ],
       ),
     );
@@ -197,9 +254,9 @@ class InviteFriends extends HookConsumerWidget {
 
 /// A single group row in the [InviteFriends] groups section.
 ///
-/// Shows the group avatar (fetched server-direct via [roomAvatarProvider]),
-/// name, and member count. The trailing icon reflects whether any of the
-/// group's members are currently in the invite list:
+/// Shows the group avatar (fetched via [roomAvatarProvider]), name, and member
+/// count inside a frosted-glass card. The trailing icon reflects whether any
+/// of the group's members are currently in the invite list:
 ///   - **Some/all invited** → green [Icons.check_circle] (tapping removes them)
 ///   - **None invited** → [Icons.group_add_outlined] (tapping adds them)
 class _GroupInviteTile extends ConsumerWidget {
@@ -221,32 +278,74 @@ class _GroupInviteTile extends ConsumerWidget {
 
     final anyInvited = group.members.any((m) => invitedIds.contains(m.userId));
 
-    return ListTile(
-      leading: asyncAvatar.when(
-        data: (image) => shadcn.Avatar(
-          initials: group.name.isNotEmpty ? group.name[0].toUpperCase() : '?',
-          provider: image != null ? MemoryImage(image.data) : null,
-          size: 50,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: FrostedCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            asyncAvatar.when(
+              data: (image) => shadcn.Avatar(
+                initials: group.name.isNotEmpty
+                    ? group.name[0].toUpperCase()
+                    : '?',
+                provider: image != null ? MemoryImage(image.data) : null,
+                size: 40,
+              ),
+              error: (e, _) => shadcn.Avatar(
+                initials: group.name.isNotEmpty
+                    ? group.name[0].toUpperCase()
+                    : '?',
+                size: 40,
+              ),
+              loading: () => const SizedBox(
+                width: 40,
+                height: 40,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    group.name,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            GestureDetector(
+              onTap: onTap,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: anyInvited
+                    ? const Icon(
+                        Icons.check_circle,
+                        key: ValueKey('checked'),
+                        color: Colors.green,
+                      )
+                    : Icon(
+                        Icons.group_add_outlined,
+                        key: const ValueKey('unchecked'),
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
+              ),
+            ),
+          ],
         ),
-        error: (e, _) => shadcn.Avatar(
-          initials: group.name.isNotEmpty ? group.name[0].toUpperCase() : '?',
-          size: 50,
-        ),
-        loading: () => const CircularProgressIndicator(strokeWidth: 2),
       ),
-      title: Text(group.name),
-      subtitle: Text(subtitle),
-      trailing: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        child: anyInvited
-            ? const Icon(
-                Icons.check_circle,
-                key: ValueKey('checked'),
-                color: Colors.green,
-              )
-            : const Icon(Icons.group_add_outlined, key: ValueKey('unchecked')),
-      ),
-      onTap: onTap,
     );
   }
 }

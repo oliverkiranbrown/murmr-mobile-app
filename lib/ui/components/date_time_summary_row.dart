@@ -5,12 +5,13 @@ import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/ui/components/compact_date_picker.dart';
 import 'package:hudl_mobile_app/ui/components/compact_time_picker.dart';
 import 'package:hudl_mobile_app/ui/components/date_time_row.dart';
+import 'package:hudl_mobile_app/ui/components/frosted_card.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-/// A compact, tappable card row that summarises the event's start (and
-/// optional end) date/time.
+/// A compact, tappable frosted-glass row that summarises the event's start
+/// (and optional end) date/time.
 ///
 /// Reads [eventDraftProvider] for the current values and displays a
 /// one-line summary (e.g. "Start: 7/4/2025 • 19:00"). Tapping opens a dialog
@@ -34,11 +35,15 @@ class DateTimeSummaryRow extends ConsumerWidget {
 
     return GestureDetector(
       onTap: () => _openDialog(context, draft, notifier),
-      child: shadcn.Card(
+      child: FrostedCard(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today, size: 18),
+            Icon(
+              Icons.calendar_today,
+              size: 18,
+              color: Colors.white.withValues(alpha: 0.8),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -50,17 +55,26 @@ class DateTimeSummaryRow extends ConsumerWidget {
                         : 'Start: $startText',
                     style: TextStyle(
                       fontSize: 14,
-                      color: draft.startDate == null ? Colors.grey : null,
+                      color: draft.startDate == null
+                          ? Colors.white.withValues(alpha: 0.45)
+                          : Colors.white,
                     ),
                   ),
                   if (endText != null) ...[
                     const SizedBox(height: 2),
-                    Text('End: $endText', style: const TextStyle(fontSize: 14)),
+                    Text(
+                      'End: $endText',
+                      style: const TextStyle(fontSize: 14, color: Colors.white),
+                    ),
                   ],
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+            Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: Colors.white.withValues(alpha: 0.5),
+            ),
           ],
         ),
       ),

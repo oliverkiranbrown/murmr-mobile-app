@@ -194,7 +194,9 @@ class HomeScreen extends HookConsumerWidget {
           shadcn.openDrawer(
             context: context,
             builder: (context) {
-              return EventCreationDrawer();
+              return EventCreationDrawer(
+                previewSeed: DateTime.now().millisecondsSinceEpoch,
+              );
             },
             position: shadcn.OverlayPosition.bottom,
           );

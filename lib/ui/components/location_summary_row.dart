@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
+import 'package:hudl_mobile_app/ui/components/frosted_card.dart';
 import 'package:hudl_mobile_app/ui/components/location_picker.dart';
 import 'package:hudl_mobile_app/utils/murmr_location.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-/// A compact, tappable card row that shows the event's selected location.
+/// A compact, tappable frosted-glass row that shows the event's selected
+/// location.
 ///
 /// Displays a pin icon and either the first segment of the location's display
 /// name (the part before the first comma) or an "Add location" placeholder
@@ -32,24 +34,34 @@ class LocationSummaryRow extends ConsumerWidget {
 
     return GestureDetector(
       onTap: () => _openDialog(context, location, notifier.setLocation),
-      child: shadcn.Card(
+      child: FrostedCard(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
-            const Icon(Icons.location_on, size: 18),
+            Icon(
+              Icons.location_on,
+              size: 18,
+              color: Colors.white.withValues(alpha: 0.8),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 shortName ?? 'Add location',
                 style: TextStyle(
                   fontSize: 14,
-                  color: shortName == null ? Colors.grey : null,
+                  color: shortName == null
+                      ? Colors.white.withValues(alpha: 0.45)
+                      : Colors.white,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+            Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: Colors.white.withValues(alpha: 0.5),
+            ),
           ],
         ),
       ),

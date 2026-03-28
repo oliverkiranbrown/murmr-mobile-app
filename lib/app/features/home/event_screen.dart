@@ -92,14 +92,14 @@ class _EventScreenBody extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isEditing = useState(false);
+    final isRegenerating = useState(false);
 
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Placeholder background — replaced by real event image later.
-          const EventPlaceholderBackground(),
+          EventBackground(roomId: roomId),
 
           // Blur and darken so content is legible.
           BackdropFilter(
@@ -114,6 +114,19 @@ class _EventScreenBody extends HookConsumerWidget {
                   isEditing: isEditing.value,
                   canEdit: canEdit,
                   hasAccepted: hasAccepted,
+                  isRegenerating: isRegenerating.value,
+                  onRegenerate: canEdit && !isEditing.value
+                      ? () async {
+                          isRegenerating.value = true;
+                          try {
+                            await ref
+                                .read(murmrEventActionsProvider)
+                                .regenerateEventImage(roomId);
+                          } finally {
+                            isRegenerating.value = false;
+                          }
+                        }
+                      : null,
                   onDelete: canEdit && !isEditing.value
                       ? () => showConfirmDialog(
                           context: context,
@@ -182,12 +195,16 @@ class _EventScreenHeader extends StatelessWidget {
     required this.isEditing,
     required this.canEdit,
     required this.hasAccepted,
+    required this.isRegenerating,
+    this.onRegenerate,
     this.onDelete,
   });
 
   final bool isEditing;
   final bool canEdit;
   final bool hasAccepted;
+  final bool isRegenerating;
+  final VoidCallback? onRegenerate;
   final VoidCallback? onDelete;
 
   @override
@@ -205,9 +222,28 @@ class _EventScreenHeader extends StatelessWidget {
       child: Row(
         children: [
           if (canEdit && !isEditing)
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.white),
-              onPressed: onDelete,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: isRegenerating
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.shuffle, color: Colors.white),
+                  tooltip: 'New image',
+                  onPressed: isRegenerating ? null : onRegenerate,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: Colors.white),
+                  onPressed: onDelete,
+                ),
+              ],
             )
           else
             const SizedBox(width: 40),
@@ -401,9 +437,9 @@ class _EditBody extends HookConsumerWidget {
     final asyncContacts = ref.watch(contactsProvider);
     final invitedIds = draft.invitedUsers.map((u) => u.userId).toSet();
 
-    // The parent Stack's BackdropFilter already blurs EventPlaceholderBackground
+    // The parent Stack's BackdropFilter already blurs the EventBackground
     // across the whole screen, so the edit form sits directly on that blurred
-    // gradient — no additional opaque layer needed.
+    // image — no additional opaque layer needed.
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(

@@ -1,9 +1,28 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
-import 'package:flutter/material.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-class MurmrEventCard extends StatelessWidget {
+/// Card widget that displays a summary of a murmr event in the home feed.
+///
+/// The pixel-art cover image fills the entire card background; a [BackdropFilter]
+/// blur + dark scrim sits above it so all text is legible. Content (title,
+/// times, location, invitees) is rendered in white over the frosted surface,
+/// matching the event detail screen aesthetic.
+///
+/// When the current user has accepted the event a warm orange border is shown.
+///
+/// [event] — event data to display.
+/// [roomId] — Matrix room ID, used to load the cover image.
+/// [canEdit] — `true` when the current user created the event.
+/// [hasAccepted] — `true` when the current user has joined the room.
+/// [onAccept] — called when the user taps Accept.
+/// [onDecline] — called when the user taps Decline.
+class MurmrEventCard extends ConsumerWidget {
+  /// Creates a [MurmrEventCard].
   const MurmrEventCard({
     super.key,
     required this.event,
@@ -22,179 +41,297 @@ class MurmrEventCard extends StatelessWidget {
   final VoidCallback? onDecline;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final showAcceptDecline = !canEdit && !hasAccepted;
+    final avatarAsync = ref.watch(roomAvatarFullProvider(roomId));
+    final imageBytes = avatarAsync.asData?.value?.data;
 
-    return shadcn.Card(
-      filled: true,
-      fillColor: shadcn.Colors.gray.shade50,
-      borderRadius: const BorderRadius.all(Radius.circular(6)),
-      borderColor: hasAccepted
-          ? Colors.orange.withValues(alpha: .5)
-          : Colors.black.withValues(alpha: .06),
-      borderWidth: hasAccepted ? 2 : 1,
-      child: Column(
-        children: [
-          /// Full column with padding
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasAccepted
+              ? Colors.orange.withValues(alpha: 0.6)
+              : Colors.white.withValues(alpha: 0.12),
+          width: hasAccepted ? 2 : 1,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          children: [
+            // ── Full-bleed background ──────────────────────────────────
+            Positioned.fill(
+              child: imageBytes != null
+                  ? Image.memory(imageBytes, fit: BoxFit.cover)
+                  : Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFFFF6B35),
+                            Color(0xFFFF8C42),
+                            Color(0xFF2D1B69),
+                          ],
+                          stops: [0.0, 0.5, 1.0],
+                        ),
+                      ),
+                    ),
+            ),
+
+            // ── Blur + scrim ───────────────────────────────────────────
+            Positioned.fill(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: Container(color: Colors.black.withValues(alpha: 0.45)),
+              ),
+            ),
+
+            // ── Content ────────────────────────────────────────────────
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                /// --- Title
-                Center(
-                  child: Text(
-                    event.title.isEmpty ? "Untitled Event" : event.title,
-                  ).h3,
-                ),
-
-                const SizedBox(height: 12),
-
-                /// --- Description
-                if (event.description.isNotEmpty)
-                  Center(child: Text(event.description).muted),
-
-                if (event.description.isNotEmpty) const SizedBox(height: 16),
-
-                const Divider(),
-                const SizedBox(height: 12),
-
-                /// --- Start
-                Row(
-                  children: [
-                    const Icon(Icons.play_arrow, size: 18),
-                    const SizedBox(width: 8),
-                    const Text(
-                      "Start:",
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(formatDateTime(event.startDate, event.startTime)).mono,
-                  ],
-                ),
-
-                const SizedBox(height: 10),
-
-                /// --- End
-                if (event.hasEndTime)
-                  Row(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.stop, size: 18),
-                      const SizedBox(width: 8),
-                      const Text(
-                        "End:",
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      // Title
+                      Center(
+                        child: Text(
+                          event.title.isEmpty ? 'Untitled Event' : event.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(formatDateTime(event.endDate, event.endTime)).mono,
-                    ],
-                  ),
 
-                if (event.hasEndTime) const SizedBox(height: 12),
+                      // Description
+                      if (event.description.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Center(
+                          child: Text(
+                            event.description,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              fontSize: 13,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
 
-                /// --- Location
-                if (event.location != null) ...[
-                  const Divider(),
-                  const SizedBox(height: 12),
+                      _Divider(),
+                      const SizedBox(height: 12),
 
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on, size: 18),
-                      const SizedBox(width: 8),
+                      // Start time
+                      _DetailRow(
+                        icon: Icons.play_arrow,
+                        label: 'Start',
+                        value: formatDateTime(event.startDate, event.startTime),
+                      ),
 
-                      Expanded(child: Text(event.location!.displayName)),
-                    ],
-                  ),
+                      if (event.hasEndTime) ...[
+                        const SizedBox(height: 8),
+                        _DetailRow(
+                          icon: Icons.stop,
+                          label: 'End',
+                          value: formatDateTime(event.endDate, event.endTime),
+                        ),
+                      ],
 
-                  const SizedBox(height: 12),
-                ],
+                      // Location
+                      if (event.location != null) ...[
+                        _Divider(),
+                        const SizedBox(height: 12),
+                        _DetailRow(
+                          icon: Icons.location_on,
+                          label: 'Where',
+                          value: event.location!.displayName
+                              .split(',')
+                              .first
+                              .trim(),
+                        ),
+                      ],
 
-                /// --- Invitees
-                const Divider(),
-                const SizedBox(height: 12),
-
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.group, size: 18),
-                    const SizedBox(width: 8),
-
-                    Expanded(
-                      child: Column(
+                      // Invitees
+                      _Divider(),
+                      const SizedBox(height: 10),
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            "Invited (${event.invitedUsers.length})",
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ).mono,
-
-                          const SizedBox(height: 6),
-
-                          if (event.invitedUsers.isEmpty)
-                            const Text("No one invited yet").muted,
-
-                          if (event.invitedUsers.isNotEmpty)
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final user in event.invitedUsers)
-                                  Text(user.displayName ?? user.userId),
-                              ],
-                            ),
+                          Icon(
+                            Icons.group,
+                            size: 16,
+                            color: Colors.white.withValues(alpha: 0.7),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: event.invitedUsers.isEmpty
+                                ? Text(
+                                    'No one invited yet',
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      fontSize: 13,
+                                    ),
+                                  )
+                                : Wrap(
+                                    spacing: 4,
+                                    runSpacing: 4,
+                                    children: [
+                                      for (final user in event.invitedUsers)
+                                        _Pill(user.displayName ?? user.userId),
+                                    ],
+                                  ),
+                          ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          ),
 
-          /// --- Accept / Decline buttons for invitees
-          if (showAcceptDecline) ...[
-            const Divider(),
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: onDecline,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Center(
-                        child: Text(
-                          "Decline",
-                          style: TextStyle(
-                            color: Colors.red.shade700,
-                            fontWeight: FontWeight.w500,
+                // Accept / Decline buttons
+                if (showAcceptDecline) ...[
+                  Divider(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: 0.15),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: onDecline,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            child: Center(
+                              child: Text(
+                                'Decline',
+                                style: TextStyle(
+                                  color: Colors.red.shade300,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 28, child: VerticalDivider(width: 1)),
-                Expanded(
-                  child: InkWell(
-                    onTap: onAccept,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Center(
-                        child: Text(
-                          "Accept",
-                          style: TextStyle(
-                            color: Colors.orange.shade800,
-                            fontWeight: FontWeight.w600,
+                      VerticalDivider(
+                        width: 1,
+                        color: Colors.white.withValues(alpha: 0.15),
+                      ),
+                      Expanded(
+                        child: InkWell(
+                          onTap: onAccept,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 14),
+                            child: Center(
+                              child: Text(
+                                'Accept',
+                                style: TextStyle(
+                                  color: Colors.orange,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
+                ],
               ],
             ),
           ],
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Small private widgets
+// ---------------------------------------------------------------------------
+
+/// A subtle white divider for use over dark/blurred backgrounds.
+class _Divider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Divider(height: 1, color: Colors.white.withValues(alpha: 0.18)),
+    );
+  }
+}
+
+/// A single icon + label + value row, all in white.
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.75)),
+        const SizedBox(width: 6),
+        Text(
+          '$label:',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            value,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: 13,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A small pill chip showing an invitee name.
+class _Pill extends StatelessWidget {
+  const _Pill(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+      ),
+      child: Text(
+        name,
+        style: const TextStyle(color: Colors.white, fontSize: 12),
       ),
     );
   }

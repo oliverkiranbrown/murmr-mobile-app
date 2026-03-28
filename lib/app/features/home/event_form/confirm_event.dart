@@ -1,14 +1,22 @@
+import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:hudl_mobile_app/ui/components/frosted_card.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
+/// Final confirmation step before the event is created.
+///
+/// Displays a frosted-glass summary of the draft event (title, description,
+/// start/end times, location, and invited users). The Send button is disabled
+/// until at least one user has been invited, matching the invite-first
+/// requirement.
 class ConfirmEvent extends HookConsumerWidget {
+  /// Creates a [ConfirmEvent].
   const ConfirmEvent({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    /// --- Grab all the user input data from UI
     final draftEvent = ref.watch(eventDraftProvider);
 
     return Container(
@@ -19,205 +27,168 @@ class ConfirmEvent extends HookConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          /// --- Main title
-          AppBar(
-            title: Center(child: Text('Confirm Event').h4),
-
-            /// --- Go back to inviting users
-            leading: [
-              IconButton(
-                icon: Icon(Icons.chevron_left),
-                variance: ButtonStyle.ghost(),
-                onPressed: () {
-                  ref
+          // ── Header ─────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.chevron_left, color: Colors.white),
+                  onPressed: () => ref
                       .read(eventCreationPageProvider.notifier)
-                      .goTo(EventDrawerPage.inviteUsers);
-                },
-              ),
-            ],
-
-            /// --- Switch to adding friends
-            trailing: [
-              IconButton(
-                icon: Icon(LucideIcons.send),
-                variance: ButtonStyle.ghost(),
-                onPressed: () {
-                  ref
-                      .read(eventCreationPageProvider.notifier)
-                      .goTo(EventDrawerPage.confirmation);
-                },
-              ),
-            ],
-          ),
-          SizedBox(height: 16),
-
-          /// --- Display the event
-          Card(
-            filled: true,
-            fillColor: Colors.gray.shade50,
-            borderRadius: const BorderRadius.all(Radius.circular(6)),
-            borderColor: Colors.black.withValues(alpha: .06),
-            borderWidth: 1,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  /// --- Title ---
-                  Center(
+                      .goTo(EventDrawerPage.inviteUsers),
+                ),
+                const Expanded(
+                  child: Center(
                     child: Text(
-                      draftEvent.title.isEmpty
-                          ? "Untitled Event"
-                          : draftEvent.title,
-                    ).h3,
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  /// --- Description ---
-                  if (draftEvent.description.isNotEmpty)
-                    Center(child: Text(draftEvent.description).muted),
-
-                  if (draftEvent.description.isNotEmpty)
-                    const SizedBox(height: 16),
-
-                  /// --- Divider ---
-                  const Divider(),
-
-                  const SizedBox(height: 12),
-
-                  /// --- Start time ---
-                  Row(
-                    children: [
-                      const Icon(Icons.play_arrow, size: 18),
-                      const SizedBox(width: 8),
-
-                      Text(
-                        "Start:",
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      'Confirm Event',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
                       ),
-
-                      const SizedBox(width: 8),
-
-                      Text(
-                        _formatDateTime(
-                          draftEvent.startDate,
-                          draftEvent.startTime,
-                        ),
-                      ).mono,
-                    ],
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  /// --- End time ---
-                  if (draftEvent.hasEndTime)
-                    Row(
-                      children: [
-                        const Icon(Icons.stop, size: 18),
-                        const SizedBox(width: 8),
-
-                        Text(
-                          "End:",
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        Text(
-                          _formatDateTime(
-                            draftEvent.endDate,
-                            draftEvent.endTime,
-                          ),
-                        ).mono,
-                      ],
                     ),
-
-                  if (draftEvent.hasEndTime) const SizedBox(height: 12),
-
-                  /// --- Location ---
-                  if (draftEvent.location != null) ...[
-                    const Divider(),
-                    const SizedBox(height: 12),
-
-                    Row(
-                      children: [
-                        const Icon(Icons.location_on, size: 18),
-                        const SizedBox(width: 8),
-
-                        Expanded(
-                          child: Text(draftEvent.location!.displayName).mono,
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 12),
-                  ],
-
-                  /// --- Invited users ---
-                  const Divider(),
-                  const SizedBox(height: 12),
-
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.group, size: 18),
-                      const SizedBox(width: 8),
-
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "Invited (${draftEvent.invitedUsers.length})",
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ).mono,
-
-                            const SizedBox(height: 6),
-
-                            if (draftEvent.invitedUsers.isEmpty)
-                              const Text("No one invited yet").muted,
-
-                            if (draftEvent.invitedUsers.isNotEmpty)
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  for (final user in draftEvent.invitedUsers)
-                                    Text(user.displayName ?? user.userId),
-                                ],
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ),
-                ],
-              ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.send, color: Colors.white),
+                  onPressed: () => ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.confirmation),
+                ),
+              ],
             ),
           ),
-          Spacer(),
 
-          /// --- Send out?
+          // ── Event summary ───────────────────────────────────────────
+          FrostedCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Title
+                Center(
+                  child: Text(
+                    draftEvent.title.isEmpty
+                        ? 'Untitled Event'
+                        : draftEvent.title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+
+                // Description
+                if (draftEvent.description.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Text(
+                      draftEvent.description,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.75),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+
+                Divider(height: 28, color: Colors.white.withValues(alpha: 0.2)),
+
+                // Start time
+                _SummaryRow(
+                  icon: Icons.play_arrow,
+                  label: 'Start',
+                  value: _formatDateTime(
+                    draftEvent.startDate,
+                    draftEvent.startTime,
+                  ),
+                ),
+
+                // End time
+                if (draftEvent.hasEndTime) ...[
+                  const SizedBox(height: 10),
+                  _SummaryRow(
+                    icon: Icons.stop,
+                    label: 'End',
+                    value: _formatDateTime(
+                      draftEvent.endDate,
+                      draftEvent.endTime,
+                    ),
+                  ),
+                ],
+
+                // Location
+                if (draftEvent.location != null) ...[
+                  Divider(
+                    height: 24,
+                    color: Colors.white.withValues(alpha: 0.2),
+                  ),
+                  _SummaryRow(
+                    icon: Icons.location_on,
+                    label: 'Where',
+                    value: draftEvent.location!.displayName
+                        .split(',')
+                        .first
+                        .trim(),
+                  ),
+                ],
+
+                // Invitees
+                Divider(height: 24, color: Colors.white.withValues(alpha: 0.2)),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.group,
+                      size: 18,
+                      color: Colors.white.withValues(alpha: 0.8),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: draftEvent.invitedUsers.isEmpty
+                          ? Text(
+                              'No one invited yet',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.55),
+                              ),
+                            )
+                          : Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final user in draftEvent.invitedUsers)
+                                  _InviteePill(
+                                    name: user.displayName ?? user.userId,
+                                  ),
+                              ],
+                            ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const Spacer(),
+
+          // ── Send button ─────────────────────────────────────────────
           SafeArea(
             top: false,
             child: SizedBox(
               width: double.infinity,
-              child: Button(
+              child: shadcn.Button(
                 enabled: draftEvent.invitedUsers.isNotEmpty,
-                style: const ButtonStyle(
-                  variance: ButtonVariance.primary,
-                  size: ButtonSize.large,
+                style: const shadcn.ButtonStyle(
+                  variance: shadcn.ButtonVariance.primary,
+                  size: shadcn.ButtonSize.large,
                 ),
                 onPressed: () {
                   ref.read(murmrEventActionsProvider).sendEvent(draftEvent);
-
-                  /// --- Event sent
-                  closeDrawer(context);
+                  shadcn.closeDrawer(context);
                 },
-                child: const Center(child: Text("Send")),
+                child: const Center(child: Text('Send')),
               ),
             ),
           ),
@@ -229,15 +200,75 @@ class ConfirmEvent extends HookConsumerWidget {
   }
 }
 
-String _formatDateTime(DateTime? date, TimeOfDay? time) {
-  if (date == null) return "Not set";
+// ---------------------------------------------------------------------------
+// Small shared widgets
+// ---------------------------------------------------------------------------
 
-  final d = "${date.day}/${date.month}/${date.year}";
+/// A labelled icon + value row used inside the event summary card.
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: Colors.white.withValues(alpha: 0.8)),
+        const SizedBox(width: 8),
+        Text(
+          '$label:',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            value,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A pill-shaped chip showing a single invitee's display name.
+class _InviteePill extends StatelessWidget {
+  const _InviteePill({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        name,
+        style: const TextStyle(color: Colors.white, fontSize: 13),
+      ),
+    );
+  }
+}
+
+String _formatDateTime(DateTime? date, shadcn.TimeOfDay? time) {
+  if (date == null) return 'Not set';
+  final d = '${date.day}/${date.month}/${date.year}';
   if (time == null) return d;
-
   final t =
-      "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
-
-  return "$d • $t";
+      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  return '$d • $t';
 }
