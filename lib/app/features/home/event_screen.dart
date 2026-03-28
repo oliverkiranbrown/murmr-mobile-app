@@ -1,10 +1,14 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/app/features/home/event_form/event_drawer.dart';
-import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
+import 'package:hudl_mobile_app/providers/contact_providers.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
+import 'package:hudl_mobile_app/ui/components/date_time_summary_row.dart';
+import 'package:hudl_mobile_app/ui/components/event_background.dart';
+import 'package:hudl_mobile_app/ui/components/location_summary_row.dart';
+import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
 import 'package:hudl_mobile_app/ui/components/static_map_tile.dart';
 import 'package:hudl_mobile_app/ui/components/warning_popup.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
@@ -12,22 +16,21 @@ import 'package:hudl_mobile_app/utils/maps_launcher.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-/// Full-screen event detail page shown when a user taps an event card.
+/// Full-screen event detail page.
 ///
-/// Renders a blurred gradient background (placeholder until real event images
-/// are implemented) with the event's details layered on top. The bottom
-/// action bar adapts based on the viewer's role:
+/// Wraps its content in a [ProviderScope] that pre-fills [eventDraftProvider]
+/// with the current event, so the inline edit form is ready without any
+/// extra setup at the call site.
 ///
-/// - **Creator** (`canEdit == true`): "Edit Event" and "Add Invitees" buttons
-///   that open the corresponding step of the creation drawer in edit mode.
-/// - **Invitee (pending)**: Accept / Decline icon buttons.
-/// - **Invitee (accepted)**: "Withdraw RSVP" button.
+/// The inner [_EventScreenBody] manages a local `isEditing` flag:
+/// - **View mode**: read-only details over the blurred background.
+/// - **Edit mode**: a near-opaque frosted pane with all fields editable inline.
 ///
 /// [roomId] — Matrix room ID for this event.
-/// [event]  — The event data to display.
+/// [event] — Current event data shown on entry.
 /// [canEdit] — `true` when the current user is the event creator.
-/// [hasAccepted] — `true` when the current user has joined the room.
-class EventScreen extends ConsumerWidget {
+/// [hasAccepted] — `true` when the current user has already joined the room.
+class EventScreen extends StatelessWidget {
   /// Creates an [EventScreen].
   ///
   /// [roomId] — Matrix room ID of the event.
@@ -48,16 +51,57 @@ class EventScreen extends ConsumerWidget {
   final bool hasAccepted;
 
   @override
+  Widget build(BuildContext context) {
+    // Pre-fill the draft so it is ready when the user enters edit mode.
+    return ProviderScope(
+      overrides: [
+        eventDraftProvider.overrideWith(() {
+          final notifier = EventDraftNotifier();
+          notifier.setInitialEvent(event);
+          return notifier;
+        }),
+      ],
+      child: _EventScreenBody(
+        roomId: roomId,
+        event: event,
+        canEdit: canEdit,
+        hasAccepted: hasAccepted,
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Body — manages edit/view toggle
+// ---------------------------------------------------------------------------
+
+/// Inner widget that owns the [isEditing] flag and lays out the screen.
+class _EventScreenBody extends HookConsumerWidget {
+  const _EventScreenBody({
+    required this.roomId,
+    required this.event,
+    required this.canEdit,
+    required this.hasAccepted,
+  });
+
+  final String roomId;
+  final MurmrEvent event;
+  final bool canEdit;
+  final bool hasAccepted;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isEditing = useState(false);
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Placeholder background — will be replaced by the event's image.
-          const _PlaceholderBackground(),
+          // Placeholder background — replaced by real event image later.
+          const EventPlaceholderBackground(),
 
-          // Blur the placeholder and darken it so content is legible.
+          // Blur and darken so content is legible.
           BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
             child: Container(color: Colors.black.withValues(alpha: 0.45)),
@@ -67,9 +111,10 @@ class EventScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _EventScreenHeader(
+                  isEditing: isEditing.value,
                   canEdit: canEdit,
                   hasAccepted: hasAccepted,
-                  onDelete: canEdit
+                  onDelete: canEdit && !isEditing.value
                       ? () => showConfirmDialog(
                           context: context,
                           title: 'Cancel Event',
@@ -87,14 +132,25 @@ class EventScreen extends ConsumerWidget {
                       : null,
                 ),
                 const Divider(height: 1, color: Colors.white24),
-                Expanded(child: _EventDetails(event: event)),
-                const Divider(height: 1, color: Colors.white24),
-                _BottomActionBar(
-                  roomId: roomId,
-                  event: event,
-                  canEdit: canEdit,
-                  hasAccepted: hasAccepted,
+
+                Expanded(
+                  child: isEditing.value
+                      ? _EditBody(event: event)
+                      : _ViewBody(event: event),
                 ),
+
+                const Divider(height: 1, color: Colors.white24),
+
+                if (canEdit)
+                  isEditing.value
+                      ? _EditBottomBar(
+                          roomId: roomId,
+                          originalEvent: event,
+                          onCancel: () => isEditing.value = false,
+                        )
+                      : _CreatorBottomBar(onEdit: () => isEditing.value = true)
+                else
+                  _InviteeBottomBar(roomId: roomId, hasAccepted: hasAccepted),
               ],
             ),
           ),
@@ -108,51 +164,37 @@ class EventScreen extends ConsumerWidget {
 // Placeholder background
 // ---------------------------------------------------------------------------
 
-/// Warm gradient placeholder shown behind the blur until real event images
-/// are wired up.
-class _PlaceholderBackground extends StatelessWidget {
-  const _PlaceholderBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFF6B35), Color(0xFFFF8C42), Color(0xFF2D1B69)],
-          stops: [0.0, 0.5, 1.0],
-        ),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Header
 // ---------------------------------------------------------------------------
 
-/// Top bar for the event screen with a centred title, optional delete bin
-/// (creator only, left side), and a close X (right side).
+/// Top bar: optional delete bin (creator, view mode only) • centred title • X close.
 ///
-/// [canEdit] — whether to show the delete bin.
-/// [hasAccepted] — used to choose the title text for non-creator viewers.
-/// [onDelete] — callback invoked after the user confirms deletion. Null when
-///   the current user is not the creator.
+/// The X always closes the screen. In edit mode the bin is hidden — cancelling
+/// edits is done via the bottom bar's "Cancel" button.
+///
+/// [isEditing] — hides the bin when `true`.
+/// [canEdit] — whether the current user is the creator.
+/// [hasAccepted] — used to pick the view-mode title text.
+/// [onDelete] — fires after user confirms deletion; `null` hides the bin.
 class _EventScreenHeader extends StatelessWidget {
   const _EventScreenHeader({
+    required this.isEditing,
     required this.canEdit,
     required this.hasAccepted,
     this.onDelete,
   });
 
+  final bool isEditing;
   final bool canEdit;
   final bool hasAccepted;
   final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final title = canEdit
+    final title = isEditing
+        ? 'Editing Event'
+        : canEdit
         ? 'Your Event'
         : hasAccepted
         ? 'Event Details'
@@ -162,13 +204,14 @@ class _EventScreenHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: Row(
         children: [
-          if (canEdit)
+          if (canEdit && !isEditing)
             IconButton(
               icon: const Icon(Icons.delete_outline, color: Colors.white),
               onPressed: onDelete,
             )
           else
             const SizedBox(width: 40),
+
           Expanded(
             child: Center(
               child: Text(
@@ -181,6 +224,7 @@ class _EventScreenHeader extends StatelessWidget {
               ),
             ),
           ),
+
           IconButton(
             icon: const Icon(Icons.close, color: Colors.white),
             onPressed: () => Navigator.pop(context),
@@ -192,24 +236,23 @@ class _EventScreenHeader extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Event details (scrollable body)
+// View body
 // ---------------------------------------------------------------------------
 
-/// Scrollable content area showing the event's title, description, and a
-/// frosted-glass details card (times, location, map, invitees).
-class _EventDetails extends StatelessWidget {
-  const _EventDetails({required this.event});
+/// Read-only event details rendered over the blurred background.
+class _ViewBody extends StatelessWidget {
+  const _ViewBody({required this.event});
 
   final MurmrEvent event;
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
+          // ── Title + description ────────────────────────────────────
           Center(
             child: Text(
               event.title.isEmpty ? 'Untitled Event' : event.title,
@@ -221,7 +264,6 @@ class _EventDetails extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
           ),
-
           if (event.description.isNotEmpty) ...[
             const SizedBox(height: 8),
             Center(
@@ -233,111 +275,94 @@ class _EventDetails extends StatelessWidget {
             ),
           ],
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
 
-          // Frosted-glass details card
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.2),
+          // ── When ───────────────────────────────────────────────────
+          const _SectionHeading('When'),
+          const SizedBox(height: 8),
+          _FrostedCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _DetailRow(
+                  icon: Icons.play_arrow,
+                  label: 'Start',
+                  value: formatDateTime(event.startDate, event.startTime),
+                ),
+                if (event.hasEndTime) ...[
+                  const SizedBox(height: 12),
+                  _DetailRow(
+                    icon: Icons.stop,
+                    label: 'End',
+                    value: formatDateTime(event.endDate, event.endTime),
                   ),
-                ),
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _DetailRow(
-                      icon: Icons.play_arrow,
-                      label: 'Start',
-                      value: formatDateTime(event.startDate, event.startTime),
+                ],
+              ],
+            ),
+          ),
+
+          // ── Where ──────────────────────────────────────────────────
+          if (event.location != null) ...[
+            const SizedBox(height: 20),
+            const _SectionHeading('Where?'),
+            const SizedBox(height: 8),
+            _FrostedCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event.location!.displayName.split(',').first.trim(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
                     ),
-
-                    if (event.hasEndTime) ...[
-                      const SizedBox(height: 12),
-                      _DetailRow(
-                        icon: Icons.stop,
-                        label: 'End',
-                        value: formatDateTime(event.endDate, event.endTime),
-                      ),
-                    ],
-
-                    if (event.location != null) ...[
-                      const Divider(height: 24, color: Colors.white24),
-                      _DetailRow(
-                        icon: Icons.location_on,
-                        label: 'Location',
-                        value: event.location!.displayName,
-                      ),
-                      const SizedBox(height: 8),
-                      GestureDetector(
-                        onTap: () => launchMapsForLocation(event.location!),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: StaticMapTile(
-                            lat: event.location!.lat,
-                            lng: event.location!.lng,
-                          ),
-                        ),
-                      ),
-                    ],
-
-                    const Divider(height: 24, color: Colors.white24),
-
-                    // Invitees
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.group,
-                          size: 18,
-                          color: Colors.white.withValues(alpha: 0.8),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Invited (${event.invitedUsers.length})',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              if (event.invitedUsers.isEmpty)
-                                Text(
-                                  'No one else invited',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.6),
-                                  ),
-                                ),
-                              if (event.invitedUsers.isNotEmpty)
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    for (final user in event.invitedUsers)
-                                      _InviteePill(
-                                        name: user.displayName ?? user.userId,
-                                      ),
-                                  ],
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    event.location!.displayName,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.65),
+                      fontSize: 12,
                     ),
-                  ],
-                ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: () => launchMapsForLocation(event.location!),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: StaticMapTile(
+                        lat: event.location!.lat,
+                        lng: event.location!.lng,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+          ],
+
+          // ── Who ────────────────────────────────────────────────────
+          const SizedBox(height: 20),
+          const _SectionHeading('Who?'),
+          const SizedBox(height: 8),
+          _FrostedCard(
+            child: event.invitedUsers.isEmpty
+                ? Text(
+                    'No one else invited yet',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.6),
+                    ),
+                  )
+                : Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final user in event.invitedUsers)
+                        _InviteePill(name: user.displayName ?? user.userId),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -346,54 +371,252 @@ class _EventDetails extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Bottom action bar
+// Edit body
 // ---------------------------------------------------------------------------
 
-/// Bottom bar whose contents differ by role:
+/// Inline edit form: title, description, date/time, location, and invitees.
 ///
-/// - **Creator**: "Edit Event" and "Add Invitees" buttons that open the
-///   creation drawer pre-filled with the existing event, starting at the
-///   relevant step.
-/// - **Invitee (pending)**: Decline (red X) and Accept (check) icon buttons.
-/// - **Invitee (accepted)**: "Withdraw RSVP" button.
-class _BottomActionBar extends ConsumerWidget {
-  const _BottomActionBar({
+/// Sits on a near-opaque white frosted pane so shadcn form components (which
+/// expect a light background) render correctly. Reads from and writes to
+/// [eventDraftProvider]. Text controllers are seeded once from [event] so the
+/// fields show the current values; [onChanged] keeps the draft provider in sync.
+///
+/// The invitees section shows a bounded-height [FriendPickerList] so it can
+/// render inside the outer [SingleChildScrollView].
+///
+/// [event] — original event, used to seed the text controllers once.
+class _EditBody extends HookConsumerWidget {
+  const _EditBody({required this.event});
+
+  final MurmrEvent event;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final draft = ref.watch(eventDraftProvider);
+    final notifier = ref.read(eventDraftProvider.notifier);
+
+    final titleController = useTextEditingController(text: event.title);
+    final descController = useTextEditingController(text: event.description);
+
+    final asyncContacts = ref.watch(contactsProvider);
+    final invitedIds = draft.invitedUsers.map((u) => u.userId).toSet();
+
+    // The parent Stack's BackdropFilter already blurs EventPlaceholderBackground
+    // across the whole screen, so the edit form sits directly on that blurred
+    // gradient — no additional opaque layer needed.
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Title ──────────────────────────────────────────────────
+          shadcn.TextField(
+            placeholder: const Text('Event title'),
+            controller: titleController,
+            onChanged: notifier.setTitle,
+          ),
+
+          const SizedBox(height: 12),
+
+          // ── Description ────────────────────────────────────────────
+          shadcn.TextArea(
+            controller: descController,
+            expandableHeight: true,
+            initialHeight: 80,
+            placeholder: const Text('Add description (optional)'),
+            onChanged: notifier.setDescription,
+          ),
+
+          const SizedBox(height: 16),
+
+          // ── Date / time ────────────────────────────────────────────
+          const DateTimeSummaryRow(),
+
+          const SizedBox(height: 12),
+
+          // ── Location ───────────────────────────────────────────────
+          const LocationSummaryRow(),
+
+          const SizedBox(height: 24),
+
+          // ── Invitees ───────────────────────────────────────────────
+          const Text(
+            'Invitees',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+
+          // FriendPickerList uses ListView internally so it needs a
+          // bounded height when placed inside SingleChildScrollView.
+          SizedBox(
+            height: 280,
+            child: asyncContacts.when(
+              data: (contacts) => FriendPickerList(
+                contacts: contacts,
+                selectedIds: invitedIds,
+                onToggle: notifier.toggleInvite,
+              ),
+              error: (e, _) =>
+                  Center(child: Text('Could not load contacts: $e')),
+              loading: () => const Center(child: CircularProgressIndicator()),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Bottom action bars
+// ---------------------------------------------------------------------------
+
+/// Bottom bar shown to the event creator in view mode.
+///
+/// Both "Edit Event" and "Add Invitees" enter the same inline edit mode which
+/// exposes all fields (details and invitees) in a single scrollable form.
+///
+/// [onEdit] — callback to enter edit mode.
+class _CreatorBottomBar extends StatelessWidget {
+  const _CreatorBottomBar({required this.onEdit});
+
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: shadcn.Button(
+                style: const shadcn.ButtonStyle(
+                  variance: shadcn.ButtonVariance.secondary,
+                  size: shadcn.ButtonSize.large,
+                ),
+                onPressed: onEdit,
+                child: const Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [Icon(shadcn.BootstrapIcons.pencil, size: 16)],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: shadcn.Button(
+                style: const shadcn.ButtonStyle(
+                  variance: shadcn.ButtonVariance.secondary,
+                  size: shadcn.ButtonSize.large,
+                ),
+                onPressed: onEdit,
+                child: const Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [Icon(shadcn.BootstrapIcons.personAdd, size: 16)],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom bar shown to the creator while in edit mode.
+///
+/// "Update" persists metadata via [murmrEventActionsProvider.updateEvent] and
+/// invites any newly selected users via [murmrEventActionsProvider.inviteUsersToEvent],
+/// then pops the route.
+///
+/// "Cancel" discards changes and returns to view mode via [onCancel].
+///
+/// [roomId] — Matrix room ID of the event to update.
+/// [originalEvent] — Event data before editing, used to diff new invitees.
+/// [onCancel] — Exits edit mode without saving.
+class _EditBottomBar extends ConsumerWidget {
+  const _EditBottomBar({
     required this.roomId,
-    required this.event,
-    required this.canEdit,
-    required this.hasAccepted,
+    required this.originalEvent,
+    required this.onCancel,
   });
 
   final String roomId;
-  final MurmrEvent event;
-  final bool canEdit;
-  final bool hasAccepted;
+  final MurmrEvent originalEvent;
+  final VoidCallback onCancel;
 
-  /// Opens the event creation drawer in edit mode, starting at [startPage],
-  /// with [eventDraftProvider] pre-filled from the existing event.
-  void _openEditDrawer(
-    BuildContext context,
-    WidgetRef ref,
-    EventDrawerPage startPage,
-  ) {
-    ref.read(eventCreationPageProvider.notifier).goTo(startPage);
-    shadcn.openDrawer(
-      context: context,
-      builder: (context) {
-        return ProviderScope(
-          overrides: [
-            eventDraftProvider.overrideWith(() {
-              final notifier = EventDraftNotifier();
-              notifier.setInitialEvent(event);
-              return notifier;
-            }),
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final draft = ref.watch(eventDraftProvider);
+    final actions = ref.read(murmrEventActionsProvider);
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: shadcn.Button(
+                style: const shadcn.ButtonStyle(
+                  variance: shadcn.ButtonVariance.secondary,
+                  size: shadcn.ButtonSize.large,
+                ),
+                onPressed: onCancel,
+                child: const Center(child: Text('Cancel')).h4,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: shadcn.Button(
+                style: const shadcn.ButtonStyle(
+                  variance: shadcn.ButtonVariance.primary,
+                  size: shadcn.ButtonSize.large,
+                ),
+                onPressed: () {
+                  // Update event metadata.
+                  actions.updateEvent(roomId, draft);
+
+                  // Invite only users who weren't already in the room.
+                  final originalIds = originalEvent.invitedUsers
+                      .map((u) => u.userId)
+                      .toSet();
+                  final newInvitees = draft.invitedUsers
+                      .where((u) => !originalIds.contains(u.userId))
+                      .toList();
+                  if (newInvitees.isNotEmpty) {
+                    actions.inviteUsersToEvent(roomId, newInvitees);
+                  }
+
+                  Navigator.pop(context);
+                },
+                child: const Center(child: Text('Update')).h4,
+              ),
+            ),
           ],
-          child: EventCreationDrawer(editRoomId: roomId),
-        );
-      },
-      position: shadcn.OverlayPosition.bottom,
+        ),
+      ),
     );
   }
+}
+
+/// Bottom bar shown to invitees: Accept/Decline when pending, Withdraw when
+/// already accepted.
+///
+/// [roomId] — Matrix room ID of the event.
+/// [hasAccepted] — Whether the current user has already joined.
+class _InviteeBottomBar extends ConsumerWidget {
+  const _InviteeBottomBar({required this.roomId, required this.hasAccepted});
+
+  final String roomId;
+  final bool hasAccepted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -403,41 +626,7 @@ class _BottomActionBar extends ConsumerWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: canEdit
-            ? Row(
-                children: [
-                  Expanded(
-                    child: shadcn.Button(
-                      style: const shadcn.ButtonStyle(
-                        variance: shadcn.ButtonVariance.secondary,
-                        size: shadcn.ButtonSize.large,
-                      ),
-                      onPressed: () => _openEditDrawer(
-                        context,
-                        ref,
-                        EventDrawerPage.inputDetails,
-                      ),
-                      child: const Center(child: Text('Edit Event')).h4,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: shadcn.Button(
-                      style: const shadcn.ButtonStyle(
-                        variance: shadcn.ButtonVariance.secondary,
-                        size: shadcn.ButtonSize.large,
-                      ),
-                      onPressed: () => _openEditDrawer(
-                        context,
-                        ref,
-                        EventDrawerPage.inviteUsers,
-                      ),
-                      child: const Center(child: Text('Add Invitees')).h4,
-                    ),
-                  ),
-                ],
-              )
-            : hasAccepted
+        child: hasAccepted
             ? SizedBox(
                 width: double.infinity,
                 child: shadcn.Button(
@@ -489,6 +678,51 @@ class _BottomActionBar extends ConsumerWidget {
 // Small shared widgets
 // ---------------------------------------------------------------------------
 
+/// A small uppercase section heading rendered in muted white.
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        color: Colors.white.withValues(alpha: 0.55),
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.8,
+      ),
+    );
+  }
+}
+
+/// Frosted-glass card used to group related event details in view mode.
+class _FrostedCard extends StatelessWidget {
+  const _FrostedCard({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+          ),
+          padding: const EdgeInsets.all(20),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// A single labelled row in the details card (icon + bold label + value).
 class _DetailRow extends StatelessWidget {
   const _DetailRow({
@@ -526,7 +760,7 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-/// A pill-shaped chip showing a single invitee's display name.
+/// A pill-shaped chip showing a single invitee's display name in view mode.
 class _InviteePill extends StatelessWidget {
   const _InviteePill({required this.name});
 

@@ -192,7 +192,7 @@ class _SelectMembersStep extends ConsumerWidget {
         AppBar(
           title: Center(
             child: shadcn
-                .Text(isEditing ? 'Edit Members' : 'Select Members')
+                .Text(isEditing ? 'Edit Members' : 'Create Group')
                 .h4,
           ),
           leading: shadcn.IconButton(

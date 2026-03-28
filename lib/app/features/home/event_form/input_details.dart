@@ -2,11 +2,9 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:hudl_mobile_app/ui/components/date_time_row.dart';
-import 'package:hudl_mobile_app/ui/components/location_picker.dart';
+import 'package:hudl_mobile_app/ui/components/date_time_summary_row.dart';
+import 'package:hudl_mobile_app/ui/components/location_summary_row.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
-import '../../../../ui/components/compact_date_picker.dart';
-import '../../../../ui/components/compact_time_picker.dart';
 
 /// Step 1 of the event creation/edit flow: title, description, date/time,
 /// and location.
@@ -104,124 +102,12 @@ class InputEventDetails extends HookConsumerWidget {
           ),
           SizedBox(height: 24),
 
-          /// --- Date and time block ---
-          Card(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                /// --- Start ---
-                DateTimeRow(
-                  label: "Start",
-                  datePicker: CompactDatePicker(
-                    value: draftEvent.startDate,
-                    mode: PromptMode.dialog,
-                    stateBuilder: (date) {
-                      if (date.isBefore(DateTime.now())) {
-                        return DateState.disabled;
-                      }
-                      return DateState.enabled;
-                    },
-                    onChanged: (value) {
-                      /// --- Update provider
-                      ref
-                          .read(eventDraftProvider.notifier)
-                          .setStartDate(value!);
-                    },
-                    placeholder: const Text('Date'),
-                  ),
-                  timePicker: CompactTimePicker(
-                    value: draftEvent.startTime,
-                    mode: PromptMode.dialog,
-                    onChanged: (value) {
-                      /// --- Update provider
-                      ref
-                          .read(eventDraftProvider.notifier)
-                          .setStartTime(value!);
-                    },
-                    placeholder: const Text("Time"),
-                  ),
-                ),
+          /// --- Date and time (summary row + dialog) ---
+          const DateTimeSummaryRow(),
+          SizedBox(height: 16),
 
-                const SizedBox(height: 16),
-
-                /// --- End (Animated Expansion) ---
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeInOut,
-                  child: draftEvent.hasEndTime
-                      ? Column(
-                          children: [
-                            DateTimeRow(
-                              label: "End",
-                              datePicker: CompactDatePicker(
-                                value: draftEvent.endDate,
-                                mode: PromptMode.dialog,
-                                stateBuilder: (date) {
-                                  if (date.isBefore(DateTime.now())) {
-                                    return DateState.disabled;
-                                  }
-                                  return DateState.enabled;
-                                },
-                                onChanged: (value) {
-                                  /// --- Update provider
-                                  ref
-                                      .read(eventDraftProvider.notifier)
-                                      .setEndDate(value!);
-                                },
-                                placeholder: const Text('Date'),
-                              ),
-                              timePicker: CompactTimePicker(
-                                value: draftEvent.endTime,
-                                mode: PromptMode.dialog,
-                                onChanged: (value) {
-                                  /// --- Update provider
-                                  ref
-                                      .read(eventDraftProvider.notifier)
-                                      .setEndTime(value!);
-                                },
-                                placeholder: const Text("Time"),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                        )
-                      : const SizedBox.shrink(),
-                ),
-                const SizedBox(height: 8),
-
-                /// --- Toggle ---
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        draftEvent.hasEndTime
-                            ? "Remove end time"
-                            : "Add end time",
-                        style: TextStyle(fontSize: 14),
-                      ),
-                    ),
-                    Switch(
-                      value: draftEvent.hasEndTime,
-                      onChanged: (_) {
-                        /// Optional end time visible
-                        ref.read(eventDraftProvider.notifier).toggleEndTime();
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 24),
-
-          /// --- Event location ---
-          LocationPicker(
-            value: draftEvent.location,
-            onChanged: (loc) {
-              ref.read(eventDraftProvider.notifier).setLocation(loc);
-            },
-          ),
+          /// --- Event location (summary row + dialog) ---
+          const LocationSummaryRow(),
           const SizedBox(height: 24),
 
           /// In edit mode: save changes to the existing room and close.
