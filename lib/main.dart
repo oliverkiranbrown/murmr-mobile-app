@@ -1,4 +1,5 @@
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
+import 'package:hudl_mobile_app/ui/tokens/colours.dart';
 import 'package:hudl_mobile_app/ui/tokens/typography.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
@@ -33,8 +34,8 @@ class MyApp extends ConsumerWidget {
         routerConfig: router,
         title: 'Murmr: actually *social* media',
         theme: ThemeData(
-          colorScheme: ColorSchemes.lightZinc,
-          typography: typography
+          colorScheme: MurmrColorSchemes.warmPeach,
+          typography: typography,
         ),
       ),
       error: (e, _) => ShadcnApp(

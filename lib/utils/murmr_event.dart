@@ -49,6 +49,16 @@ class MurmrEvent {
   /// List of users who have been invited to (or have joined) the event room.
   final List<Profile> invitedUsers;
 
+  /// Optional external link URL (e.g. a ticket purchase page).
+  ///
+  /// Empty string indicates no link has been set.
+  final String linkUrl;
+
+  /// Optional display label for [linkUrl] (e.g. "Buy Tickets").
+  ///
+  /// Falls back to [linkUrl] when empty.
+  final String linkLabel;
+
   /// Creates an immutable [MurmrEvent].
   ///
   /// All fields are optional; unset fields default to empty strings, `null`,
@@ -63,6 +73,8 @@ class MurmrEvent {
     this.endTime,
     this.hasEndTime = false,
     this.invitedUsers = const [],
+    this.linkUrl = '',
+    this.linkLabel = '',
   });
 
   /// Returns a copy of this event with the specified fields replaced.
@@ -82,6 +94,8 @@ class MurmrEvent {
     TimeOfDay? endTime,
     bool? hasEndTime,
     List<Profile>? invitedUsers,
+    String? linkUrl,
+    String? linkLabel,
   }) {
     return MurmrEvent(
       title: title ?? this.title,
@@ -97,6 +111,8 @@ class MurmrEvent {
       endTime: endTime ?? this.endTime,
       hasEndTime: hasEndTime ?? this.hasEndTime,
       invitedUsers: invitedUsers ?? this.invitedUsers,
+      linkUrl: linkUrl ?? this.linkUrl,
+      linkLabel: linkLabel ?? this.linkLabel,
     );
   }
 
@@ -121,6 +137,8 @@ class MurmrEvent {
           : {"hour": endTime?.hour, "minute": endTime?.minute},
       "hasEndTime": hasEndTime,
       "invitedUsers": profileToIds(invitedUsers),
+      "linkUrl": linkUrl,
+      "linkLabel": linkLabel,
     };
   }
 
@@ -162,6 +180,8 @@ class MurmrEvent {
             )
           : null,
       hasEndTime: json["hasEndTime"] as bool? ?? false,
+      linkUrl: json["linkUrl"] as String? ?? '',
+      linkLabel: json["linkLabel"] as String? ?? '',
     );
   }
 
@@ -177,6 +197,8 @@ class MurmrEvent {
     if (endDate != other.endDate) return false;
     if (endTime != other.endTime) return false;
     if (hasEndTime != other.hasEndTime) return false;
+    if (linkUrl != other.linkUrl) return false;
+    if (linkLabel != other.linkLabel) return false;
     if (invitedUsers.length != other.invitedUsers.length) return false;
     for (int i = 0; i < invitedUsers.length; i++) {
       if (invitedUsers[i].userId != other.invitedUsers[i].userId) return false;
@@ -194,6 +216,8 @@ class MurmrEvent {
     endDate,
     endTime,
     hasEndTime,
+    linkUrl,
+    linkLabel,
     Object.hashAll(invitedUsers.map((p) => p.userId)),
   );
 
@@ -297,6 +321,8 @@ class MurmrEvent {
       endTime: endTime,
       hasEndTime: murmrJson["hasEndTime"] as bool? ?? false,
       invitedUsers: invitedUsers,
+      linkUrl: murmrJson["linkUrl"] as String? ?? '',
+      linkLabel: murmrJson["linkLabel"] as String? ?? '',
     );
   }
 }

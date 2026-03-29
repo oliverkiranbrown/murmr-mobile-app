@@ -4,7 +4,6 @@ import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/friend_group.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/murmr_location.dart';
-import 'package:hudl_mobile_app/utils/pixel_art_generator.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
@@ -55,6 +54,28 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   /// Side effect: updates [state] and triggers a UI rebuild.
   void setLocation(MurmrLocation? value) {
     state = state.copyWith(location: value);
+  }
+
+  // -----------------------
+  // Link
+  // -----------------------
+
+  /// Updates the external link URL of the draft event.
+  ///
+  /// [value] — the URL string, or empty string to clear.
+  ///
+  /// Side effect: updates [state] and triggers a UI rebuild.
+  void setLinkUrl(String value) {
+    state = state.copyWith(linkUrl: value);
+  }
+
+  /// Updates the display label for the external link.
+  ///
+  /// [value] — the label string, or empty string to clear.
+  ///
+  /// Side effect: updates [state] and triggers a UI rebuild.
+  void setLinkLabel(String value) {
+    state = state.copyWith(linkLabel: value);
   }
 
   // -----------------------
@@ -220,25 +241,20 @@ class MurmrEventActions {
   MurmrEventActions(this.ref);
   final Ref ref;
 
-  /// Creates a new murmr event room and auto-generates a pixel-art cover image.
+  /// Creates a new murmr event room.
   ///
   /// [event] — the event data to persist as Matrix room state.
-  ///
-  /// After creating the room the method generates a seeded pixel mosaic using
-  /// the current timestamp and uploads it as the room avatar so all members
-  /// (and the home feed thumbnail) see the same image immediately.
   ///
   /// Side effects: resets [eventDraftProvider], invalidates [murmrEventsProvider],
   /// and navigates the creation drawer back to the input-details page.
   ///
-  /// Throws [MatrixException] if the server rejects room creation or the
-  /// avatar upload.
+  /// Throws [MatrixException] if the server rejects room creation.
   Future<void> sendEvent(MurmrEvent event) async {
     final matrix = await ref.read(matrixServiceProvider.future);
 
     final invitees = profileToIds(event.invitedUsers);
 
-    final roomId = await matrix.client.createRoom(
+    await matrix.client.createRoom(
       creationContent: {"type": "coop.murmr.event"},
       initialState: [
         StateEvent(
@@ -251,10 +267,6 @@ class MurmrEventActions {
       name: event.title,
       topic: event.description,
     );
-
-    // Generate and upload a pixel-art cover immediately so the image is
-    // available to all members without a separate step.
-    await _generateAndUploadCover(matrix.client, roomId);
 
     /// --- Reset event form
     ref.read(eventDraftProvider.notifier).reset();
@@ -286,41 +298,6 @@ class MurmrEventActions {
     );
 
     ref.invalidate(murmrEventsProvider);
-  }
-
-  /// Generates a new pixel-art cover image for an existing event and uploads
-  /// it as the room avatar, replacing any previous image.
-  ///
-  /// [roomId] — the Matrix room ID of the event.
-  ///
-  /// Uses the current timestamp as seed so each call produces a distinct image.
-  ///
-  /// Side effect: invalidates [roomAvatarProvider] for [roomId] so the UI
-  /// refreshes immediately.
-  ///
-  /// Throws [MatrixException] if the upload or avatar state update fails.
-  /// Throws [StateError] if the room is not found in the local cache.
-  Future<void> regenerateEventImage(String roomId) async {
-    final matrix = await ref.read(matrixServiceProvider.future);
-    await _generateAndUploadCover(matrix.client, roomId);
-    ref.invalidate(roomAvatarProvider(roomId));
-  }
-
-  /// Generates a pixel mosaic and uploads it as the room avatar.
-  ///
-  /// [client] — the active Matrix client.
-  /// [roomId] — the target room.
-  ///
-  /// Uses [DateTime.now] as seed so repeated calls yield different images.
-  Future<void> _generateAndUploadCover(Client client, String roomId) async {
-    final room = client.getRoomById(roomId);
-    if (room == null) throw StateError('Event room $roomId not found');
-
-    final bytes = await generatePixelMosaic(
-      seed: DateTime.now().millisecondsSinceEpoch,
-    );
-
-    await room.setAvatar(MatrixFile(bytes: bytes, name: 'event_cover.png'));
   }
 
   /// Accept an event invite by joining the room.

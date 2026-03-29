@@ -39,11 +39,7 @@ class DateTimeSummaryRow extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
-            Icon(
-              Icons.calendar_today,
-              size: 18,
-              color: Colors.white.withValues(alpha: 0.8),
-            ),
+            Icon(Icons.calendar_today, size: 18, color: Color(0xFF797D86)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -56,25 +52,24 @@ class DateTimeSummaryRow extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 14,
                       color: draft.startDate == null
-                          ? Colors.white.withValues(alpha: 0.45)
-                          : Colors.white,
+                          ? const Color(0xFF797D86)
+                          : const Color(0xFF18191B),
                     ),
                   ),
                   if (endText != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       'End: $endText',
-                      style: const TextStyle(fontSize: 14, color: Colors.white),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF18191B),
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: Colors.white.withValues(alpha: 0.5),
-            ),
+            Icon(Icons.chevron_right, size: 18, color: Color(0xFF797D86)),
           ],
         ),
       ),

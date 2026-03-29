@@ -4,7 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/ui/components/date_time_summary_row.dart';
-import 'package:hudl_mobile_app/ui/components/frosted_card.dart';
+import 'package:hudl_mobile_app/ui/components/link_summary_row.dart';
 import 'package:hudl_mobile_app/ui/components/location_summary_row.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
@@ -46,12 +46,15 @@ class InputEventDetails extends HookConsumerWidget {
           _DrawerHeader(
             title: editRoomId != null ? 'Edit Event' : 'Create Event',
             leading: IconButton(
-              icon: const Icon(Icons.close, color: Colors.white),
+              icon: const Icon(Icons.close, color: Color(0xFF18191B)),
               onPressed: () => shadcn.closeDrawer(context),
             ),
             trailing: editRoomId == null
                 ? IconButton(
-                    icon: const Icon(Icons.chevron_right, color: Colors.white),
+                    icon: const Icon(
+                      Icons.chevron_right,
+                      color: Color(0xFF18191B),
+                    ),
                     onPressed: () => ref
                         .read(eventCreationPageProvider.notifier)
                         .goTo(EventDrawerPage.inviteUsers),
@@ -59,37 +62,17 @@ class InputEventDetails extends HookConsumerWidget {
                 : null,
           ),
 
-          // ── Title + description ─────────────────────────────────────
-          FrostedCard(
-            child: Column(
-              children: [
-                shadcn.TextField(
-                  placeholder: const Text(
-                    'Event title',
-                    style: TextStyle(color: Colors.white54),
-                  ),
-                  onChanged: (value) =>
-                      ref.read(eventDraftProvider.notifier).setTitle(value),
-                  controller: titleController,
-                ),
-                const SizedBox(height: 8),
-                shadcn.TextArea(
-                  textAlignVertical: TextAlignVertical.top,
-                  placeholder: const Text(
-                    'Add description (optional)',
-                    style: TextStyle(color: Colors.white54),
-                  ),
-                  expandableHeight: true,
-                  initialHeight: 80,
-                  onChanged: (value) => ref
-                      .read(eventDraftProvider.notifier)
-                      .setDescription(value),
-                  controller: descriptionController,
-                ),
-              ],
+          // ── Title ───────────────────────────────────────────────────
+          shadcn.TextField(
+            placeholder: const Text(
+              'Event title',
+              style: TextStyle(color: Color(0xFF797D86)),
             ),
+            onChanged: (value) =>
+                ref.read(eventDraftProvider.notifier).setTitle(value),
+            controller: titleController,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
           // ── Date & time ─────────────────────────────────────────────
           const DateTimeSummaryRow(),
@@ -97,7 +80,28 @@ class InputEventDetails extends HookConsumerWidget {
 
           // ── Location ────────────────────────────────────────────────
           const LocationSummaryRow(),
+          const SizedBox(height: 12),
+
+          // ── Link ─────────────────────────────────────────────────────
+          const LinkSummaryRow(),
+          const SizedBox(height: 12),
+
+          // ── Description ──────────────────────────────────────────────
+          shadcn.TextArea(
+            textAlignVertical: TextAlignVertical.top,
+            placeholder: const Text(
+              'Add description (optional)',
+              style: TextStyle(color: Color(0xFF797D86)),
+            ),
+            expandableHeight: true,
+            initialHeight: 80,
+            onChanged: (value) =>
+                ref.read(eventDraftProvider.notifier).setDescription(value),
+            controller: descriptionController,
+          ),
           const SizedBox(height: 24),
+
+          Spacer(),
 
           // ── Action button ───────────────────────────────────────────
           if (editRoomId != null)
@@ -127,18 +131,13 @@ class InputEventDetails extends HookConsumerWidget {
                 width: double.infinity,
                 child: shadcn.Button(
                   style: const shadcn.ButtonStyle(
-                    variance: shadcn.ButtonVariance.secondary,
+                    variance: shadcn.ButtonVariance.primary,
                     size: shadcn.ButtonSize.large,
                   ),
                   onPressed: () => ref
                       .read(eventCreationPageProvider.notifier)
                       .goTo(EventDrawerPage.inviteUsers),
-                  child: const Center(
-                    child: Text(
-                      'Invite Friends',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
+                  child: const Center(child: Text('Invite')).h4
                 ),
               ),
             ),
@@ -155,8 +154,7 @@ class InputEventDetails extends HookConsumerWidget {
 /// A header row used across all event creation drawer steps.
 ///
 /// Renders a close/back [leading] icon on the left, a centred [title], and an
-/// optional [trailing] icon on the right. All text and icons are white to sit
-/// correctly over the blurred pixel-art background.
+/// optional [trailing] icon on the right.
 ///
 /// [title] — the page title shown centred in the header.
 /// [leading] — the leading icon button (e.g. close or back).
@@ -185,7 +183,7 @@ class _DrawerHeader extends StatelessWidget {
               child: Text(
                 title,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: Color(0xFF18191B),
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                 ),

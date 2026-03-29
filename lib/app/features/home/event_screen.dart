@@ -1,12 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/contact_providers.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
 import 'package:hudl_mobile_app/ui/components/date_time_summary_row.dart';
-import 'package:hudl_mobile_app/ui/components/event_background.dart';
 import 'package:hudl_mobile_app/ui/components/location_summary_row.dart';
 import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
 import 'package:hudl_mobile_app/ui/components/static_map_tile.dart';
@@ -92,82 +89,56 @@ class _EventScreenBody extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isEditing = useState(false);
-    final isRegenerating = useState(false);
 
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          EventBackground(roomId: roomId),
-
-          // Blur and darken so content is legible.
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: Container(color: Colors.black.withValues(alpha: 0.45)),
-          ),
-
-          SafeArea(
-            child: Column(
-              children: [
-                _EventScreenHeader(
-                  isEditing: isEditing.value,
-                  canEdit: canEdit,
-                  hasAccepted: hasAccepted,
-                  isRegenerating: isRegenerating.value,
-                  onRegenerate: canEdit && !isEditing.value
-                      ? () async {
-                          isRegenerating.value = true;
-                          try {
-                            await ref
-                                .read(murmrEventActionsProvider)
-                                .regenerateEventImage(roomId);
-                          } finally {
-                            isRegenerating.value = false;
-                          }
-                        }
-                      : null,
-                  onDelete: canEdit && !isEditing.value
-                      ? () => showConfirmDialog(
-                          context: context,
-                          title: 'Cancel Event',
-                          description:
-                              'Are you sure you want to cancel this event? All invitees will be removed.',
-                          confirmLabel: 'Yes, cancel event',
-                          cancelLabel: 'No, keep it',
-                          onConfirm: () {
-                            Navigator.pop(context);
-                            ref
-                                .read(murmrEventActionsProvider)
-                                .cancelEvent(roomId);
-                          },
-                        )
-                      : null,
-                ),
-                const Divider(height: 1, color: Colors.white24),
-
-                Expanded(
-                  child: isEditing.value
-                      ? _EditBody(event: event)
-                      : _ViewBody(event: event),
-                ),
-
-                const Divider(height: 1, color: Colors.white24),
-
-                if (canEdit)
-                  isEditing.value
-                      ? _EditBottomBar(
-                          roomId: roomId,
-                          originalEvent: event,
-                          onCancel: () => isEditing.value = false,
-                        )
-                      : _CreatorBottomBar(onEdit: () => isEditing.value = true)
-                else
-                  _InviteeBottomBar(roomId: roomId, hasAccepted: hasAccepted),
-              ],
+      backgroundColor: const Color(0xFFFEF6E7), // soft-peach-50
+      body: SafeArea(
+        child: Column(
+          children: [
+            _EventScreenHeader(
+              isEditing: isEditing.value,
+              canEdit: canEdit,
+              hasAccepted: hasAccepted,
+              onDelete: canEdit && !isEditing.value
+                  ? () => showConfirmDialog(
+                      context: context,
+                      title: 'Cancel Event',
+                      description:
+                          'Are you sure you want to cancel this event? All invitees will be removed.',
+                      confirmLabel: 'Yes, cancel event',
+                      cancelLabel: 'No, keep it',
+                      onConfirm: () {
+                        Navigator.pop(context);
+                        ref.read(murmrEventActionsProvider).cancelEvent(roomId);
+                      },
+                    )
+                  : null,
             ),
-          ),
-        ],
+            const Divider(
+              height: 1,
+              color: Color(0xFFFBDA9D),
+            ), // soft-peach-200
+
+            Expanded(
+              child: isEditing.value
+                  ? _EditBody(event: event)
+                  : _ViewBody(event: event),
+            ),
+
+            const Divider(height: 1, color: Color(0xFFFBDA9D)),
+
+            if (canEdit)
+              isEditing.value
+                  ? _EditBottomBar(
+                      roomId: roomId,
+                      originalEvent: event,
+                      onCancel: () => isEditing.value = false,
+                    )
+                  : _CreatorBottomBar(onEdit: () => isEditing.value = true)
+            else
+              _InviteeBottomBar(roomId: roomId, hasAccepted: hasAccepted),
+          ],
+        ),
       ),
     );
   }
@@ -195,16 +166,12 @@ class _EventScreenHeader extends StatelessWidget {
     required this.isEditing,
     required this.canEdit,
     required this.hasAccepted,
-    required this.isRegenerating,
-    this.onRegenerate,
     this.onDelete,
   });
 
   final bool isEditing;
   final bool canEdit;
   final bool hasAccepted;
-  final bool isRegenerating;
-  final VoidCallback? onRegenerate;
   final VoidCallback? onDelete;
 
   @override
@@ -222,28 +189,9 @@ class _EventScreenHeader extends StatelessWidget {
       child: Row(
         children: [
           if (canEdit && !isEditing)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: isRegenerating
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.shuffle, color: Colors.white),
-                  tooltip: 'New image',
-                  onPressed: isRegenerating ? null : onRegenerate,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.white),
-                  onPressed: onDelete,
-                ),
-              ],
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Color(0xFF18191B)),
+              onPressed: onDelete,
             )
           else
             const SizedBox(width: 40),
@@ -253,7 +201,7 @@ class _EventScreenHeader extends StatelessWidget {
               child: Text(
                 title,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: Color(0xFF18191B),
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                 ),
@@ -262,7 +210,7 @@ class _EventScreenHeader extends StatelessWidget {
           ),
 
           IconButton(
-            icon: const Icon(Icons.close, color: Colors.white),
+            icon: const Icon(Icons.close, color: Color(0xFF18191B)),
             onPressed: () => Navigator.pop(context),
           ),
         ],
@@ -293,7 +241,7 @@ class _ViewBody extends StatelessWidget {
             child: Text(
               event.title.isEmpty ? 'Untitled Event' : event.title,
               style: const TextStyle(
-                color: Colors.white,
+                color: Color(0xFF18191B),
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),
@@ -305,7 +253,7 @@ class _ViewBody extends StatelessWidget {
             Center(
               child: Text(
                 event.description,
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
+                style: const TextStyle(color: Color(0xFF49505A)),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -349,15 +297,15 @@ class _ViewBody extends StatelessWidget {
                   Text(
                     event.location!.displayName.split(',').first.trim(),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF18191B),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     event.location!.displayName,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.65),
+                    style: const TextStyle(
+                      color: Color(0xFF797D86),
                       fontSize: 12,
                     ),
                     maxLines: 2,
@@ -385,11 +333,9 @@ class _ViewBody extends StatelessWidget {
           const SizedBox(height: 8),
           _FrostedCard(
             child: event.invitedUsers.isEmpty
-                ? Text(
+                ? const Text(
                     'No one else invited yet',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
-                    ),
+                    style: TextStyle(color: Color(0xFF797D86)),
                   )
                 : Wrap(
                     spacing: 6,
@@ -437,9 +383,6 @@ class _EditBody extends HookConsumerWidget {
     final asyncContacts = ref.watch(contactsProvider);
     final invitedIds = draft.invitedUsers.map((u) => u.userId).toSet();
 
-    // The parent Stack's BackdropFilter already blurs the EventBackground
-    // across the whole screen, so the edit form sits directly on that blurred
-    // image — no additional opaque layer needed.
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -724,7 +667,7 @@ class _SectionHeading extends StatelessWidget {
     return Text(
       text,
       style: TextStyle(
-        color: Colors.white.withValues(alpha: 0.55),
+        color: Color(0xFF797D86),
         fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.8,
@@ -733,28 +676,22 @@ class _SectionHeading extends StatelessWidget {
   }
 }
 
-/// Frosted-glass card used to group related event details in view mode.
+/// Card used to group related event details in view mode.
 class _FrostedCard extends StatelessWidget {
   const _FrostedCard({required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-          ),
-          padding: const EdgeInsets.all(20),
-          child: child,
-        ),
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDEDCE), // soft-peach-100
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFBDA9D)), // soft-peach-200
       ),
+      padding: const EdgeInsets.all(20),
+      child: child,
     );
   }
 }
@@ -775,21 +712,18 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: Colors.white.withValues(alpha: 0.8)),
+        Icon(icon, size: 18, color: Color(0xFF797D86)),
         const SizedBox(width: 8),
         Text(
           '$label:',
           style: const TextStyle(
-            color: Colors.white,
+            color: Color(0xFF18191B),
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            value,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
-          ),
+          child: Text(value, style: const TextStyle(color: Color(0xFF49505A))),
         ),
       ],
     );
@@ -807,13 +741,13 @@ class _InviteePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: const Color(0xFFFDEDCE), // soft-peach-100
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+        border: Border.all(color: const Color(0xFFF7B53B)), // soft-peach-400
       ),
       child: Text(
         name,
-        style: const TextStyle(color: Colors.white, fontSize: 13),
+        style: const TextStyle(color: Color(0xFF18191B), fontSize: 13),
       ),
     );
   }

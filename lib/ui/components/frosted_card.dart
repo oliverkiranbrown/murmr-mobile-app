@@ -1,13 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
-/// A frosted-glass card used to group content over blurred dark backgrounds.
+/// A warm card used to group content on light (soft-peach) backgrounds.
 ///
-/// Renders a [BackdropFilter] blur behind a semi-transparent white container
-/// with a subtle white border — matching the aesthetic of the event detail
-/// screen. Use this wherever content needs to "float" over a blurred
-/// pixel-art or gradient background.
+/// Renders a rounded container with a soft-peach-100 fill and a
+/// soft-peach-200 border, consistent with the app's warm palette.
 ///
 /// [child] — the content to display inside the card.
 /// [padding] — inner padding; defaults to 20 px on all sides.
@@ -27,21 +23,15 @@ class FrostedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-          ),
-          padding: padding ?? const EdgeInsets.all(20),
-          child: child,
-        ),
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDEDCE), // soft-peach-100
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: const Color(0xFFFBDA9D)), // soft-peach-200
       ),
+      padding: padding ?? const EdgeInsets.all(20),
+      child: child,
     );
   }
 }

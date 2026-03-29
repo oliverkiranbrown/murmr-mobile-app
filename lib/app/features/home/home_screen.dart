@@ -150,7 +150,7 @@ class HomeScreen extends HookConsumerWidget {
                   itemBuilder: (context, index) {
                     final (event, roomId, canEdit, hasAccepted) = events[index];
                     return Padding(
-                      padding: EdgeInsets.only(bottom: 12),
+                      padding: EdgeInsets.all(5),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(6),
                         onTap: () => context.push(
@@ -164,7 +164,6 @@ class HomeScreen extends HookConsumerWidget {
                         ),
                         child: MurmrEventCard(
                           event: event,
-                          roomId: roomId,
                           canEdit: canEdit,
                           hasAccepted: hasAccepted,
                           onAccept: () => ref
@@ -194,9 +193,7 @@ class HomeScreen extends HookConsumerWidget {
           shadcn.openDrawer(
             context: context,
             builder: (context) {
-              return EventCreationDrawer(
-                previewSeed: DateTime.now().millisecondsSinceEpoch,
-              );
+              return const EventCreationDrawer();
             },
             position: shadcn.OverlayPosition.bottom,
           );

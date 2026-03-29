@@ -132,7 +132,7 @@ class SettingsScreen extends HookConsumerWidget {
                     },
                   ),
                   _BasicSettingsRow(
-                    label: 'Share app',
+                    label: 'Share',
                     onTap: () => showShareAppSheet(context),
                   ),
                   _BasicSettingsRow(

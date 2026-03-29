@@ -60,7 +60,10 @@ class InviteFriends extends HookConsumerWidget {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.chevron_left, color: Colors.white),
+                  icon: const Icon(
+                    Icons.chevron_left,
+                    color: Color(0xFF18191B),
+                  ),
                   onPressed: () => ref
                       .read(eventCreationPageProvider.notifier)
                       .goTo(EventDrawerPage.inputDetails),
@@ -70,7 +73,7 @@ class InviteFriends extends HookConsumerWidget {
                     child: Text(
                       'Invite Friends',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF18191B),
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -78,7 +81,10 @@ class InviteFriends extends HookConsumerWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right, color: Colors.white),
+                  icon: const Icon(
+                    Icons.chevron_right,
+                    color: Color(0xFF18191B),
+                  ),
                   onPressed: () => ref
                       .read(eventCreationPageProvider.notifier)
                       .goTo(EventDrawerPage.confirmation),
@@ -94,7 +100,7 @@ class InviteFriends extends HookConsumerWidget {
               child: Text(
                 'GROUPS',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.55),
+                  color: Color(0xFF18191B).withValues(alpha: 0.55),
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.8,
@@ -117,7 +123,7 @@ class InviteFriends extends HookConsumerWidget {
             child: Text(
               'FRIENDS',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.55),
+                color: Color(0xFF18191B).withValues(alpha: 0.55),
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.8,
@@ -136,7 +142,7 @@ class InviteFriends extends HookConsumerWidget {
                 error: (e, _) => Center(
                   child: Text(
                     'Error: $e',
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: Color(0xFF18191B)),
                   ),
                 ),
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -145,7 +151,7 @@ class InviteFriends extends HookConsumerWidget {
           ),
 
           const SizedBox(height: 16),
-          Divider(color: Colors.white.withValues(alpha: 0.2)),
+          Divider(color: Color(0xFF18191B).withValues(alpha: 0.2)),
           const SizedBox(height: 12),
 
           // ── Invitees summary ────────────────────────────────────────
@@ -153,7 +159,7 @@ class InviteFriends extends HookConsumerWidget {
             child: Text(
               'Invitees (${invitedUsers.length})',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.7),
+                color: Color(0xFF18191B).withValues(alpha: 0.7),
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
@@ -193,13 +199,13 @@ class InviteFriends extends HookConsumerWidget {
                       ),
                       trailing: Icon(
                         Icons.cancel,
-                        color: Colors.white.withValues(alpha: 0.5),
+                        color: Color(0xFF18191B).withValues(alpha: 0.5),
                         size: 18,
                       ),
                       title: Text(
                         p.displayName ?? p.userId,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFF18191B),
                           fontSize: 13,
                         ),
                       ),
@@ -236,7 +242,7 @@ class InviteFriends extends HookConsumerWidget {
                 child: Center(
                   child: Text(
                     editRoomId != null ? 'Save Invitees' : 'Confirm selection',
-                  ),
+                  ).h4,
                 ),
               ),
             ),
@@ -312,14 +318,14 @@ class _GroupInviteTile extends ConsumerWidget {
                   Text(
                     group.name,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF18191B),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   Text(
                     subtitle,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.55),
+                      color: Color(0xFF18191B).withValues(alpha: 0.55),
                       fontSize: 12,
                     ),
                   ),
@@ -339,7 +345,7 @@ class _GroupInviteTile extends ConsumerWidget {
                     : Icon(
                         Icons.group_add_outlined,
                         key: const ValueKey('unchecked'),
-                        color: Colors.white.withValues(alpha: 0.7),
+                        color: Color(0xFF18191B).withValues(alpha: 0.7),
                       ),
               ),
             ),

@@ -38,11 +38,7 @@ class LocationSummaryRow extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
-            Icon(
-              Icons.location_on,
-              size: 18,
-              color: Colors.white.withValues(alpha: 0.8),
-            ),
+            Icon(Icons.location_on, size: 18, color: Color(0xFF797D86)),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -50,18 +46,14 @@ class LocationSummaryRow extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 14,
                   color: shortName == null
-                      ? Colors.white.withValues(alpha: 0.45)
-                      : Colors.white,
+                      ? const Color(0xFF797D86)
+                      : const Color(0xFF18191B),
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: Colors.white.withValues(alpha: 0.5),
-            ),
+            Icon(Icons.chevron_right, size: 18, color: Color(0xFF797D86)),
           ],
         ),
       ),

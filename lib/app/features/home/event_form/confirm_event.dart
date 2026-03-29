@@ -33,7 +33,10 @@ class ConfirmEvent extends HookConsumerWidget {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.chevron_left, color: Colors.white),
+                  icon: const Icon(
+                    Icons.chevron_left,
+                    color: Color(0xFF18191B),
+                  ),
                   onPressed: () => ref
                       .read(eventCreationPageProvider.notifier)
                       .goTo(EventDrawerPage.inviteUsers),
@@ -43,7 +46,7 @@ class ConfirmEvent extends HookConsumerWidget {
                     child: Text(
                       'Confirm Event',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF18191B),
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -51,7 +54,7 @@ class ConfirmEvent extends HookConsumerWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.send, color: Colors.white),
+                  icon: const Icon(Icons.send, color: Color(0xFF18191B)),
                   onPressed: () => ref
                       .read(eventCreationPageProvider.notifier)
                       .goTo(EventDrawerPage.confirmation),
@@ -72,7 +75,7 @@ class ConfirmEvent extends HookConsumerWidget {
                         ? 'Untitled Event'
                         : draftEvent.title,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF18191B),
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -87,14 +90,17 @@ class ConfirmEvent extends HookConsumerWidget {
                     child: Text(
                       draftEvent.description,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.75),
+                        color: Color(0xFF18191B).withValues(alpha: 0.75),
                       ),
                       textAlign: TextAlign.center,
                     ),
                   ),
                 ],
 
-                Divider(height: 28, color: Colors.white.withValues(alpha: 0.2)),
+                Divider(
+                  height: 28,
+                  color: Color(0xFF18191B).withValues(alpha: 0.2),
+                ),
 
                 // Start time
                 _SummaryRow(
@@ -123,7 +129,7 @@ class ConfirmEvent extends HookConsumerWidget {
                 if (draftEvent.location != null) ...[
                   Divider(
                     height: 24,
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Color(0xFF18191B).withValues(alpha: 0.2),
                   ),
                   _SummaryRow(
                     icon: Icons.location_on,
@@ -135,15 +141,33 @@ class ConfirmEvent extends HookConsumerWidget {
                   ),
                 ],
 
+                // Link
+                if (draftEvent.linkUrl.isNotEmpty) ...[
+                  Divider(
+                    height: 24,
+                    color: Color(0xFF18191B).withValues(alpha: 0.2),
+                  ),
+                  _SummaryRow(
+                    icon: Icons.link,
+                    label: 'Link',
+                    value: draftEvent.linkLabel.isNotEmpty
+                        ? draftEvent.linkLabel
+                        : draftEvent.linkUrl,
+                  ),
+                ],
+
                 // Invitees
-                Divider(height: 24, color: Colors.white.withValues(alpha: 0.2)),
+                Divider(
+                  height: 24,
+                  color: Color(0xFF18191B).withValues(alpha: 0.2),
+                ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       Icons.group,
                       size: 18,
-                      color: Colors.white.withValues(alpha: 0.8),
+                      color: Color(0xFF18191B).withValues(alpha: 0.8),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -151,7 +175,9 @@ class ConfirmEvent extends HookConsumerWidget {
                           ? Text(
                               'No one invited yet',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.55),
+                                color: Color(
+                                  0xFF18191B,
+                                ).withValues(alpha: 0.55),
                               ),
                             )
                           : Wrap(
@@ -188,7 +214,7 @@ class ConfirmEvent extends HookConsumerWidget {
                   ref.read(murmrEventActionsProvider).sendEvent(draftEvent);
                   shadcn.closeDrawer(context);
                 },
-                child: const Center(child: Text('Send')),
+                child: const Center(child: Text('Send')).h4,
               ),
             ),
           ),
@@ -220,12 +246,12 @@ class _SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: Colors.white.withValues(alpha: 0.8)),
+        Icon(icon, size: 18, color: Color(0xFF18191B).withValues(alpha: 0.8)),
         const SizedBox(width: 8),
         Text(
           '$label:',
           style: const TextStyle(
-            color: Colors.white,
+            color: Color(0xFF18191B),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -233,7 +259,7 @@ class _SummaryRow extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+            style: TextStyle(color: Color(0xFF18191B).withValues(alpha: 0.85)),
           ),
         ),
       ],
@@ -252,13 +278,13 @@ class _InviteePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: const Color(0xFFFDEDCE), // soft-peach-100
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+        border: Border.all(color: const Color(0xFFF7B53B)), // soft-peach-400
       ),
       child: Text(
         name,
-        style: const TextStyle(color: Colors.white, fontSize: 13),
+        style: const TextStyle(color: Color(0xFF18191B), fontSize: 13),
       ),
     );
   }

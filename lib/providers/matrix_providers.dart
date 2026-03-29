@@ -230,34 +230,6 @@ class RoomAvatarNotifier extends AsyncNotifier<FileResponse?> {
   }
 }
 
-/// Provides the full-resolution avatar content for a Matrix room [roomId].
-///
-/// Unlike [roomAvatarProvider] (which returns a 50×50 thumbnail), this
-/// fetches the original upload so it renders crisply at any display size.
-/// Use this for full-screen backgrounds and card banners; use
-/// [roomAvatarProvider] only where a tiny preview is acceptable.
-///
-/// Returns null while loading or if the room has no avatar.
-final roomAvatarFullProvider = AsyncNotifierProvider.autoDispose
-    .family<RoomAvatarFullNotifier, FileResponse?, String>(
-      RoomAvatarFullNotifier.new,
-    );
-
-/// Notifier for [roomAvatarFullProvider].
-class RoomAvatarFullNotifier extends AsyncNotifier<FileResponse?> {
-  RoomAvatarFullNotifier(this.roomId);
-  final String roomId;
-
-  @override
-  FutureOr<FileResponse?> build() async {
-    ref.watch(matrixSyncProvider);
-
-    final matrix = await ref.watch(matrixServiceProvider.future);
-
-    return fetchRoomAvatarContent(matrix.client, roomId);
-  }
-}
-
 /// Provides the full [Profile] for any [userId] from the local Matrix cache.
 final profileProvider = AsyncNotifierProvider.autoDispose
     .family<ProfileNotifier, Profile, String>(ProfileNotifier.new);
