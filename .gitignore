@@ -45,5 +45,5 @@ app.*.map.json
 /android/app/release
 
 # Claude stuff (trying out for now! Venture into the unknown!)
-#.claude/
+.claude/worktrees 
 #CLAUDE.md

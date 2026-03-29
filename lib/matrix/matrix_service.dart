@@ -75,7 +75,7 @@ class MatrixService {
   /// Check homeserver
   Future<void> _prepareHomeserver() async {
     await _client.checkHomeserver(
-      Uri.parse('http://murmr.localhost').stripTrailingSlash(),
+      Uri.parse('https://murmr.coop').stripTrailingSlash(),
       fetchAuthMetadata: true,
     );
   }
@@ -86,12 +86,12 @@ class MatrixService {
     await _prepareHomeserver();
 
     final (_, _, _, _) = await _client.checkHomeserver(
-      Uri.https('murmr.localhost'),
+      Uri.https('murmr.coop'),
       fetchAuthMetadata: true,
     );
 
-    const clientUri = 'https://murmr.localhost';
-    const redirectUri = 'localhost.murmr:/auth';
+    const clientUri = 'https://murmr.coop';
+    const redirectUri = 'coop.murmr:/auth';
 
     /// Following docs, let's fetch the auth metadata from homeserver
     final oidcClientData = await _client.registerOidcClient(
@@ -161,7 +161,7 @@ class MatrixService {
     }
     try {
       // _client.homeserver is set to the resolved homeserver URI after
-      // checkHomeserver() runs (e.g. https://matrix.murmr.localhost via
+      // checkHomeserver() runs (e.g. https://matrix.murmr.coop via
       // .well-known discovery). Never use a hardcoded URL here.
       final homeserver = _client.homeserver;
       if (homeserver == null) return null;

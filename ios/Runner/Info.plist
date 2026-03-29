@@ -27,7 +27,7 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>localhost.murmr</string>
+				<string>coop.murmr</string>
 			</array>
 		</dict>
 	</array>

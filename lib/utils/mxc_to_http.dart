@@ -3,17 +3,15 @@
 import 'dart:io';
 
 /// Split
-/// 
+///
 /// Example
-/// 
+///
 /// mxc://murmr.localhost/qWDaHbkGcBXoxYHftNQpJCrD
 List<String> mxcToHttp(
-  String? mxcUrl, 
-  {
-    String baseUrl = 'http://murmr.localhost',
-    String? filename
-  }
-) {
+  String? mxcUrl, {
+  String baseUrl = 'https://murmr.coop',
+  String? filename,
+}) {
   if (mxcUrl == null || !mxcUrl.startsWith('mxc://')) {
     throw FileSystemException('Profile Photo not found');
   }
@@ -21,7 +19,7 @@ List<String> mxcToHttp(
   final parts = mxcUrl.substring(6).split('/'); // remove "mxc://"
   if (parts.length != 2) {
     throw FileSystemException('the url $mxcUrl was not valid');
-  };
+  }
 
   final serverName = parts[0];
   final mediaId = parts[1];
