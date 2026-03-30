@@ -99,6 +99,40 @@ class InputEventDetails extends HookConsumerWidget {
                 ref.read(eventDraftProvider.notifier).setDescription(value),
             controller: descriptionController,
           ),
+          const SizedBox(height: 12),
+
+          // ── RSVP visibility ──────────────────────────────────────────
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Text(
+                      'Show RSVP breakdown to attendees',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Attendees can see who accepted, declined, or is pending',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF797D86)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              shadcn.Switch(
+                value: draftEvent.rsvpVisibility,
+                onChanged: (value) => ref
+                    .read(eventDraftProvider.notifier)
+                    .setRsvpVisibility(value),
+              ),
+            ],
+          ),
+
           const SizedBox(height: 24),
 
           Spacer(),
@@ -137,7 +171,7 @@ class InputEventDetails extends HookConsumerWidget {
                   onPressed: () => ref
                       .read(eventCreationPageProvider.notifier)
                       .goTo(EventDrawerPage.inviteUsers),
-                  child: const Center(child: Text('Invite')).h4
+                  child: const Center(child: Text('Invite')).h4,
                 ),
               ),
             ),

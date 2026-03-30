@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
+import 'package:matrix/matrix.dart' show Profile;
 
 /// Card widget that displays a summary of a murmr event in the home feed.
 ///
@@ -37,7 +38,7 @@ class MurmrEventCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF7E7), // cornsilk-50
+        color: const Color(0xFFFDEDCE), // soft-peach-100
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: hasAccepted
@@ -131,7 +132,7 @@ class MurmrEventCard extends StatelessWidget {
                     ),
                   ],
 
-                  // Invitees
+                  // RSVP summary
                   const _Divider(),
                   const SizedBox(height: 10),
                   Row(
@@ -144,22 +145,7 @@ class MurmrEventCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: event.invitedUsers.isEmpty
-                            ? const Text(
-                                'No one invited yet',
-                                style: TextStyle(
-                                  color: Color(0xFF797D86),
-                                  fontSize: 13,
-                                ),
-                              )
-                            : Wrap(
-                                spacing: 4,
-                                runSpacing: 4,
-                                children: [
-                                  for (final user in event.invitedUsers)
-                                    _Pill(user.displayName ?? user.userId),
-                                ],
-                              ),
+                        child: _RsvpSummary(event: event, canEdit: canEdit),
                       ),
                     ],
                   ),
@@ -318,24 +304,130 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
-/// A small pill chip showing an invitee name.
-class _Pill extends StatelessWidget {
-  const _Pill(this.name);
+/// Compact RSVP attendee summary for the event card.
+///
+/// When the organiser ([canEdit]) or [MurmrEvent.rsvpVisibility] is `true`,
+/// shows accepted, pending, and declined pills grouped by status. Otherwise
+/// shows only a plain list of pending+accepted names.
+class _RsvpSummary extends StatelessWidget {
+  const _RsvpSummary({required this.event, required this.canEdit});
 
-  final String name;
+  final MurmrEvent event;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {
+    final showFull = canEdit || event.rsvpVisibility;
+    final hasAnyone =
+        event.acceptedUsers.isNotEmpty ||
+        event.invitedUsers.isNotEmpty ||
+        event.declinedUsers.isNotEmpty;
+
+    if (!hasAnyone) {
+      return const Text(
+        'No one invited yet',
+        style: TextStyle(color: Color(0xFF797D86), fontSize: 13),
+      );
+    }
+
+    if (!showFull) {
+      // Visibility off — show all names without status differentiation.
+      final all = [...event.acceptedUsers, ...event.invitedUsers];
+      return Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final user in all) _Pill(user.displayName ?? user.userId),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (event.acceptedUsers.isNotEmpty)
+          _RsvpGroup(
+            users: event.acceptedUsers,
+            color: const Color(0xFFE48A1B), // sandy-clay-500
+          ),
+        if (event.invitedUsers.isNotEmpty) ...[
+          if (event.acceptedUsers.isNotEmpty) const SizedBox(height: 4),
+          _RsvpGroup(users: event.invitedUsers, color: const Color(0xFF797D86)),
+        ],
+        if (event.declinedUsers.isNotEmpty) ...[
+          if (event.acceptedUsers.isNotEmpty || event.invitedUsers.isNotEmpty)
+            const SizedBox(height: 4),
+          _RsvpGroup(
+            users: event.declinedUsers,
+            color: const Color(0xFFB04040),
+            strikethrough: true,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A row of [_Pill]s for one RSVP status group within [_RsvpSummary].
+class _RsvpGroup extends StatelessWidget {
+  const _RsvpGroup({
+    required this.users,
+    required this.color,
+    this.strikethrough = false,
+  });
+
+  final List<Profile> users;
+  final Color color;
+  final bool strikethrough;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        for (final user in users)
+          _Pill(
+            user.displayName ?? user.userId,
+            color: color,
+            strikethrough: strikethrough,
+          ),
+      ],
+    );
+  }
+}
+
+/// A small pill chip showing an invitee name.
+///
+/// [color] overrides the default text and border colour (used to differentiate
+/// RSVP status groups). [strikethrough] adds a line through the name for
+/// declined attendees.
+class _Pill extends StatelessWidget {
+  const _Pill(this.name, {this.color, this.strikethrough = false});
+
+  final String name;
+  final Color? color;
+  final bool strikethrough;
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor = color ?? const Color(0xFF18191B);
+    final borderColor = color ?? const Color(0xFFF7B53B); // soft-peach-400
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: const Color(0xFFFDEDCE), // soft-peach-100
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF7B53B)), // soft-peach-400
+        border: Border.all(color: borderColor),
       ),
       child: Text(
         name,
-        style: const TextStyle(color: Color(0xFF18191B), fontSize: 12),
+        style: TextStyle(
+          color: textColor,
+          fontSize: 12,
+          decoration: strikethrough ? TextDecoration.lineThrough : null,
+          decorationColor: textColor,
+        ),
       ),
     );
   }

@@ -19,6 +19,10 @@ const _sentinel = Object();
 ///
 /// All mutable fields are stored in the `coop.murmr.event` state event, not in
 /// `m.room.create` (which is immutable).
+///
+/// [acceptedUsers], [declinedUsers] are runtime-only — populated from Matrix
+/// room membership in [MurmrEvent.fromRoom] and never written to the state
+/// event JSON.
 class MurmrEvent {
   /// Human-readable event title, mirrored to the Matrix room name.
   final String title;
@@ -46,8 +50,22 @@ class MurmrEvent {
   /// Whether an end time has been enabled for this event.
   final bool hasEndTime;
 
-  /// List of users who have been invited to (or have joined) the event room.
+  /// Users with a pending invite (`Membership.invite`) who have not yet
+  /// responded.
+  ///
+  /// In draft mode this field holds the full selection of users to invite.
+  /// After [MurmrEvent.fromRoom], it contains only users still pending.
   final List<Profile> invitedUsers;
+
+  /// Users who have accepted the invite (`Membership.join`).
+  ///
+  /// Runtime-only — populated by [MurmrEvent.fromRoom], not serialised to JSON.
+  final List<Profile> acceptedUsers;
+
+  /// Users who have declined the invite (`Membership.leave`).
+  ///
+  /// Runtime-only — populated by [MurmrEvent.fromRoom], not serialised to JSON.
+  final List<Profile> declinedUsers;
 
   /// Optional external link URL (e.g. a ticket purchase page).
   ///
@@ -58,6 +76,17 @@ class MurmrEvent {
   ///
   /// Falls back to [linkUrl] when empty.
   final String linkLabel;
+
+  /// Whether attendees can see the full RSVP breakdown (accepted / pending /
+  /// declined).
+  ///
+  /// When `true` (default), all room members can see who has accepted,
+  /// declined, or is still pending.  When `false`, only the organiser sees
+  /// the breakdown; attendees see only a summary count.
+  ///
+  /// Stored in the `coop.murmr.event` state event so it survives server
+  /// restarts and is visible to all joined members.
+  final bool rsvpVisibility;
 
   /// Creates an immutable [MurmrEvent].
   ///
@@ -73,8 +102,11 @@ class MurmrEvent {
     this.endTime,
     this.hasEndTime = false,
     this.invitedUsers = const [],
+    this.acceptedUsers = const [],
+    this.declinedUsers = const [],
     this.linkUrl = '',
     this.linkLabel = '',
+    this.rsvpVisibility = true,
   });
 
   /// Returns a copy of this event with the specified fields replaced.
@@ -94,8 +126,11 @@ class MurmrEvent {
     TimeOfDay? endTime,
     bool? hasEndTime,
     List<Profile>? invitedUsers,
+    List<Profile>? acceptedUsers,
+    List<Profile>? declinedUsers,
     String? linkUrl,
     String? linkLabel,
+    bool? rsvpVisibility,
   }) {
     return MurmrEvent(
       title: title ?? this.title,
@@ -111,13 +146,19 @@ class MurmrEvent {
       endTime: endTime ?? this.endTime,
       hasEndTime: hasEndTime ?? this.hasEndTime,
       invitedUsers: invitedUsers ?? this.invitedUsers,
+      acceptedUsers: acceptedUsers ?? this.acceptedUsers,
+      declinedUsers: declinedUsers ?? this.declinedUsers,
       linkUrl: linkUrl ?? this.linkUrl,
       linkLabel: linkLabel ?? this.linkLabel,
+      rsvpVisibility: rsvpVisibility ?? this.rsvpVisibility,
     );
   }
 
   /// Serialises this event to a JSON-compatible map for storage as a Matrix
   /// state event (`coop.murmr.event`).
+  ///
+  /// Note: [acceptedUsers] and [declinedUsers] are runtime-only and are NOT
+  /// included — they are derived from Matrix room membership at read time.
   ///
   /// Returns a [Map] suitable for passing to [Client.setRoomStateWithKey] or
   /// [Client.createRoom]'s `initialState`.
@@ -139,6 +180,7 @@ class MurmrEvent {
       "invitedUsers": profileToIds(invitedUsers),
       "linkUrl": linkUrl,
       "linkLabel": linkLabel,
+      "rsvpVisibility": rsvpVisibility,
     };
   }
 
@@ -147,6 +189,9 @@ class MurmrEvent {
   ///
   /// [json] — the map to read from. Missing fields default to empty strings,
   /// `null`, or `false` as appropriate.
+  ///
+  /// Note: [acceptedUsers] and [declinedUsers] are always empty here — they
+  /// require a live [Room] and are populated only by [MurmrEvent.fromRoom].
   ///
   /// Returns a [MurmrEvent] populated from [json].
   factory MurmrEvent.fromJson(Map<String, Object?> json) {
@@ -182,6 +227,7 @@ class MurmrEvent {
       hasEndTime: json["hasEndTime"] as bool? ?? false,
       linkUrl: json["linkUrl"] as String? ?? '',
       linkLabel: json["linkLabel"] as String? ?? '',
+      rsvpVisibility: json["rsvpVisibility"] as bool? ?? true,
     );
   }
 
@@ -199,9 +245,22 @@ class MurmrEvent {
     if (hasEndTime != other.hasEndTime) return false;
     if (linkUrl != other.linkUrl) return false;
     if (linkLabel != other.linkLabel) return false;
+    if (rsvpVisibility != other.rsvpVisibility) return false;
     if (invitedUsers.length != other.invitedUsers.length) return false;
     for (int i = 0; i < invitedUsers.length; i++) {
       if (invitedUsers[i].userId != other.invitedUsers[i].userId) return false;
+    }
+    if (acceptedUsers.length != other.acceptedUsers.length) return false;
+    for (int i = 0; i < acceptedUsers.length; i++) {
+      if (acceptedUsers[i].userId != other.acceptedUsers[i].userId) {
+        return false;
+      }
+    }
+    if (declinedUsers.length != other.declinedUsers.length) return false;
+    for (int i = 0; i < declinedUsers.length; i++) {
+      if (declinedUsers[i].userId != other.declinedUsers[i].userId) {
+        return false;
+      }
     }
     return true;
   }
@@ -218,15 +277,23 @@ class MurmrEvent {
     hasEndTime,
     linkUrl,
     linkLabel,
+    rsvpVisibility,
     Object.hashAll(invitedUsers.map((p) => p.userId)),
+    Object.hashAll(acceptedUsers.map((p) => p.userId)),
+    Object.hashAll(declinedUsers.map((p) => p.userId)),
   );
 
   /// Constructs a [MurmrEvent] from the state events of a Matrix [room] of
   /// type `coop.murmr.event`.
   ///
   /// Reads the custom `coop.murmr.event` state event for structured metadata
-  /// (dates, times, location). Falls back to [Room.name] / [Room.topic] for
-  /// title and description in case the custom state event is absent.
+  /// (dates, times, location, rsvpVisibility). Falls back to [Room.name] /
+  /// [Room.topic] for title and description if the custom state event is absent.
+  ///
+  /// Membership is split into three lists:
+  /// - [invitedUsers] — pending invites (`Membership.invite`)
+  /// - [acceptedUsers] — joined members (`Membership.join`)
+  /// - [declinedUsers] — users who left (`Membership.leave`)
   ///
   /// [room] — the Matrix room to read from.
   ///
@@ -294,20 +361,30 @@ class MurmrEvent {
           )
         : null;
 
-    /// --- Parse invitees from membership
+    /// --- Categorise participants by membership status.
+    ///
+    /// invitedUsers  = pending (Membership.invite)
+    /// acceptedUsers = joined  (Membership.join)
+    /// declinedUsers = left    (Membership.leave)
     final invitedUsers = <Profile>[];
+    final acceptedUsers = <Profile>[];
+    final declinedUsers = <Profile>[];
 
-    /// TODO: we sometimes get stale membership from this if invited
     for (final member in room.getParticipants()) {
-      if (member.membership == Membership.invite ||
-          member.membership == Membership.join) {
-        invitedUsers.add(
-          Profile(
-            displayName: member.displayName,
-            avatarUrl: member.avatarUrl,
-            userId: member.id,
-          ),
-        );
+      final profile = Profile(
+        displayName: member.displayName,
+        avatarUrl: member.avatarUrl,
+        userId: member.id,
+      );
+      switch (member.membership) {
+        case Membership.invite:
+          invitedUsers.add(profile);
+        case Membership.join:
+          acceptedUsers.add(profile);
+        case Membership.leave:
+          declinedUsers.add(profile);
+        default:
+          break;
       }
     }
 
@@ -321,8 +398,11 @@ class MurmrEvent {
       endTime: endTime,
       hasEndTime: murmrJson["hasEndTime"] as bool? ?? false,
       invitedUsers: invitedUsers,
+      acceptedUsers: acceptedUsers,
+      declinedUsers: declinedUsers,
       linkUrl: murmrJson["linkUrl"] as String? ?? '',
       linkLabel: murmrJson["linkLabel"] as String? ?? '',
+      rsvpVisibility: murmrJson["rsvpVisibility"] as bool? ?? true,
     );
   }
 }

@@ -170,3 +170,15 @@ Non-obvious logic inside function bodies should have a brief inline comment expl
 - Do NOT introduce new packages without discussing it first. The dependency list is intentionally small.
 - Do NOT make architectural changes (new room types, new state event schemas, provider dependency graph changes) without explicit approval. If the task seems to require an architectural change, stop and describe what you think is needed.
 - Do NOT create "utility" or "helper" classes unless the code is used in 3+ places.
+
+## Note on location local modifications
+
+I like to use claude code in two locations:
+1. On my laptop inside of my IDE
+2. From my mobile phone, using the mobile client of claude code. 
+
+If I'm making a change from the mobile client, then it is IMPERATIVE, that you follow the following instructions:
+1. Branch off (usually main) for each session. 
+2. Commit to that branch regularly (after each mini stage of your checkpoint plan), and make sure to push this to the remote. 
+
+In the past, I've had session progress lost to the ephemeral container that you spin up for each session launched from the mobile client. I don't want this work to be lost, so push to the remote regularly. Then I can always have those changes tracked in the web and I can make PRs as I please. 

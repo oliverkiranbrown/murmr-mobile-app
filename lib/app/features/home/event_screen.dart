@@ -3,6 +3,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/contact_providers.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
+import 'package:matrix/matrix.dart' show Profile;
 import 'package:hudl_mobile_app/ui/components/date_time_summary_row.dart';
 import 'package:hudl_mobile_app/ui/components/location_summary_row.dart';
 import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
@@ -122,7 +123,7 @@ class _EventScreenBody extends HookConsumerWidget {
             Expanded(
               child: isEditing.value
                   ? _EditBody(event: event)
-                  : _ViewBody(event: event),
+                  : _ViewBody(event: event, canEdit: canEdit),
             ),
 
             const Divider(height: 1, color: Color(0xFFFBDA9D)),
@@ -220,10 +221,15 @@ class _EventScreenHeader extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 /// Read-only event details rendered over the blurred background.
+///
+/// [event] — current event data.
+/// [canEdit] — `true` when the current user is the organiser; organisers
+///   always see the full RSVP breakdown regardless of [MurmrEvent.rsvpVisibility].
 class _ViewBody extends StatelessWidget {
-  const _ViewBody({required this.event});
+  const _ViewBody({required this.event, required this.canEdit});
 
   final MurmrEvent event;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -325,23 +331,9 @@ class _ViewBody extends StatelessWidget {
 
           // ── Who ────────────────────────────────────────────────────
           const SizedBox(height: 20),
-          const _SectionHeading('Who?'),
+          const _SectionHeading("Who's Coming?"),
           const SizedBox(height: 8),
-          _FrostedCard(
-            child: event.invitedUsers.isEmpty
-                ? const Text(
-                    'No one else invited yet',
-                    style: TextStyle(color: Color(0xFF797D86)),
-                  )
-                : Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final user in event.invitedUsers)
-                        _InviteePill(name: user.displayName ?? user.userId),
-                    ],
-                  ),
-          ),
+          _RsvpBreakdown(event: event, canEdit: canEdit),
         ],
       ),
     );
@@ -435,6 +427,38 @@ class _EditBody extends HookConsumerWidget {
                   Center(child: Text('Could not load contacts: $e')),
               loading: () => const Center(child: CircularProgressIndicator()),
             ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // ── RSVP visibility ────────────────────────────────────────
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Text(
+                      'Show RSVP breakdown to attendees',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Attendees can see who accepted, declined, or is pending',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF797D86)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              shadcn.Switch(
+                value: draft.rsvpVisibility,
+                onChanged: notifier.setRsvpVisibility,
+              ),
+            ],
           ),
 
           const SizedBox(height: 16),
@@ -616,7 +640,7 @@ class _InviteeBottomBar extends ConsumerWidget {
                   child: Text(
                     'Withdraw RSVP',
                     style: TextStyle(color: Colors.red.shade700),
-                  ),
+                  ).center().h4,
                 ),
               )
             : Row(
@@ -720,6 +744,125 @@ class _DetailRow extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(value, style: const TextStyle(color: Color(0xFF49505A))),
+        ),
+      ],
+    );
+  }
+}
+
+/// Categorised RSVP breakdown card shown in the event detail view.
+///
+/// Always shows the full breakdown (accepted / pending / declined) to the
+/// organiser ([canEdit] == `true`).  For attendees, shows the full breakdown
+/// only when [MurmrEvent.rsvpVisibility] is `true`; otherwise shows a summary
+/// count of accepted attendees only.
+///
+/// [event] — the event whose membership lists to display.
+/// [canEdit] — `true` when the current user is the organiser.
+class _RsvpBreakdown extends StatelessWidget {
+  const _RsvpBreakdown({required this.event, required this.canEdit});
+
+  final MurmrEvent event;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final showFull = canEdit || event.rsvpVisibility;
+
+    if (!showFull) {
+      // Attendee with rsvpVisibility off — show accepted count only.
+      final count = event.acceptedUsers.length;
+      return _FrostedCard(
+        child: Text(
+          count == 0
+              ? 'No one has accepted yet'
+              : '$count ${count == 1 ? 'person' : 'people'} going',
+          style: const TextStyle(color: Color(0xFF49505A)),
+        ),
+      );
+    }
+
+    final hasAnyone =
+        event.acceptedUsers.isNotEmpty ||
+        event.invitedUsers.isNotEmpty ||
+        event.declinedUsers.isNotEmpty;
+
+    if (!hasAnyone) {
+      return _FrostedCard(
+        child: const Text(
+          'No one invited yet',
+          style: TextStyle(color: Color(0xFF797D86)),
+        ),
+      );
+    }
+
+    return _FrostedCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (event.acceptedUsers.isNotEmpty) ...[
+            _RsvpRow(
+              label: 'Going (${event.acceptedUsers.length})',
+              users: event.acceptedUsers,
+              color: const Color(0xFFE48A1B), // sandy-clay-500
+            ),
+          ],
+          if (event.invitedUsers.isNotEmpty) ...[
+            if (event.acceptedUsers.isNotEmpty) const SizedBox(height: 12),
+            _RsvpRow(
+              label: 'Invited (${event.invitedUsers.length})',
+              users: event.invitedUsers,
+              color: const Color(0xFF797D86),
+            ),
+          ],
+          if (event.declinedUsers.isNotEmpty) ...[
+            if (event.acceptedUsers.isNotEmpty || event.invitedUsers.isNotEmpty)
+              const SizedBox(height: 12),
+            _RsvpRow(
+              label: 'Declined (${event.declinedUsers.length})',
+              users: event.declinedUsers,
+              color: const Color(0xFFB04040),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A labelled row of RSVP pills within [_RsvpBreakdown].
+class _RsvpRow extends StatelessWidget {
+  const _RsvpRow({
+    required this.label,
+    required this.users,
+    required this.color,
+  });
+
+  final String label;
+  final List<Profile> users;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final user in users)
+              _InviteePill(name: user.displayName ?? user.userId),
+          ],
         ),
       ],
     );

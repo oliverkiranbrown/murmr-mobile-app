@@ -163,6 +163,16 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
     state = state.copyWith(invitedUsers: []);
   }
 
+  /// Sets whether attendees can see the full RSVP breakdown.
+  ///
+  /// [value] — `true` (default) makes the breakdown visible to all joined
+  /// members; `false` restricts it to the organiser only.
+  ///
+  /// Side effect: updates [state] and triggers a UI rebuild.
+  void setRsvpVisibility(bool value) {
+    state = state.copyWith(rsvpVisibility: value);
+  }
+
   /// Reset entire event form
   void reset() {
     state = const MurmrEvent();
@@ -199,26 +209,15 @@ class MurmrEventsNotifier
 
       if (type != "coop.murmr.event") continue;
 
+      // Skip rooms this user has declined — leave membership is preserved on
+      // the server so the organiser can query it, but we hide them from the
+      // invitee's feed.
+      if (room.membership == Membership.leave) continue;
+
       final canEdit = eventState?.content["creator"] == matrix.client.userID;
       final hasAccepted = room.membership == Membership.join;
 
-      await room.postLoad();
-
-      var event = MurmrEvent.fromRoom(room);
-
-      if (!room.participantListComplete) {
-        final invitedUsers = room
-            .getParticipants()
-            .map(
-              (user) => Profile(
-                userId: user.id,
-                displayName: user.displayName,
-                avatarUrl: user.avatarUrl,
-              ),
-            )
-            .toList();
-        event = event.copyWith(invitedUsers: invitedUsers);
-      }
+      final event = MurmrEvent.fromRoom(room);
 
       events.add((event, room.id, canEdit, hasAccepted));
     }
@@ -310,14 +309,23 @@ class MurmrEventActions {
     ref.invalidate(murmrEventsProvider);
   }
 
-  /// Decline an event invite by leaving and forgetting the room.
+  /// Decline an event invite by leaving the room.
+  ///
+  /// [roomId] — the Matrix room ID of the event to decline.
+  ///
+  /// Intentionally does NOT call [room.forget]: the `Membership.leave` state
+  /// is preserved on the server so the organiser can query declined attendees
+  /// via `room.getParticipants([Membership.leave])`. The room is hidden from
+  /// the invitee's own feed by the `Membership.leave` filter in
+  /// [MurmrEventsNotifier].
+  ///
+  /// Side effect: invalidates [murmrEventsProvider] so the home feed refreshes.
   Future<void> declineEvent(String roomId) async {
     final matrix = await ref.read(matrixServiceProvider.future);
     final room = matrix.client.getRoomById(roomId);
     if (room == null) throw StateError('Event room $roomId not found');
 
     await room.leave();
-    await room.forget();
     ref.invalidate(murmrEventsProvider);
   }
 
