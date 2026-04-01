@@ -17,11 +17,21 @@ import 'package:matrix/matrix.dart' show Profile;
 /// [onDecline] — called when the user taps Decline.
 class MurmrEventCard extends StatelessWidget {
   /// Creates a [MurmrEventCard].
+  ///
+  /// [event] — event data to display.
+  /// [canEdit] — `true` when the current user created the event.
+  /// [hasAccepted] — `true` when the current user has joined the room.
+  /// [selectedDate] — the date currently selected in the home feed; used to
+  ///   compute the "Day X of N" badge for multi-day events. Pass `null` (or
+  ///   omit) to suppress the badge.
+  /// [onAccept] — called when the user taps Accept.
+  /// [onDecline] — called when the user taps Decline.
   const MurmrEventCard({
     super.key,
     required this.event,
     required this.canEdit,
     required this.hasAccepted,
+    this.selectedDate,
     this.onAccept,
     this.onDecline,
   });
@@ -29,12 +39,18 @@ class MurmrEventCard extends StatelessWidget {
   final MurmrEvent event;
   final bool canEdit;
   final bool hasAccepted;
+
+  /// The date selected in the home feed, used for the multi-day progress badge.
+  final DateTime? selectedDate;
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
 
   @override
   Widget build(BuildContext context) {
     final showAcceptDecline = !canEdit && !hasAccepted;
+    final multiDayLabel = selectedDate != null
+        ? _multiDayLabel(event, selectedDate!)
+        : null;
 
     return Container(
       decoration: BoxDecoration(
@@ -83,6 +99,31 @@ class MurmrEventCard extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+
+                  // Multi-day progress badge
+                  if (multiDayLabel != null) ...[
+                    const SizedBox(height: 6),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF7B53B), // soft-peach-400
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          multiDayLabel,
+                          style: const TextStyle(
+                            color: Color(0xFF18191B),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -202,6 +243,31 @@ class MurmrEventCard extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/// Returns "Day X of N" if [event] is multi-day and [selectedDate] falls
+/// within its range, otherwise `null`.
+///
+/// [event] — the event to inspect.
+/// [selectedDate] — the currently-selected date in the home feed.
+///
+/// Returns `null` when [event.endDate] is null, equals [event.startDate], or
+/// when [selectedDate] is outside the event's date range.
+String? _multiDayLabel(MurmrEvent event, DateTime selectedDate) {
+  final start = event.startDate;
+  final end = event.endDate;
+  if (start == null || end == null) return null;
+  final startDay = DateTime(start.year, start.month, start.day);
+  final endDay = DateTime(end.year, end.month, end.day);
+  if (!endDay.isAfter(startDay)) return null;
+  final sel = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
+  final x = sel.difference(startDay).inDays + 1;
+  final n = endDay.difference(startDay).inDays + 1;
+  return 'Day $x of $n';
 }
 
 // ---------------------------------------------------------------------------

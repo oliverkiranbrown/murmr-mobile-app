@@ -205,7 +205,9 @@ class ConfirmEvent extends HookConsumerWidget {
             child: SizedBox(
               width: double.infinity,
               child: shadcn.Button(
-                enabled: draftEvent.invitedUsers.isNotEmpty,
+                enabled:
+                    draftEvent.invitedUsers.isNotEmpty &&
+                    draftEvent.startDate != null,
                 style: const shadcn.ButtonStyle(
                   variance: shadcn.ButtonVariance.primary,
                   size: shadcn.ButtonSize.large,
@@ -218,6 +220,16 @@ class ConfirmEvent extends HookConsumerWidget {
               ),
             ),
           ),
+
+          if (draftEvent.startDate == null) ...[
+            const SizedBox(height: 6),
+            const Center(
+              child: Text(
+                'A start date is required',
+                style: TextStyle(color: Color(0xFFB04040), fontSize: 12),
+              ),
+            ),
+          ],
 
           const SizedBox(height: 12),
         ],

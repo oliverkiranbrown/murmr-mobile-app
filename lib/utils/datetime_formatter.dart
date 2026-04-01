@@ -1,7 +1,7 @@
 import 'time_view.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart' as shadcn;
 
-/// Utility class to print out dates. 
+/// Utility class to print out dates.
 class DateFormatter {
   /// Example: "Monday 11th September"
   static String full(DateTime date) {
@@ -26,12 +26,10 @@ class DateFormatter {
 
   /// Utility to format central title on [HomeScreen].
   static String homeViewDate(DateTime date, TimeView view, bool viewMonth) {
-
     final DateTime today = DateTime.now();
-    
+
     /// User selected day view on [HomeScreen]
     if (view == TimeView.day) {
-
       final DateTime yesterday = today.subtract(Duration(days: 1));
       final DateTime tomorrow = today.add(Duration(days: 1));
 
@@ -40,15 +38,14 @@ class DateFormatter {
       if (_isSameDay(date, tomorrow) == true) return 'Tomorrow';
       return shortMonth(date, viewMonth);
 
-    /// User selected week view on [HomeScreen]
+      /// User selected week view on [HomeScreen]
     } else if (view == TimeView.week) {
-
       /// Compute week difference via quotient.
       final Duration weekDiff = date.difference(today);
       final int relativeWeek = weekDiff.inDays ~/ 7;
 
       if (relativeWeek < -1) {
-        return '${relativeWeek*-1} Weeks Ago';
+        return '${relativeWeek * -1} Weeks Ago';
       } else if (relativeWeek == -1) {
         return 'Last Week';
       } else if (relativeWeek == 0) {
@@ -58,12 +55,21 @@ class DateFormatter {
       } else {
         return 'In $relativeWeek Weeks';
       }
-
     } else {
       /// TODO: Some kind of handling for months very far away.
       return _monthName(date.month);
     }
-    
+  }
+
+  /// Returns the Monday (start of ISO week) that contains [date].
+  ///
+  /// Uses ISO weekday numbers where Monday = 1, Sunday = 7. Dart normalises
+  /// negative day values across month/year boundaries automatically.
+  ///
+  /// [date] — any date within the target week.
+  /// Returns a [DateTime] at midnight on the Monday of that week.
+  static DateTime mondayOf(DateTime date) {
+    return DateTime(date.year, date.month, date.day - (date.weekday - 1));
   }
 
   // --------------------------
@@ -72,24 +78,49 @@ class DateFormatter {
 
   static String _weekdayName(int weekday) {
     const names = [
-      'Monday', 'Tuesday', 'Wednesday',
-      'Thursday', 'Friday', 'Saturday', 'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
     return names[weekday - 1];
   }
 
   static String _monthName(int month) {
     const names = [
-      'January','February','March','April','May','June',
-      'July','August','September','October','November','December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return names[month - 1];
   }
 
   static String _shortMonthName(int month) {
     const names = [
-      'Jan','Feb','Mar','Apr','May','Jun',
-      'Jul','Aug','Sep','Oct','Nov','Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return names[month - 1];
   }
@@ -115,14 +146,10 @@ class DateFormatter {
 }
 
 /// --- Formatting helper
-String formatDateTime(
-  DateTime? date,
-  shadcn.TimeOfDay? time,
-) {
+String formatDateTime(DateTime? date, shadcn.TimeOfDay? time) {
   if (date == null) return "TBD";
 
-  final dateStr =
-      "${date.day}/${date.month}/${date.year}";
+  final dateStr = "${date.day}/${date.month}/${date.year}";
 
   if (time == null) return dateStr;
 

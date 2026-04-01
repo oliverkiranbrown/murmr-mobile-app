@@ -166,6 +166,7 @@ class HomeScreen extends HookConsumerWidget {
                           event: event,
                           canEdit: canEdit,
                           hasAccepted: hasAccepted,
+                          selectedDate: selectedDate,
                           onAccept: () => ref
                               .read(murmrEventActionsProvider)
                               .acceptEvent(roomId),
