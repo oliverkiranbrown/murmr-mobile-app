@@ -267,6 +267,10 @@ String? _multiDayLabel(MurmrEvent event, DateTime selectedDate) {
   final sel = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
   final x = sel.difference(startDay).inDays + 1;
   final n = endDay.difference(startDay).inDays + 1;
+  // In week/month views the selected date may fall outside the event's range
+  // (the event just overlaps the window). Hide the badge in that case rather
+  // than showing a nonsensical "Day -1 of 3" or "Day 5 of 3".
+  if (x < 1 || x > n) return null;
   return 'Day $x of $n';
 }
 

@@ -63,16 +63,39 @@ class InputEventDetails extends HookConsumerWidget {
           ),
 
           // ── Title ───────────────────────────────────────────────────
-          shadcn.TextField(
-            placeholder: const Text(
-              'Event title',
-              style: TextStyle(color: Color(0xFF797D86)),
-            ),
+          // Intentionally uses a raw Flutter TextField (not shadcn.TextField)
+          // to achieve the large centred title styling that shadcn lacks.
+          TextField(
+            controller: titleController,
             onChanged: (value) =>
                 ref.read(eventDraftProvider.notifier).setTitle(value),
-            controller: titleController,
+            textAlign: TextAlign.center,
+            textCapitalization: TextCapitalization.words,
+            style: const TextStyle(
+              color: Color(0xFF18191B),
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Name your event…',
+              hintStyle: const TextStyle(
+                color: Color(0xFFBFC2C8),
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
+              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              enabledBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: Color(0xFFFBDA9D), width: 2),
+              ),
+              focusedBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: Color(0xFFE48A1B), width: 2),
+              ),
+              border: InputBorder.none,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
 
           // ── Date & time ─────────────────────────────────────────────
           const DateTimeSummaryRow(),

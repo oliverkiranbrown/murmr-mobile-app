@@ -65,119 +65,141 @@ class ConfirmEvent extends HookConsumerWidget {
 
           // ── Event summary ───────────────────────────────────────────
           FrostedCard(
+            padding: EdgeInsets.zero,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Title
-                Center(
-                  child: Text(
-                    draftEvent.title.isEmpty
-                        ? 'Untitled Event'
-                        : draftEvent.title,
-                    style: const TextStyle(
-                      color: Color(0xFF18191B),
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                // Accent strip — gives the card a poster/ticket header feel
+                Container(
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFE48A1B), // sandy-clay-500
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(13),
                     ),
-                    textAlign: TextAlign.center,
                   ),
                 ),
 
-                // Description
-                if (draftEvent.description.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Center(
-                    child: Text(
-                      draftEvent.description,
-                      style: TextStyle(
-                        color: Color(0xFF18191B).withValues(alpha: 0.75),
+                // Title + description
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: Column(
+                    children: [
+                      Text(
+                        draftEvent.title.isEmpty
+                            ? 'Untitled Event'
+                            : draftEvent.title,
+                        style: const TextStyle(
+                          color: Color(0xFF18191B),
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          height: 1.15,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-
-                Divider(
-                  height: 28,
-                  color: Color(0xFF18191B).withValues(alpha: 0.2),
-                ),
-
-                // Start time
-                _SummaryRow(
-                  icon: Icons.play_arrow,
-                  label: 'Start',
-                  value: _formatDateTime(
-                    draftEvent.startDate,
-                    draftEvent.startTime,
+                      if (draftEvent.description.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          draftEvent.description,
+                          style: TextStyle(
+                            color: Color(0xFF18191B).withValues(alpha: 0.6),
+                            fontSize: 14,
+                            height: 1.4,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
 
-                // End time
-                if (draftEvent.hasEndTime) ...[
-                  const SizedBox(height: 10),
-                  _SummaryRow(
-                    icon: Icons.stop,
-                    label: 'End',
-                    value: _formatDateTime(
-                      draftEvent.endDate,
-                      draftEvent.endTime,
-                    ),
-                  ),
-                ],
+                // Details section (date, location, link)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: Column(
+                    children: [
+                      Divider(
+                        height: 1,
+                        color: Color(0xFF18191B).withValues(alpha: 0.1),
+                      ),
+                      const SizedBox(height: 14),
 
-                // Location
-                if (draftEvent.location != null) ...[
-                  Divider(
-                    height: 24,
-                    color: Color(0xFF18191B).withValues(alpha: 0.2),
-                  ),
-                  _SummaryRow(
-                    icon: Icons.location_on,
-                    label: 'Where',
-                    value: draftEvent.location!.displayName
-                        .split(',')
-                        .first
-                        .trim(),
-                  ),
-                ],
+                      // Start time
+                      _DetailLine(
+                        icon: Icons.calendar_today_outlined,
+                        value: _formatDateTime(
+                          draftEvent.startDate,
+                          draftEvent.startTime,
+                        ),
+                      ),
 
-                // Link
-                if (draftEvent.linkUrl.isNotEmpty) ...[
-                  Divider(
-                    height: 24,
-                    color: Color(0xFF18191B).withValues(alpha: 0.2),
-                  ),
-                  _SummaryRow(
-                    icon: Icons.link,
-                    label: 'Link',
-                    value: draftEvent.linkLabel.isNotEmpty
-                        ? draftEvent.linkLabel
-                        : draftEvent.linkUrl,
-                  ),
-                ],
+                      // End time
+                      if (draftEvent.hasEndTime) ...[
+                        const SizedBox(height: 8),
+                        _DetailLine(
+                          icon: Icons.flag_outlined,
+                          value: _formatDateTime(
+                            draftEvent.endDate,
+                            draftEvent.endTime,
+                          ),
+                        ),
+                      ],
 
-                // Invitees
-                Divider(
-                  height: 24,
-                  color: Color(0xFF18191B).withValues(alpha: 0.2),
+                      // Location
+                      if (draftEvent.location != null) ...[
+                        const SizedBox(height: 8),
+                        _DetailLine(
+                          icon: Icons.location_on_outlined,
+                          value: draftEvent.location!.displayName
+                              .split(',')
+                              .first
+                              .trim(),
+                        ),
+                      ],
+
+                      // Link
+                      if (draftEvent.linkUrl.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _DetailLine(
+                          icon: Icons.link,
+                          value: draftEvent.linkLabel.isNotEmpty
+                              ? draftEvent.linkLabel
+                              : draftEvent.linkUrl,
+                        ),
+                      ],
+
+                      const SizedBox(height: 14),
+                      Divider(
+                        height: 1,
+                        color: Color(0xFF18191B).withValues(alpha: 0.1),
+                      ),
+                    ],
+                  ),
                 ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.group,
-                      size: 18,
-                      color: Color(0xFF18191B).withValues(alpha: 0.8),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: draftEvent.invitedUsers.isEmpty
+
+                // Guests
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Guests',
+                        style: TextStyle(
+                          color: Color(0xFF18191B).withValues(alpha: 0.45),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      draftEvent.invitedUsers.isEmpty
                           ? Text(
                               'No one invited yet',
                               style: TextStyle(
-                                color: Color(
-                                  0xFF18191B,
-                                ).withValues(alpha: 0.55),
+                                color: Color(0xFF18191B).withValues(alpha: 0.4),
+                                fontSize: 13,
                               ),
                             )
                           : Wrap(
@@ -190,8 +212,8 @@ class ConfirmEvent extends HookConsumerWidget {
                                   ),
                               ],
                             ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -216,7 +238,16 @@ class ConfirmEvent extends HookConsumerWidget {
                   ref.read(murmrEventActionsProvider).sendEvent(draftEvent);
                   shadcn.closeDrawer(context);
                 },
-                child: const Center(child: Text('Send')).h4,
+                child: const Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.send_rounded, size: 18),
+                      SizedBox(width: 8),
+                      Text('Send Invites'),
+                    ],
+                  ),
+                ).h4,
               ),
             ),
           ),
@@ -242,36 +273,30 @@ class ConfirmEvent extends HookConsumerWidget {
 // Small shared widgets
 // ---------------------------------------------------------------------------
 
-/// A labelled icon + value row used inside the event summary card.
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+/// A single icon + value line used in the confirm event detail section.
+///
+/// [icon] — leading icon indicating the detail type.
+/// [value] — the detail text to display.
+class _DetailLine extends StatelessWidget {
+  const _DetailLine({required this.icon, required this.value});
 
   final IconData icon;
-  final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: Color(0xFF18191B).withValues(alpha: 0.8)),
-        const SizedBox(width: 8),
-        Text(
-          '$label:',
-          style: const TextStyle(
-            color: Color(0xFF18191B),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Icon(icon, size: 15, color: const Color(0xFFE48A1B)),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             value,
-            style: TextStyle(color: Color(0xFF18191B).withValues(alpha: 0.85)),
+            style: const TextStyle(
+              color: Color(0xFF18191B),
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ],
