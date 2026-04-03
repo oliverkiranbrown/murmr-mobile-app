@@ -78,7 +78,7 @@ class InputEventDetails extends HookConsumerWidget {
               letterSpacing: -0.3,
             ),
             decoration: InputDecoration(
-              hintText: 'Name your event…',
+              hintText: 'Title...',
               hintStyle: const TextStyle(
                 color: Color(0xFFBFC2C8),
                 fontSize: 26,

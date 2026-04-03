@@ -7,9 +7,11 @@ import 'package:matrix/matrix.dart' show Profile;
 import 'package:hudl_mobile_app/ui/components/date_time_summary_row.dart';
 import 'package:hudl_mobile_app/ui/components/location_summary_row.dart';
 import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
+import 'package:hudl_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:hudl_mobile_app/ui/components/static_map_tile.dart';
 import 'package:hudl_mobile_app/ui/components/warning_popup.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
+import 'package:hudl_mobile_app/utils/event_share.dart';
 import 'package:hudl_mobile_app/utils/maps_launcher.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -100,6 +102,9 @@ class _EventScreenBody extends HookConsumerWidget {
               isEditing: isEditing.value,
               canEdit: canEdit,
               hasAccepted: hasAccepted,
+              onClose: isEditing.value
+                  ? () => isEditing.value = false
+                  : () => Navigator.pop(context),
               onDelete: canEdit && !isEditing.value
                   ? () => showConfirmDialog(
                       context: context,
@@ -135,7 +140,11 @@ class _EventScreenBody extends HookConsumerWidget {
                       originalEvent: event,
                       onCancel: () => isEditing.value = false,
                     )
-                  : _CreatorBottomBar(onEdit: () => isEditing.value = true)
+                  : _CreatorBottomBar(
+                      roomId: roomId,
+                      eventTitle: event.title,
+                      onEdit: () => isEditing.value = true,
+                    )
             else
               _InviteeBottomBar(roomId: roomId, hasAccepted: hasAccepted),
           ],
@@ -151,24 +160,29 @@ class _EventScreenBody extends HookConsumerWidget {
 
 /// Top bar: optional delete bin (creator, view mode only) • centred title • X close.
 ///
-/// The X always closes the screen. In edit mode the bin is hidden — cancelling
-/// edits is done via the bottom bar's "Cancel" button.
+/// In edit mode the X exits edit mode (returning to view mode) rather than
+/// closing the screen. In view mode the X pops the route.
+/// The bin is hidden in edit mode — cancelling edits is done via the bottom
+/// bar's "Cancel" button.
 ///
 /// [isEditing] — hides the bin when `true`.
 /// [canEdit] — whether the current user is the creator.
 /// [hasAccepted] — used to pick the view-mode title text.
+/// [onClose] — called when the X is tapped; behaviour differs by mode.
 /// [onDelete] — fires after user confirms deletion; `null` hides the bin.
 class _EventScreenHeader extends StatelessWidget {
   const _EventScreenHeader({
     required this.isEditing,
     required this.canEdit,
     required this.hasAccepted,
+    required this.onClose,
     this.onDelete,
   });
 
   final bool isEditing;
   final bool canEdit;
   final bool hasAccepted;
+  final VoidCallback onClose;
   final VoidCallback? onDelete;
 
   @override
@@ -208,7 +222,7 @@ class _EventScreenHeader extends StatelessWidget {
 
           IconButton(
             icon: const Icon(Icons.close, color: Color(0xFF18191B)),
-            onPressed: () => Navigator.pop(context),
+            onPressed: onClose,
           ),
         ],
       ),
@@ -474,13 +488,21 @@ class _EditBody extends HookConsumerWidget {
 
 /// Bottom bar shown to the event creator in view mode.
 ///
-/// Both "Edit Event" and "Add Invitees" enter the same inline edit mode which
-/// exposes all fields (details and invitees) in a single scrollable form.
+/// The LHS pencil button enters inline edit mode. The RHS share button opens
+/// the event share sheet, pre-filled with this event's shareable link.
 ///
+/// [roomId] — Matrix room ID used to generate the event share URL.
+/// [eventTitle] — event title used to personalise the share message.
 /// [onEdit] — callback to enter edit mode.
 class _CreatorBottomBar extends StatelessWidget {
-  const _CreatorBottomBar({required this.onEdit});
+  const _CreatorBottomBar({
+    required this.roomId,
+    required this.eventTitle,
+    required this.onEdit,
+  });
 
+  final String roomId;
+  final String eventTitle;
   final VoidCallback onEdit;
 
   @override
@@ -513,11 +535,20 @@ class _CreatorBottomBar extends StatelessWidget {
                   variance: shadcn.ButtonVariance.secondary,
                   size: shadcn.ButtonSize.large,
                 ),
-                onPressed: onEdit,
+                onPressed: () {
+                  final url = eventShareUrl(roomId);
+                  showShareSheet(
+                    context,
+                    url: url,
+                    message: eventShareMessage(url, eventTitle),
+                    title: 'Share event',
+                    displayUrl: eventShareDisplayUrl(roomId),
+                  );
+                },
                 child: const Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [Icon(shadcn.BootstrapIcons.personAdd, size: 16)],
+                    children: [Icon(shadcn.BootstrapIcons.share, size: 16)],
                   ),
                 ),
               ),
@@ -594,7 +625,8 @@ class _EditBottomBar extends ConsumerWidget {
                     actions.inviteUsersToEvent(roomId, newInvitees);
                   }
 
-                  Navigator.pop(context);
+                  // Return to view mode rather than closing the screen.
+                  onCancel();
                 },
                 child: const Center(child: Text('Update')).h4,
               ),
