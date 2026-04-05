@@ -494,7 +494,7 @@ class _EditBody extends HookConsumerWidget {
 /// [roomId] — Matrix room ID used to generate the event share URL.
 /// [eventTitle] — event title used to personalise the share message.
 /// [onEdit] — callback to enter edit mode.
-class _CreatorBottomBar extends StatelessWidget {
+class _CreatorBottomBar extends ConsumerWidget {
   const _CreatorBottomBar({
     required this.roomId,
     required this.eventTitle,
@@ -506,7 +506,7 @@ class _CreatorBottomBar extends StatelessWidget {
   final VoidCallback onEdit;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SafeArea(
       top: false,
       child: Padding(
@@ -535,8 +535,14 @@ class _CreatorBottomBar extends StatelessWidget {
                   variance: shadcn.ButtonVariance.secondary,
                   size: shadcn.ButtonSize.large,
                 ),
-                onPressed: () {
+                onPressed: () async {
                   final url = eventShareUrl(roomId);
+
+                  await ref
+                      .read(murmrEventActionsProvider)
+                      .createWebhook(roomId, 'test');
+
+                  if (!context.mounted) return;
                   showShareSheet(
                     context,
                     url: url,
