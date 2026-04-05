@@ -3,9 +3,6 @@ import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
-/// Matrix state event type used for murmr event rooms.
-const murmrEventStateType = "coop.murmr.event";
-
 /// Sentinel value used by [MurmrEvent.copyWith] to distinguish "keep current
 /// value (even if null)" from "set to a new value".
 const _sentinel = Object();
