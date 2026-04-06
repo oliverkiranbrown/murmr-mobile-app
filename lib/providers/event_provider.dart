@@ -299,12 +299,35 @@ class MurmrEventActions {
   /// Throws [MatrixException] if the server rejects room creation.
   Future<void> sendEvent(MurmrEvent event) async {
     final matrix = await ref.read(matrixServiceProvider.future);
+    final currentUserId = matrix.client.userID!;
 
     final invitees = profileToIds(event.invitedUsers);
 
     await matrix.client.createRoom(
       creationContent: {"type": "coop.murmr.event"},
       initialState: [
+        // Grant all joined members write access to the coop.murmr.event state
+        // event type specifically (power level 0). This allows attendees to
+        // update the RSVP state event from their own device when they accept or
+        // decline, without requiring the organiser to be online.
+        // All other state events remain at state_default (50) so only the
+        // organiser can change room name, topic, power levels, etc.
+        StateEvent(
+          type: 'm.room.power_levels',
+          content: {
+            'ban': 50,
+            'events': {'coop.murmr.event': 0},
+            'events_default': 0,
+            'invite': 50,
+            'kick': 50,
+            'notifications': {'room': 50},
+            'redact': 50,
+            'state_default': 50,
+            'users': {currentUserId: 100},
+            'users_default': 0,
+          },
+          stateKey: '',
+        ),
         StateEvent(
           type: "coop.murmr.event",
           content: event.toJson(),
@@ -348,13 +371,65 @@ class MurmrEventActions {
     ref.invalidate(murmrEventsProvider);
   }
 
+  /// Refreshes the `coop.murmr.event` state event JSON from the current room
+  /// membership state.
+  ///
+  /// Called after any operation that changes room membership (join, leave,
+  /// invite) so the state event — which is read by the Next.js website — stays
+  /// in sync with the authoritative Matrix membership.
+  ///
+  /// [roomId] — the Matrix room ID to update.
+  /// [client] — the Matrix client to use for the state write.
+  ///
+  /// Throws [MatrixException] if the server rejects the state update.
+  Future<void> _syncStateEvent(String roomId, Client client) async {
+    final room = client.getRoomById(roomId);
+    if (room == null) throw StateError('Event room $roomId not found');
+    final snapshot = MurmrEvent.fromRoom(room);
+    await client.setRoomStateWithKey(
+      roomId,
+      "coop.murmr.event",
+      "coop.murmr.event.type",
+      snapshot.toJson(),
+    );
+  }
+
   /// Accept an event invite by joining the room.
+  ///
+  /// [roomId] — the Matrix room ID of the event to accept.
+  ///
+  /// After joining, fetches fresh membership from the server (so the local
+  /// cache reflects the join before we read it), then writes the updated
+  /// `coop.murmr.event` state event. This works without the organiser being
+  /// online because event rooms grant all members write access to the
+  /// `coop.murmr.event` state event type (power level 0, set at room creation).
+  ///
+  /// Side effect: invalidates [murmrEventsProvider] so the home feed refreshes.
+  ///
+  /// Throws [MatrixException] if the server rejects the join or state update.
   Future<void> acceptEvent(String roomId) async {
     final matrix = await ref.read(matrixServiceProvider.future);
     final room = matrix.client.getRoomById(roomId);
     if (room == null) throw StateError('Event room $roomId not found');
 
     await room.join();
+
+    // Fetch fresh membership from the server — the local cache may still show
+    // the pre-join state immediately after room.join() returns.
+    await room.requestParticipants(
+      [Membership.join, Membership.invite, Membership.leave],
+      true,
+      true,
+    );
+
+    final snapshot = MurmrEvent.fromRoom(room);
+    await matrix.client.setRoomStateWithKey(
+      roomId,
+      'coop.murmr.event',
+      'coop.murmr.event.type',
+      snapshot.toJson(),
+    );
+
     ref.invalidate(murmrEventsProvider);
   }
 
@@ -363,16 +438,55 @@ class MurmrEventActions {
   /// [roomId] — the Matrix room ID of the event to decline.
   ///
   /// Intentionally does NOT call [room.forget]: the `Membership.leave` state
-  /// is preserved on the server so the organiser can query declined attendees
-  /// via `room.getParticipants([Membership.leave])`. The room is hidden from
-  /// the invitee's own feed by the `Membership.leave` filter in
-  /// [MurmrEventsNotifier].
+  /// is preserved on the server so the organiser can query declined attendees.
+  /// The room is hidden from the invitee's own feed by the `Membership.leave`
+  /// filter in [MurmrEventsNotifier].
+  ///
+  /// The state event is written BEFORE [room.leave] because once the user has
+  /// left, they no longer have write access to the room. The declining user's
+  /// membership is moved manually from invited/accepted to declined in the
+  /// snapshot — the local cache still shows them as a member at this point,
+  /// so we cannot rely on [MurmrEvent.fromRoom] to reflect the leave yet.
   ///
   /// Side effect: invalidates [murmrEventsProvider] so the home feed refreshes.
+  ///
+  /// Throws [MatrixException] if the server rejects the state update or leave.
   Future<void> declineEvent(String roomId) async {
     final matrix = await ref.read(matrixServiceProvider.future);
     final room = matrix.client.getRoomById(roomId);
     if (room == null) throw StateError('Event room $roomId not found');
+
+    final currentUserId = matrix.client.userID!;
+
+    // Build the snapshot now, while still a member with write access.
+    // Manually move self from invited/accepted → declined because the local
+    // cache still reflects pre-leave membership at this point.
+    final current = MurmrEvent.fromRoom(room);
+    final selfMember = room.unsafeGetUserFromMemoryOrFallback(currentUserId);
+    final selfProfile = Profile(
+      userId: currentUserId,
+      displayName: selfMember.displayName,
+      avatarUrl: selfMember.avatarUrl,
+    );
+    final updated = current.copyWith(
+      invitedUsers: current.invitedUsers
+          .where((p) => p.userId != currentUserId)
+          .toList(),
+      acceptedUsers: current.acceptedUsers
+          .where((p) => p.userId != currentUserId)
+          .toList(),
+      declinedUsers: [
+        ...current.declinedUsers.where((p) => p.userId != currentUserId),
+        selfProfile,
+      ],
+    );
+
+    await matrix.client.setRoomStateWithKey(
+      roomId,
+      'coop.murmr.event',
+      'coop.murmr.event.type',
+      updated.toJson(),
+    );
 
     await room.leave();
     ref.invalidate(murmrEventsProvider);
@@ -384,9 +498,12 @@ class MurmrEventActions {
   /// [users] — profiles to invite. Users who are already joined or invited are
   ///   silently skipped.
   ///
+  /// After all invites are sent, refreshes the `coop.murmr.event` state event
+  /// so the Next.js website reflects the updated invite list.
+  ///
   /// Side effect: invalidates [murmrEventsProvider] so the event list refreshes.
   ///
-  /// Throws [MatrixException] if the server rejects an invite.
+  /// Throws [MatrixException] if the server rejects an invite or state update.
   Future<void> inviteUsersToEvent(String roomId, List<Profile> users) async {
     final matrix = await ref.read(matrixServiceProvider.future);
     final room = matrix.client.getRoomById(roomId);
@@ -404,6 +521,7 @@ class MurmrEventActions {
       }
     }
 
+    await _syncStateEvent(roomId, matrix.client);
     ref.invalidate(murmrEventsProvider);
   }
 

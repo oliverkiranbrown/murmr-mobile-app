@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 // ---------------------------------------------------------------------------
 // Tile math helpers
@@ -48,9 +48,10 @@ double _tileYFrac(double lat, int zoom) {
 
 /// A non-interactive static map centred on a given latitude/longitude.
 ///
-/// Renders a 3×3 grid of CartoDB Positron tile images (zoom 15) and crops it
+/// Renders a 3×3 grid of CartoDB Voyager tile images (zoom 15) and crops it
 /// to [width × height], translating the grid so that the map pin is centred
-/// within the widget. A location-pin [Icon] is overlaid at the centre.
+/// within the widget. A circular brand-orange pin is overlaid at the centre,
+/// and a radial vignette blends the map edges into the surrounding surface.
 ///
 /// The `@2x.png` tile variant is requested so the map looks sharp on
 /// high-DPI (retina) displays. Each tile occupies 256 logical pixels even
@@ -91,14 +92,22 @@ class StaticMapTile extends StatelessWidget {
     this.zoom = 15,
   });
 
-  /// Builds the CartoDB Positron retina tile URL for tile ([x], [y]) at [zoom].
+  /// Builds the CartoDB Voyager retina tile URL for tile ([x], [y]) at [zoom].
+  ///
+  /// Voyager uses warm beige roads and coloured POI labels — more visually
+  /// characterful than Positron (light_all) while remaining clean and modern.
   String _tileUrl(int x, int y, int zoom) =>
-      'https://a.basemaps.cartocdn.com/light_all/$zoom/$x/$y@2x.png';
+      'https://a.basemaps.cartocdn.com/rastertiles/voyager/$zoom/$x/$y@2x.png';
 
   @override
   Widget build(BuildContext context) {
     const tileSize = 256.0; // logical pixels per tile
     const gridSize = tileSize * 3; // 768 × 768 logical px for the 3×3 grid
+
+    // App background colour — used for the placeholder and vignette tint.
+    const background = Color(0xFFFEF6E7); // soft-peach-50
+    // Brand accent — used for the location pin dot.
+    const pinColour = Color(0xFFE48A1B); // sandy-clay-500
 
     final tx = _lon2tileX(lng, zoom);
     final ty = _lat2tileY(lat, zoom);
@@ -124,7 +133,7 @@ class StaticMapTile extends StatelessWidget {
             height: height,
             child: Stack(
               children: [
-                // Tile grid — overflows the clip rect intentionally.
+                // ── Tile grid ────────────────────────────────────────────────
                 OverflowBox(
                   maxWidth: gridSize,
                   maxHeight: gridSize,
@@ -145,21 +154,19 @@ class StaticMapTile extends StatelessWidget {
                                     width: tileSize,
                                     height: tileSize,
                                     fit: BoxFit.cover,
-                                    // Show a light grey placeholder while loading.
                                     frameBuilder: (ctx, child, frame, _) =>
                                         frame == null
                                         ? Container(
                                             width: tileSize,
                                             height: tileSize,
-                                            color: const Color(0xFFF2F0EB),
+                                            color: background,
                                           )
                                         : child,
-                                    errorBuilder: (ctx, _, stackTrace) =>
-                                        Container(
-                                          width: tileSize,
-                                          height: tileSize,
-                                          color: const Color(0xFFF2F0EB),
-                                        ),
+                                    errorBuilder: (ctx, err, st) => Container(
+                                      width: tileSize,
+                                      height: tileSize,
+                                      color: background,
+                                    ),
                                   ),
                               ],
                             ),
@@ -169,13 +176,47 @@ class StaticMapTile extends StatelessWidget {
                   ),
                 ),
 
-                // Pin icon centred over the map.
-                const Align(
+                // ── Edge vignette ─────────────────────────────────────────────
+                // Soft radial fade from transparent centre to the app background
+                // colour at the edges — blends the map into surrounding cards.
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment.center,
+                        radius: 0.85,
+                        colors: [
+                          background.withValues(alpha: 0.0),
+                          background.withValues(alpha: 0.45),
+                        ],
+                        stops: const [0.55, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // ── Location pin ──────────────────────────────────────────────
+                // Circular dot in brand orange with a white ring and drop shadow.
+                Align(
                   alignment: Alignment.center,
-                  child: Icon(
-                    Icons.location_pin,
-                    color: Colors.black87,
-                    size: 28,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: pinColour,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFFFFFFFF),
+                        width: 2.5,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x40000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

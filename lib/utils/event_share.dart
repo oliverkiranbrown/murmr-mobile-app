@@ -1,4 +1,15 @@
-const _kEventBaseUrl = 'https://murmr.coop/e';
+// Toggle this to switch between dev and prod URLs.
+enum _Env { dev, prod }
+
+const _kEnv = _Env.dev;
+
+const _kEventBaseUrl = _kEnv == _Env.dev
+    ? 'http://localhost:3000/e'
+    : 'https://murmr.coop/e';
+
+const _kEventDisplayUrl = _kEnv == _Env.dev
+    ? 'localhost:3000/e'
+    : 'murmr.coop/e';
 
 /// Returns the public share URL for the event with [roomId].
 ///
@@ -21,7 +32,7 @@ String eventShareUrl(String roomId) {
 /// Returns a string like `murmr.coop/e/abc123`.
 String eventShareDisplayUrl(String roomId) {
   final localPart = _roomLocalPart(roomId);
-  return 'murmr.coop/e/$localPart';
+  return '$_kEventDisplayUrl/$localPart';
 }
 
 /// Returns the pre-filled share message for an event invite.
