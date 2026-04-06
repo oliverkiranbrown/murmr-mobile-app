@@ -13,10 +13,8 @@ import 'package:hudl_mobile_app/utils/time_view.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
-/// The hookshot bot that handles external invites.
-/// Its Matrix user ID is @hookshot:murmr.coop — display name "External Invite Bot".
-/// This is the same bot used in [MurmrEventActions.createWebhook], which has
-/// confirmed auto-join behaviour via the appservice registration.
+/// The hookshot bot invited to every event room to service external invite lookups.
+/// It auto-joins via the appservice registration and holds power level 50.
 const externalInviteBotId = '@hookshot:murmr.coop';
 
 final eventDraftProvider =
@@ -312,7 +310,7 @@ class MurmrEventActions {
     // invite lookups. It auto-joins via the appservice registration.
     invitees.add(externalInviteBotId);
 
-    final roomId = await matrix.client.createRoom(
+    await matrix.client.createRoom(
       creationContent: {"type": "coop.murmr.event"},
       initialState: [
         StateEvent(
@@ -343,20 +341,6 @@ class MurmrEventActions {
       name: event.title,
       topic: event.description,
     );
-
-    // // Poll until the bot has auto-joined — mirrors the pattern in createWebhook().
-    // // The appservice auto-joins on invite but the join event may arrive after
-    // // createRoom() returns, so we wait up to 15 s before giving up.
-    // final room = matrix.client.getRoomById(roomId);
-    // if (room != null) {
-    //   const pollInterval = Duration(seconds: 1);
-    //   const maxAttempts = 15;
-    //   for (var i = 0; i < maxAttempts; i++) {
-    //     final live = await room.requestParticipants([Membership.join]);
-    //     if (live.any((m) => m.id == externalInviteBotId)) break;
-    //     if (i < maxAttempts - 1) await Future.delayed(pollInterval);
-    //   }
-    // }
 
     /// --- Reset event form
     ref.read(eventDraftProvider.notifier).reset();
@@ -559,101 +543,5 @@ class MurmrEventActions {
     await room.leave();
     await room.forget();
     ref.invalidate(murmrEventsProvider);
-  }
-
-  /// Sends the hookshot webhook creation command into the event room.
-  ///
-  /// [roomId] — the Matrix room ID of the event room.
-  /// [webhookName] — the name to assign to the webhook (passed to the bot
-  ///   as `!hookshot webhook <webhookName>`).
-  ///
-  /// Invites the hookshot bot if it is not already in the room, waits for it
-  /// to auto-join, promotes it to Moderator (power level 50), then sends the
-  /// `!hookshot webhook` command and waits for the bot's URL reply.
-  ///
-  /// Throws [StateError] if the room is not found in the local cache.
-  /// Throws [MatrixException] if the Matrix server rejects any request.
-  /// Returns the webhook URL the bot posts in response, or `null` if the bot
-  /// does not reply within 15 seconds.
-  Future<String?> createWebhook(String roomId, String webhookName) async {
-    const botId = '@hookshot:murmr.coop';
-    final matrix = await ref.read(matrixServiceProvider.future);
-    final room = matrix.client.getRoomById(roomId);
-    if (room == null) throw StateError('Event room $roomId not found');
-
-    // Check if the bot has already joined so we don't invite it twice.
-    final members = room.getParticipants([Membership.join, Membership.invite]);
-    final botAlreadyPresent = members.any((m) => m.id == botId);
-
-    if (!botAlreadyPresent) {
-      await room.invite(botId);
-
-      // Poll the server until the bot has joined. requestParticipants() fetches
-      // live membership from Synapse rather than relying on the local cache,
-      // so it catches appservice auto-joins that may not arrive via sync in time.
-      const pollInterval = Duration(seconds: 1);
-      const maxAttempts = 15;
-      var botJoined = false;
-      for (var i = 0; i < maxAttempts; i++) {
-        await Future.delayed(pollInterval);
-        final live = await room.requestParticipants([Membership.join]);
-        if (live.any((m) => m.id == botId)) {
-          botJoined = true;
-          break;
-        }
-      }
-      if (!botJoined) {
-        throw StateError('Hookshot bot did not join room $roomId within 15s');
-      }
-    }
-
-    // Promote hookshot to Moderator so it can write webhook state events.
-    // room.setPower reads the current power levels from the SDK cache and
-    // merges safely, preserving all existing user entries.
-    print(
-      '[hookshot-debug] current power_levels=${room.getState('m.room.power_levels')?.content}',
-    );
-    try {
-      await room.setPower(botId, 50);
-      print('[hookshot-debug] power level set successfully');
-    } catch (e, st) {
-      print('[hookshot-debug] setPower FAILED: $e\n$st');
-    }
-    print('[hookshot-debug] sending webhook command');
-
-    // Listen for the bot's URL reply BEFORE sending the command.
-    final urlCompleter = Completer<String?>();
-    final urlSub = matrix.client.onTimelineEvent.stream
-        .where((event) => event.roomId == roomId)
-        .listen((event) {
-          print(
-            '[hookshot-debug] sender=${event.senderId} '
-            'type=${event.type} '
-            'stateKey=${event.stateKey} '
-            'content=${event.content}',
-          );
-          if (event.senderId != botId) return;
-          if (event.type != 'm.room.message') return;
-          final body = event.content['body'] as String?;
-          if (body == null) return;
-          final match = RegExp(r'https://\S+').firstMatch(body);
-          if (match != null && !urlCompleter.isCompleted) {
-            urlCompleter.complete(match.group(0));
-          }
-        });
-
-    await room.sendTextEvent('!hookshot webhook $webhookName');
-
-    final url = await urlCompleter.future.timeout(
-      const Duration(seconds: 15),
-      onTimeout: () {
-        print('Hookshot did not respond within 15s for room $roomId');
-        return null;
-      },
-    );
-
-    await urlSub.cancel();
-    print('Hookshot webhook URL for $roomId: $url');
-    return url;
   }
 }

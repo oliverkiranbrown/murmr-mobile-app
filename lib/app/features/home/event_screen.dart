@@ -538,10 +538,6 @@ class _CreatorBottomBar extends ConsumerWidget {
                 onPressed: () async {
                   final url = eventShareUrl(roomId);
 
-                  // await ref
-                  //     .read(murmrEventActionsProvider)
-                  //     .createWebhook(roomId, 'test');
-
                   if (!context.mounted) return;
                   showShareSheet(
                     context,
