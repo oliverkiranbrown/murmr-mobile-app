@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
-import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:matrix/matrix.dart';
 import 'package:sqflite/sqflite.dart'; // local storage (cache)
 import 'package:path/path.dart';
@@ -211,67 +210,11 @@ class MatrixService {
             room.membership == Membership.join) {
           await room.requestParticipants(
             [Membership.join, Membership.invite, Membership.knock],
-            //false, // stop skipping over warning about trying to access room list
             true,
             true,
           );
         }
       }
-
-      // Keep coop.murmr.event state events up-to-date for rooms this user
-      // created whenever membership changes arrive in a sync batch.
-      await _syncMurmrEventStateOnMembershipChange(update);
     });
-  }
-
-  /// Writes a fresh `coop.murmr.event` state event for every murmr event room
-  /// this user created where [update] contains an `m.room.member` change.
-  ///
-  /// This is the authoritative path for keeping the state event JSON (read by
-  /// the Next.js website) in sync with Matrix room membership. It runs on the
-  /// organiser's device because:
-  ///
-  /// - Only the room creator has the power level (100) to write state events.
-  /// - Invitees (power level 0) cannot write state events — any attempt from
-  ///   their device would be rejected with M_FORBIDDEN.
-  /// - The organiser receives all membership events via normal Matrix sync, so
-  ///   this listener captures accepts, declines, and new invites without any
-  ///   extra round-trips.
-  ///
-  /// Errors per-room are swallowed so a single bad room never crashes the
-  /// sync loop.
-  ///
-  /// [update] — the raw sync payload from [Client.onSync].
-  Future<void> _syncMurmrEventStateOnMembershipChange(SyncUpdate update) async {
-    final joinedUpdates = update.rooms?.join;
-    if (joinedUpdates == null || joinedUpdates.isEmpty) return;
-
-    for (final entry in joinedUpdates.entries) {
-      // Only process rooms that contain a membership event in this batch.
-      final hasMemberChange =
-          entry.value.timeline?.events?.any((e) => e.type == 'm.room.member') ??
-          false;
-      if (!hasMemberChange) continue;
-
-      final room = _client.getRoomById(entry.key);
-      if (room == null) continue;
-
-      // Restrict to murmr event rooms created by this user.
-      final createState = room.getState('m.room.create');
-      if (createState?.content['type'] != 'coop.murmr.event') continue;
-      if (createState?.content['creator'] != _client.userID) continue;
-
-      try {
-        final snapshot = MurmrEvent.fromRoom(room);
-        await _client.setRoomStateWithKey(
-          room.id,
-          'coop.murmr.event',
-          'coop.murmr.event.type',
-          snapshot.toJson(),
-        );
-      } catch (_) {
-        // Best-effort — never let a single room failure crash the sync loop.
-      }
-    }
   }
 }

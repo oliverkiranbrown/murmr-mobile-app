@@ -13,6 +13,12 @@ import 'package:hudl_mobile_app/utils/time_view.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
+/// The hookshot bot that handles external invites.
+/// Its Matrix user ID is @hookshot:murmr.coop — display name "External Invite Bot".
+/// This is the same bot used in [MurmrEventActions.createWebhook], which has
+/// confirmed auto-join behaviour via the appservice registration.
+const externalInviteBotId = '@hookshot:murmr.coop';
+
 final eventDraftProvider =
     NotifierProvider.autoDispose<EventDraftNotifier, MurmrEvent>(
       EventDraftNotifier.new,
@@ -299,45 +305,58 @@ class MurmrEventActions {
   /// Throws [MatrixException] if the server rejects room creation.
   Future<void> sendEvent(MurmrEvent event) async {
     final matrix = await ref.read(matrixServiceProvider.future);
-    final currentUserId = matrix.client.userID!;
 
     final invitees = profileToIds(event.invitedUsers);
 
-    await matrix.client.createRoom(
+    // Always invite the hookshot bot so it can write state events for external
+    // invite lookups. It auto-joins via the appservice registration.
+    invitees.add(externalInviteBotId);
+
+    final roomId = await matrix.client.createRoom(
       creationContent: {"type": "coop.murmr.event"},
       initialState: [
-        // Grant all joined members write access to the coop.murmr.event state
-        // event type specifically (power level 0). This allows attendees to
-        // update the RSVP state event from their own device when they accept or
-        // decline, without requiring the organiser to be online.
-        // All other state events remain at state_default (50) so only the
-        // organiser can change room name, topic, power levels, etc.
-        StateEvent(
-          type: 'm.room.power_levels',
-          content: {
-            'ban': 50,
-            'events': {'coop.murmr.event': 0},
-            'events_default': 0,
-            'invite': 50,
-            'kick': 50,
-            'notifications': {'room': 50},
-            'redact': 50,
-            'state_default': 50,
-            'users': {currentUserId: 100},
-            'users_default': 0,
-          },
-          stateKey: '',
-        ),
         StateEvent(
           type: "coop.murmr.event",
           content: event.toJson(),
           stateKey: "coop.murmr.event.type",
+        ),
+        // Grant the hookshot bot power level 50 so it can write state events.
+        // state_default is 50 in Matrix defaults, so this is the minimum required.
+        // All other power level defaults are preserved explicitly because
+        // including m.room.power_levels in initialState replaces the server default.
+        StateEvent(
+          type: "m.room.power_levels",
+          stateKey: "",
+          content: {
+            "users": {matrix.client.userID!: 100, externalInviteBotId: 50},
+            "users_default": 0,
+            "events_default": 0,
+            "state_default": 50,
+            "ban": 50,
+            "kick": 50,
+            "redact": 50,
+            "invite": 0,
+          },
         ),
       ],
       invite: invitees,
       name: event.title,
       topic: event.description,
     );
+
+    // // Poll until the bot has auto-joined — mirrors the pattern in createWebhook().
+    // // The appservice auto-joins on invite but the join event may arrive after
+    // // createRoom() returns, so we wait up to 15 s before giving up.
+    // final room = matrix.client.getRoomById(roomId);
+    // if (room != null) {
+    //   const pollInterval = Duration(seconds: 1);
+    //   const maxAttempts = 15;
+    //   for (var i = 0; i < maxAttempts; i++) {
+    //     final live = await room.requestParticipants([Membership.join]);
+    //     if (live.any((m) => m.id == externalInviteBotId)) break;
+    //     if (i < maxAttempts - 1) await Future.delayed(pollInterval);
+    //   }
+    // }
 
     /// --- Reset event form
     ref.read(eventDraftProvider.notifier).reset();
