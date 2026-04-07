@@ -8,6 +8,7 @@ import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/friend_group.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/murmr_location.dart';
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
 import 'package:hudl_mobile_app/utils/time_view.dart';
 import 'package:matrix/matrix.dart';
@@ -115,7 +116,13 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   // Invited users
   // -----------------------
 
-  /// Toggle invite status for a user
+  /// Toggle invite status for a user.
+  ///
+  /// [profile] — a native Matrix [Profile] from the contact picker. It is
+  /// wrapped as a [MurmrProfile] before being added to [MurmrEvent.invitedUsers].
+  ///
+  /// If the user is already in the list (matched by Matrix user ID), they are
+  /// removed; otherwise they are added.
   void toggleInvite(Profile profile) {
     final exists = state.invitedUsers.any((p) => p.userId == profile.userId);
 
@@ -123,11 +130,10 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
       final updated = state.invitedUsers
           .where((p) => p.userId != profile.userId)
           .toList();
-
       state = state.copyWith(invitedUsers: updated);
     } else {
-      final updated = [...state.invitedUsers, profile];
-
+      final murmrProfile = MurmrProfile.fromMatrixProfile(profile);
+      final updated = [...state.invitedUsers, murmrProfile];
       state = state.copyWith(invitedUsers: updated);
     }
   }
@@ -156,15 +162,33 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
             .toList(),
       );
     } else {
-      // Select: add all group members not yet in the list.
-      final updated = List<Profile>.from(state.invitedUsers);
+      // Select: add all group members not yet in the list, wrapping each
+      // Matrix Profile as a MurmrProfile.
+      final updated = List<MurmrProfile>.from(state.invitedUsers);
       for (final member in group.members) {
         if (!updated.any((p) => p.userId == member.userId)) {
-          updated.add(member);
+          updated.add(MurmrProfile.fromMatrixProfile(member));
         }
       }
       state = state.copyWith(invitedUsers: updated);
     }
+  }
+
+  /// Removes [profile] from the invite list.
+  ///
+  /// Used by the invited-users list UI to deselect an already-invited
+  /// [MurmrProfile]. Matches by [MurmrProfile.matrixUserId] if available,
+  /// otherwise by [MurmrProfile.phoneNumber].
+  ///
+  /// Side effect: updates [state] and triggers a UI rebuild.
+  void removeInvite(MurmrProfile profile) {
+    state = state.copyWith(
+      invitedUsers: state.invitedUsers.where((p) {
+        final id = profile.matrixUserId ?? profile.phoneNumber;
+        if (id == null) return p != profile;
+        return p.matrixUserId != id && p.phoneNumber != id;
+      }).toList(),
+    );
   }
 
   /// Remove all invites
@@ -336,6 +360,21 @@ class MurmrEventActions {
             "invite": 0,
           },
         ),
+        // Seed the external-RSVP state event type so the Next.js site can
+        // detect that this room supports external RSVPs without waiting for
+        // the first real RSVP to arrive.  Individual RSVPs are written as
+        // separate state events keyed by phone number or UUID (stateKey != "").
+        // This init entry (stateKey == "") is skipped when reading RSVPs in
+        // MurmrEvent.fromRoom().
+        StateEvent(
+          type: "coop.murmr.external_rsvp",
+          stateKey: "",
+          content: {
+            "version": 1,
+            "description":
+                "Seed event. Individual RSVPs are keyed by phone or UUID.",
+          },
+        ),
       ],
       invite: invitees,
       name: event.title,
@@ -466,10 +505,17 @@ class MurmrEventActions {
     // cache still reflects pre-leave membership at this point.
     final current = MurmrEvent.fromRoom(room);
     final selfMember = room.unsafeGetUserFromMemoryOrFallback(currentUserId);
-    final selfProfile = Profile(
-      userId: currentUserId,
-      displayName: selfMember.displayName,
-      avatarUrl: selfMember.avatarUrl,
+    final selfProfile = MurmrProfile(
+      identities: [
+        MurmrIdentity(
+          source: MurmrIdentitySource.matrix,
+          matrixUserId: currentUserId,
+          displayName: selfMember.displayName ?? currentUserId,
+          avatarUrl: selfMember.avatarUrl,
+          rsvpStatus: RsvpStatus.declined,
+          rsvpAt: DateTime.now(),
+        ),
+      ],
     );
     final updated = current.copyWith(
       invitedUsers: current.invitedUsers
@@ -507,7 +553,23 @@ class MurmrEventActions {
   /// Side effect: invalidates [murmrEventsProvider] so the event list refreshes.
   ///
   /// Throws [MatrixException] if the server rejects an invite or state update.
-  Future<void> inviteUsersToEvent(String roomId, List<Profile> users) async {
+  /// Invites [users] to an existing event room, skipping anyone already present.
+  ///
+  /// [roomId] — the Matrix room ID of the event.
+  /// [users] — profiles to invite. Only profiles with a [MurmrProfile.matrixUserId]
+  ///   are sent as Matrix invites; web-RSVP-only profiles are skipped here.
+  ///   Users who are already joined or invited are silently skipped.
+  ///
+  /// After all invites are sent, refreshes the `coop.murmr.event` state event
+  /// so the Next.js website reflects the updated invite list.
+  ///
+  /// Side effect: invalidates [murmrEventsProvider] so the event list refreshes.
+  ///
+  /// Throws [MatrixException] if the server rejects an invite or state update.
+  Future<void> inviteUsersToEvent(
+    String roomId,
+    List<MurmrProfile> users,
+  ) async {
     final matrix = await ref.read(matrixServiceProvider.future);
     final room = matrix.client.getRoomById(roomId);
     if (room == null) throw StateError('Event room $roomId not found');
@@ -519,8 +581,10 @@ class MurmrEventActions {
         .toSet();
 
     for (final user in users) {
-      if (!existingIds.contains(user.userId)) {
-        await room.invite(user.userId);
+      final matrixId = user.matrixUserId;
+      // Skip web-RSVP-only profiles that have no Matrix account yet.
+      if (matrixId != null && !existingIds.contains(matrixId)) {
+        await room.invite(matrixId);
       }
     }
 

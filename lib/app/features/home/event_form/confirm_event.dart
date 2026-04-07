@@ -207,9 +207,7 @@ class ConfirmEvent extends HookConsumerWidget {
                               runSpacing: 6,
                               children: [
                                 for (final user in draftEvent.invitedUsers)
-                                  _InviteePill(
-                                    name: user.displayName ?? user.userId,
-                                  ),
+                                  _InviteePill(name: user.displayName),
                               ],
                             ),
                     ],

@@ -451,9 +451,7 @@ class _ViewBody extends ConsumerWidget {
                                     runSpacing: 6,
                                     children: [
                                       for (final user in event.invitedUsers)
-                                        _InviteePill(
-                                          name: user.displayName ?? user.userId,
-                                        ),
+                                        _InviteePill(name: user.displayName),
                                     ],
                                   ),
                               ],

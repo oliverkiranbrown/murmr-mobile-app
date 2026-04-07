@@ -3,7 +3,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/contact_providers.dart';
 import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:matrix/matrix.dart' show Profile;
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:hudl_mobile_app/ui/components/date_time_summary_row.dart';
 import 'package:hudl_mobile_app/ui/components/location_summary_row.dart';
 import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
@@ -383,7 +383,10 @@ class _EditBody extends HookConsumerWidget {
     final descController = useTextEditingController(text: event.description);
 
     final asyncContacts = ref.watch(contactsProvider);
-    final invitedIds = draft.invitedUsers.map((u) => u.userId).toSet();
+    final invitedIds = draft.invitedUsers
+        .map((u) => u.userId)
+        .whereType<String>()
+        .toSet();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -619,6 +622,7 @@ class _EditBottomBar extends ConsumerWidget {
                   // Invite only users who weren't already in the room.
                   final originalIds = originalEvent.invitedUsers
                       .map((u) => u.userId)
+                      .whereType<String>()
                       .toSet();
                   final newInvitees = draft.invitedUsers
                       .where((u) => !originalIds.contains(u.userId))
@@ -873,7 +877,7 @@ class _RsvpRow extends StatelessWidget {
   });
 
   final String label;
-  final List<Profile> users;
+  final List<MurmrProfile> users;
   final Color color;
 
   @override
@@ -894,8 +898,7 @@ class _RsvpRow extends StatelessWidget {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final user in users)
-              _InviteePill(name: user.displayName ?? user.userId),
+            for (final user in users) _InviteePill(name: user.displayName),
           ],
         ),
       ],

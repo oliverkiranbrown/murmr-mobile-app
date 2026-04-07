@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
-import 'package:matrix/matrix.dart' show Profile;
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 
 /// Card widget that displays a summary of a murmr event in the home feed.
 ///
@@ -406,9 +406,7 @@ class _RsvpSummary extends StatelessWidget {
       return Wrap(
         spacing: 4,
         runSpacing: 4,
-        children: [
-          for (final user in all) _Pill(user.displayName ?? user.userId),
-        ],
+        children: [for (final user in all) _Pill(user.displayName)],
       );
     }
 
@@ -446,7 +444,7 @@ class _RsvpGroup extends StatelessWidget {
     this.strikethrough = false,
   });
 
-  final List<Profile> users;
+  final List<MurmrProfile> users;
   final Color color;
   final bool strikethrough;
 
@@ -457,11 +455,7 @@ class _RsvpGroup extends StatelessWidget {
       runSpacing: 4,
       children: [
         for (final user in users)
-          _Pill(
-            user.displayName ?? user.userId,
-            color: color,
-            strikethrough: strikethrough,
-          ),
+          _Pill(user.displayName, color: color, strikethrough: strikethrough),
       ],
     );
   }

@@ -1,24 +1,14 @@
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 
-
-import 'package:matrix/matrix_api_lite/generated/model.dart';
-
-List<String> profileToIds(List<Profile> profiles) {
-  final invitees = <String>[];
-    for (final p in profiles) {
-      invitees.add(p.userId);
-    }
-  return invitees;
+/// Extracts Matrix user IDs from a list of [MurmrProfile] objects.
+///
+/// Only profiles that have a Matrix account ([MurmrProfile.matrixUserId] is
+/// non-null) are included. Web-RSVP-only profiles without a Matrix account are
+/// silently skipped, since they cannot be invited via the Matrix room invite API.
+///
+/// [profiles] — the list of profiles to extract IDs from.
+///
+/// Returns a mutable list of Matrix user ID strings.
+List<String> profileToIds(List<MurmrProfile> profiles) {
+  return profiles.map((p) => p.matrixUserId).whereType<String>().toList();
 }
-
-// List<Profile> userIdsToProfileList(List<String> userIds) async {
-  
-//   final profiles = <Profile>[];
-  
-
-//   for (final id in userIds) {
-//     profiles.add(Profile(
-//       userId: id,
-//       displayName: 
-//     ));
-//   }
-// }

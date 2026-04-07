@@ -1,44 +1,11 @@
 import 'package:hudl_mobile_app/utils/murmr_location.dart';
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
 /// Sentinel value used by [MurmrEvent.copyWith] to distinguish "keep current
 /// value (even if null)" from "set to a new value".
 const _sentinel = Object();
-
-/// Serialises a list of [Profile] objects to a JSON-compatible list of maps.
-///
-/// Each profile is stored as `{userId, displayName, avatarUrl}` so that
-/// external readers of the state event can display user info without
-/// additional Matrix API calls.
-List<Map<String, Object?>> _profilesToJson(List<Profile> profiles) {
-  return profiles
-      .map(
-        (p) => {
-          'userId': p.userId,
-          'displayName': p.displayName,
-          'avatarUrl': p.avatarUrl?.toString(),
-        },
-      )
-      .toList();
-}
-
-/// Deserialises a list of [Profile] objects from a JSON list produced by
-/// [_profilesToJson].
-///
-/// Unknown or malformed entries are silently skipped.
-List<Profile> _profilesFromJson(Object? json) {
-  if (json is! List) return [];
-  return json.whereType<Map>().map((item) {
-    final map = Map<String, Object?>.from(item);
-    final avatarRaw = map['avatarUrl'] as String?;
-    return Profile(
-      userId: map['userId'] as String? ?? '',
-      displayName: map['displayName'] as String?,
-      avatarUrl: avatarRaw != null ? Uri.tryParse(avatarRaw) : null,
-    );
-  }).toList();
-}
 
 /// Represents a murmr event, mapping to a Matrix room of type
 /// `coop.murmr.event`.
@@ -51,8 +18,8 @@ List<Profile> _profilesFromJson(Object? json) {
 /// `m.room.create` (which is immutable).
 ///
 /// [acceptedUsers], [declinedUsers] are runtime-only — populated from Matrix
-/// room membership in [MurmrEvent.fromRoom] and never written to the state
-/// event JSON.
+/// room membership and external RSVP state events in [MurmrEvent.fromRoom] and
+/// never written to the state event JSON.
 class MurmrEvent {
   /// Human-readable event title, mirrored to the Matrix room name.
   final String title;
@@ -80,28 +47,29 @@ class MurmrEvent {
   /// Whether an end time has been enabled for this event.
   final bool hasEndTime;
 
-  /// Users with a pending invite (`Membership.invite`) who have not yet
-  /// responded.
+  /// Participants with a pending invite who have not yet responded.
   ///
   /// In draft mode this field holds the full selection of users to invite.
-  /// After [MurmrEvent.fromRoom], it contains only users still pending.
-  final List<Profile> invitedUsers;
-
-  /// Users who have accepted the invite (`Membership.join`).
+  /// After [MurmrEvent.fromRoom], it contains only participants whose resolved
+  /// RSVP status is [RsvpStatus.pending].
   ///
-  /// Populated by [MurmrEvent.fromRoom] from live Matrix membership. Also
-  /// serialised to JSON by [toJson] so external readers (e.g. the Next.js
-  /// website) can display RSVP status without separate membership lookups.
-  /// Matrix room membership remains the authoritative source of truth.
-  final List<Profile> acceptedUsers;
+  /// Each [MurmrProfile] may represent a person across multiple platforms
+  /// (Matrix, WhatsApp bridge, web RSVP) merged by phone number.
+  final List<MurmrProfile> invitedUsers;
 
-  /// Users who have declined the invite (`Membership.leave`).
+  /// Participants who have accepted the invite.
   ///
-  /// Populated by [MurmrEvent.fromRoom] from live Matrix membership. Also
-  /// serialised to JSON by [toJson] so external readers (e.g. the Next.js
-  /// website) can display RSVP status without separate membership lookups.
-  /// Matrix room membership remains the authoritative source of truth.
-  final List<Profile> declinedUsers;
+  /// Populated by [MurmrEvent.fromRoom] from live Matrix membership and
+  /// external RSVP state events. Also serialised to JSON by [toJson] so
+  /// external readers (e.g. the Next.js website) can display RSVP status
+  /// without separate membership lookups.
+  final List<MurmrProfile> acceptedUsers;
+
+  /// Participants who have declined the invite.
+  ///
+  /// Populated by [MurmrEvent.fromRoom] from live Matrix membership and
+  /// external RSVP state events. Also serialised to JSON by [toJson].
+  final List<MurmrProfile> declinedUsers;
 
   /// Optional external link URL (e.g. a ticket purchase page).
   ///
@@ -161,9 +129,9 @@ class MurmrEvent {
     DateTime? endDate,
     TimeOfDay? endTime,
     bool? hasEndTime,
-    List<Profile>? invitedUsers,
-    List<Profile>? acceptedUsers,
-    List<Profile>? declinedUsers,
+    List<MurmrProfile>? invitedUsers,
+    List<MurmrProfile>? acceptedUsers,
+    List<MurmrProfile>? declinedUsers,
     String? linkUrl,
     String? linkLabel,
     bool? rsvpVisibility,
@@ -194,10 +162,10 @@ class MurmrEvent {
   /// state event (`coop.murmr.event`).
   ///
   /// All three participant lists ([invitedUsers], [acceptedUsers],
-  /// [declinedUsers]) are included as full profile objects (userId,
-  /// displayName, avatarUrl) so that external readers of the state event
-  /// (e.g. the Next.js website) can display RSVP status without performing
-  /// separate Matrix membership lookups.
+  /// [declinedUsers]) are included as full [MurmrProfile] objects so that
+  /// external readers of the state event (e.g. the Next.js website) can
+  /// display RSVP status and source platform without performing separate
+  /// Matrix membership lookups.
   ///
   /// Note: Matrix room membership remains the authoritative source of truth
   /// for RSVP status. These lists are a snapshot at the time [toJson] is
@@ -220,9 +188,9 @@ class MurmrEvent {
           ? null
           : {"hour": endTime?.hour, "minute": endTime?.minute},
       "hasEndTime": hasEndTime,
-      "invitedUsers": _profilesToJson(invitedUsers),
-      "acceptedUsers": _profilesToJson(acceptedUsers),
-      "declinedUsers": _profilesToJson(declinedUsers),
+      "invitedUsers": murmrProfilesToJson(invitedUsers),
+      "acceptedUsers": murmrProfilesToJson(acceptedUsers),
+      "declinedUsers": murmrProfilesToJson(declinedUsers),
       "linkUrl": linkUrl,
       "linkLabel": linkLabel,
       "rsvpVisibility": rsvpVisibility,
@@ -235,10 +203,11 @@ class MurmrEvent {
   /// [json] — the map to read from. Missing fields default to empty strings,
   /// `null`, `false`, or empty lists as appropriate.
   ///
-  /// All three participant lists ([invitedUsers], [acceptedUsers],
-  /// [declinedUsers]) are restored from the stored profile objects. When
-  /// reading a live room, prefer [MurmrEvent.fromRoom] which derives
-  /// membership from authoritative Matrix state.
+  /// All three participant lists are restored from the stored profile objects.
+  /// Entries without a `source` field are treated as legacy native Matrix
+  /// profiles for backward compatibility. When reading a live room, prefer
+  /// [MurmrEvent.fromRoom] which derives membership from authoritative Matrix
+  /// state.
   ///
   /// Returns a [MurmrEvent] populated from [json].
   factory MurmrEvent.fromJson(Map<String, Object?> json) {
@@ -272,9 +241,9 @@ class MurmrEvent {
             )
           : null,
       hasEndTime: json["hasEndTime"] as bool? ?? false,
-      invitedUsers: _profilesFromJson(json["invitedUsers"]),
-      acceptedUsers: _profilesFromJson(json["acceptedUsers"]),
-      declinedUsers: _profilesFromJson(json["declinedUsers"]),
+      invitedUsers: murmrProfilesFromJson(json["invitedUsers"]),
+      acceptedUsers: murmrProfilesFromJson(json["acceptedUsers"]),
+      declinedUsers: murmrProfilesFromJson(json["declinedUsers"]),
       linkUrl: json["linkUrl"] as String? ?? '',
       linkLabel: json["linkLabel"] as String? ?? '',
       rsvpVisibility: json["rsvpVisibility"] as bool? ?? true,
@@ -298,19 +267,15 @@ class MurmrEvent {
     if (rsvpVisibility != other.rsvpVisibility) return false;
     if (invitedUsers.length != other.invitedUsers.length) return false;
     for (int i = 0; i < invitedUsers.length; i++) {
-      if (invitedUsers[i].userId != other.invitedUsers[i].userId) return false;
+      if (invitedUsers[i] != other.invitedUsers[i]) return false;
     }
     if (acceptedUsers.length != other.acceptedUsers.length) return false;
     for (int i = 0; i < acceptedUsers.length; i++) {
-      if (acceptedUsers[i].userId != other.acceptedUsers[i].userId) {
-        return false;
-      }
+      if (acceptedUsers[i] != other.acceptedUsers[i]) return false;
     }
     if (declinedUsers.length != other.declinedUsers.length) return false;
     for (int i = 0; i < declinedUsers.length; i++) {
-      if (declinedUsers[i].userId != other.declinedUsers[i].userId) {
-        return false;
-      }
+      if (declinedUsers[i] != other.declinedUsers[i]) return false;
     }
     return true;
   }
@@ -328,9 +293,9 @@ class MurmrEvent {
     linkUrl,
     linkLabel,
     rsvpVisibility,
-    Object.hashAll(invitedUsers.map((p) => p.userId)),
-    Object.hashAll(acceptedUsers.map((p) => p.userId)),
-    Object.hashAll(declinedUsers.map((p) => p.userId)),
+    Object.hashAll(invitedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
+    Object.hashAll(acceptedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
+    Object.hashAll(declinedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
   );
 
   /// Constructs a [MurmrEvent] from the state events of a Matrix [room] of
@@ -340,10 +305,18 @@ class MurmrEvent {
   /// (dates, times, location, rsvpVisibility). Falls back to [Room.name] /
   /// [Room.topic] for title and description if the custom state event is absent.
   ///
-  /// Membership is split into three lists:
-  /// - [invitedUsers] — pending invites (`Membership.invite`)
-  /// - [acceptedUsers] — joined members (`Membership.join`)
-  /// - [declinedUsers] — users who left (`Membership.leave`)
+  /// Participants are built from two sources and merged by phone number:
+  /// 1. Matrix room membership — native Matrix users and mautrix bridge ghosts.
+  ///    Source is inferred from the Matrix user ID prefix.
+  /// 2. `coop.murmr.external_rsvp` state events — written by the invite bot
+  ///    when someone RSVPs via the public Next.js event link without a Matrix
+  ///    account.
+  ///
+  /// Merged [MurmrProfile] objects are then split into three lists by resolved
+  /// RSVP status:
+  /// - [invitedUsers] — [RsvpStatus.pending]
+  /// - [acceptedUsers] — [RsvpStatus.accepted]
+  /// - [declinedUsers] — [RsvpStatus.declined]
   ///
   /// [room] — the Matrix room to read from.
   ///
@@ -411,32 +384,44 @@ class MurmrEvent {
           )
         : null;
 
-    /// --- Categorise participants by membership status.
-    ///
-    /// invitedUsers  = pending (Membership.invite)
-    /// acceptedUsers = joined  (Membership.join)
-    /// declinedUsers = left    (Membership.leave)
-    final invitedUsers = <Profile>[];
-    final acceptedUsers = <Profile>[];
-    final declinedUsers = <Profile>[];
+    /// --- Build a flat list of all identities from both sources.
+    final allIdentities = <MurmrIdentity>[];
 
+    /// 1. Matrix room membership covers native Matrix users and mautrix bridge
+    ///    ghost accounts (WhatsApp, Instagram).
     for (final member in room.getParticipants()) {
-      final profile = Profile(
-        displayName: member.displayName,
-        avatarUrl: member.avatarUrl,
-        userId: member.id,
-      );
-      switch (member.membership) {
-        case Membership.invite:
-          invitedUsers.add(profile);
-        case Membership.join:
-          acceptedUsers.add(profile);
-        case Membership.leave:
-          declinedUsers.add(profile);
-        default:
-          break;
-      }
+      final identity = MurmrIdentity.fromRoomMember(member);
+      if (identity != null) allIdentities.add(identity);
     }
+
+    /// 2. `coop.murmr.external_rsvp` state events are written by the invite
+    ///    bot for web RSVPs from the Next.js site.  Each state event uses the
+    ///    invitee's phone number (or a UUID) as its state_key.  The empty
+    ///    state_key ("") is the seed/init entry written at room creation and
+    ///    carries no RSVP data — skip it.
+    final externalStates = room.states['coop.murmr.external_rsvp'] ?? {};
+    for (final entry in externalStates.entries) {
+      if (entry.key.isEmpty) continue; // skip the init seed event
+      final event = entry.value;
+      allIdentities.add(
+        MurmrIdentity.fromExternalRsvpContent(
+          Map<String, Object?>.from(event.content),
+        ),
+      );
+    }
+
+    /// 3. Merge by phone number, then split by resolved RSVP status.
+    final profiles = MurmrProfile.mergeIdentities(allIdentities);
+
+    final invitedUsers = profiles
+        .where((p) => p.rsvpStatus == RsvpStatus.pending)
+        .toList();
+    final acceptedUsers = profiles
+        .where((p) => p.rsvpStatus == RsvpStatus.accepted)
+        .toList();
+    final declinedUsers = profiles
+        .where((p) => p.rsvpStatus == RsvpStatus.declined)
+        .toList();
 
     return MurmrEvent(
       title: title,

@@ -43,8 +43,12 @@ class InviteFriends extends HookConsumerWidget {
     final invitedUsers = ref.watch(eventDraftProvider).invitedUsers;
     final notifier = ref.read(eventDraftProvider.notifier);
 
-    // Pre-compute the set of invited IDs for O(1) lookups below.
-    final invitedIds = invitedUsers.map((u) => u.userId).toSet();
+    // Pre-compute the set of invited Matrix IDs for O(1) lookups below.
+    // whereType<String> excludes web-RSVP profiles that have no Matrix account.
+    final invitedIds = invitedUsers
+        .map((u) => u.userId)
+        .whereType<String>()
+        .toSet();
 
     return Container(
       constraints: BoxConstraints.expand(
@@ -182,9 +186,9 @@ class InviteFriends extends HookConsumerWidget {
                       dense: true,
                       leading: asyncPhoto.when(
                         data: (image) => shadcn.Avatar(
-                          initials: p.displayName?.isNotEmpty ?? false
-                              ? p.displayName![0].toUpperCase()
-                              : p.userId[0].toUpperCase(),
+                          initials: p.displayName.isNotEmpty
+                              ? p.displayName[0].toUpperCase()
+                              : (p.userId ?? '?')[0].toUpperCase(),
                           provider: image != null
                               ? MemoryImage(image.data)
                               : null,
@@ -203,13 +207,13 @@ class InviteFriends extends HookConsumerWidget {
                         size: 18,
                       ),
                       title: Text(
-                        p.displayName ?? p.userId,
+                        p.displayName,
                         style: const TextStyle(
                           color: Color(0xFF18191B),
                           fontSize: 13,
                         ),
                       ),
-                      onTap: () => notifier.toggleInvite(p),
+                      onTap: () => notifier.removeInvite(p),
                     );
                   },
                 ),
