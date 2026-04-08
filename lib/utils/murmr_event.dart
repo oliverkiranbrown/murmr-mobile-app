@@ -7,6 +7,13 @@ import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 /// value (even if null)" from "set to a new value".
 const _sentinel = Object();
 
+/// Matrix user ID of the hookshot bot that services external RSVP lookups.
+///
+/// The bot is invited to every event room at creation time and auto-joins via
+/// the appservice registration. It must remain in the room to write state
+/// events, but should never appear in any UI participant list.
+const externalInviteBotId = '@hookshot:murmr.coop';
+
 /// Represents a murmr event, mapping to a Matrix room of type
 /// `coop.murmr.event`.
 ///
@@ -389,7 +396,10 @@ class MurmrEvent {
 
     /// 1. Matrix room membership covers native Matrix users and mautrix bridge
     ///    ghost accounts (WhatsApp, Instagram).
+    ///    The hookshot bot is excluded — it lives in the room to write state
+    ///    events but should never appear in participant lists.
     for (final member in room.getParticipants()) {
+      if (member.id == externalInviteBotId) continue;
       final identity = MurmrIdentity.fromRoomMember(member);
       if (identity != null) allIdentities.add(identity);
     }
