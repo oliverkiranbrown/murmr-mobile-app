@@ -92,6 +92,9 @@ class _EventScreenBody extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isEditing = useState(false);
+    // Grab the live event - rebuilds on matrix sync
+    final liveEvent = ref.watch(eventDetailProvider(roomId));
+    final displayEvent = liveEvent.value ?? event;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFEF6E7), // soft-peach-50
@@ -128,7 +131,7 @@ class _EventScreenBody extends HookConsumerWidget {
             Expanded(
               child: isEditing.value
                   ? _EditBody(event: event)
-                  : _ViewBody(event: event, canEdit: canEdit),
+                  : _ViewBody(event: displayEvent, canEdit: canEdit),
             ),
 
             const Divider(height: 1, color: Color(0xFFFBDA9D)),
@@ -838,6 +841,14 @@ class _RsvpBreakdown extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (event.organiserProfiles.isNotEmpty) ...[
+            _RsvpRow(
+              label: 'Organised',
+              users: event.organiserProfiles,
+              color: const Color(0xFFE48A1B),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (event.acceptedUsers.isNotEmpty) ...[
             _RsvpRow(
               label: 'Going (${event.acceptedUsers.length})',
@@ -897,9 +908,7 @@ class _RsvpRow extends StatelessWidget {
         Wrap(
           spacing: 6,
           runSpacing: 6,
-          children: [
-            for (final user in users) _InviteePill(name: user.displayName),
-          ],
+          children: [for (final user in users) _InviteePill(profile: user)],
         ),
       ],
     );
@@ -907,13 +916,19 @@ class _RsvpRow extends StatelessWidget {
 }
 
 /// A pill-shaped chip showing a single invitee's display name in view mode.
+///
+/// Prefixes the name with a 🌐 globe emoji for web-RSVP participants so users
+/// can distinguish them from native Matrix attendees.
+///
+/// [profile] — the participant to display.
 class _InviteePill extends StatelessWidget {
-  const _InviteePill({required this.name});
+  const _InviteePill({required this.profile});
 
-  final String name;
+  final MurmrProfile profile;
 
   @override
   Widget build(BuildContext context) {
+    final isWeb = profile.primaryIdentity.source == MurmrIdentitySource.webRsvp;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -921,9 +936,18 @@ class _InviteePill extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFF7B53B)), // soft-peach-400
       ),
-      child: Text(
-        name,
-        style: const TextStyle(color: Color(0xFF18191B), fontSize: 13),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isWeb) ...[
+            const Text('🌐', style: TextStyle(fontSize: 11)),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            profile.displayName,
+            style: const TextStyle(color: Color(0xFF18191B), fontSize: 13),
+          ),
+        ],
       ),
     );
   }

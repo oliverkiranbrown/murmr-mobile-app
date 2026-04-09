@@ -7,6 +7,13 @@ import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 /// value (even if null)" from "set to a new value".
 const _sentinel = Object();
 
+/// Matrix user ID of the hookshot bot that services external RSVP lookups.
+///
+/// The bot is invited to every event room at creation time and auto-joins via
+/// the appservice registration. It must remain in the room to write state
+/// events, but should never appear in any UI participant list.
+const externalInviteBotId = '@hookshot:murmr.coop';
+
 /// Represents a murmr event, mapping to a Matrix room of type
 /// `coop.murmr.event`.
 ///
@@ -92,6 +99,16 @@ class MurmrEvent {
   /// restarts and is visible to all joined members.
   final bool rsvpVisibility;
 
+  /// Matrix user IDs of the event organisers.
+  ///
+  /// Currently always a list of exactly one ID (the room creator). Stored as
+  /// raw Matrix IDs (e.g. `@alice:murmr.coop`). Kept as a list to allow
+  /// co-organiser support in future without a schema change.
+  ///
+  /// For rooms created before this field was introduced, [MurmrEvent.fromRoom]
+  /// falls back to the `creator` field from `m.room.create`.
+  final List<String> organisers;
+
   /// Creates an immutable [MurmrEvent].
   ///
   /// All fields are optional; unset fields default to empty strings, `null`,
@@ -111,6 +128,7 @@ class MurmrEvent {
     this.linkUrl = '',
     this.linkLabel = '',
     this.rsvpVisibility = true,
+    this.organisers = const [],
   });
 
   /// Returns a copy of this event with the specified fields replaced.
@@ -135,6 +153,7 @@ class MurmrEvent {
     String? linkUrl,
     String? linkLabel,
     bool? rsvpVisibility,
+    List<String>? organisers,
   }) {
     return MurmrEvent(
       title: title ?? this.title,
@@ -155,6 +174,7 @@ class MurmrEvent {
       linkUrl: linkUrl ?? this.linkUrl,
       linkLabel: linkLabel ?? this.linkLabel,
       rsvpVisibility: rsvpVisibility ?? this.rsvpVisibility,
+      organisers: organisers ?? this.organisers,
     );
   }
 
@@ -194,6 +214,7 @@ class MurmrEvent {
       "linkUrl": linkUrl,
       "linkLabel": linkLabel,
       "rsvpVisibility": rsvpVisibility,
+      "organisers": organisers,
     };
   }
 
@@ -247,6 +268,11 @@ class MurmrEvent {
       linkUrl: json["linkUrl"] as String? ?? '',
       linkLabel: json["linkLabel"] as String? ?? '',
       rsvpVisibility: json["rsvpVisibility"] as bool? ?? true,
+      organisers:
+          (json["organisers"] as List<Object?>?)
+              ?.whereType<String>()
+              .toList() ??
+          [],
     );
   }
 
@@ -277,6 +303,10 @@ class MurmrEvent {
     for (int i = 0; i < declinedUsers.length; i++) {
       if (declinedUsers[i] != other.declinedUsers[i]) return false;
     }
+    if (organisers.length != other.organisers.length) return false;
+    for (int i = 0; i < organisers.length; i++) {
+      if (organisers[i] != other.organisers[i]) return false;
+    }
     return true;
   }
 
@@ -296,7 +326,59 @@ class MurmrEvent {
     Object.hashAll(invitedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
     Object.hashAll(acceptedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
     Object.hashAll(declinedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
+    Object.hashAll(organisers),
   );
+
+  /// Display names for all organisers.
+  ///
+  /// Searches [acceptedUsers], [invitedUsers], and [declinedUsers] for a
+  /// [MurmrProfile] matching the organiser's Matrix user ID. Falls back to
+  /// extracting the localpart from the Matrix ID (e.g. `@alice:murmr.coop`
+  /// → `alice`) when no matching profile is found.
+  ///
+  /// Returns a [List<String>] with one entry per organiser.
+  List<String> get organiserNames {
+    final allProfiles = [...acceptedUsers, ...invitedUsers, ...declinedUsers];
+    return organisers.map((id) {
+      try {
+        return allProfiles.firstWhere((p) => p.matrixUserId == id).displayName;
+      } catch (_) {
+        // Extract localpart: @alice:murmr.coop → alice.
+        return id.startsWith('@') ? id.substring(1).split(':').first : id;
+      }
+    }).toList();
+  }
+
+  /// [MurmrProfile] objects for all organisers.
+  ///
+  /// Searches [acceptedUsers], [invitedUsers], and [declinedUsers] for a real
+  /// [MurmrProfile] matching each organiser's Matrix user ID. Falls back to a
+  /// minimal synthetic profile (localpart as display name) when none is found —
+  /// e.g. for rooms fetched before the organiser's membership synced locally.
+  ///
+  /// Returns a [List<MurmrProfile>] with one entry per organiser.
+  List<MurmrProfile> get organiserProfiles {
+    final allProfiles = [...acceptedUsers, ...invitedUsers, ...declinedUsers];
+    return organisers.map((id) {
+      try {
+        return allProfiles.firstWhere((p) => p.matrixUserId == id);
+      } catch (_) {
+        final displayName = id.startsWith('@')
+            ? id.substring(1).split(':').first
+            : id;
+        return MurmrProfile(
+          identities: [
+            MurmrIdentity(
+              source: MurmrIdentitySource.matrix,
+              matrixUserId: id,
+              displayName: displayName,
+              rsvpStatus: RsvpStatus.accepted,
+            ),
+          ],
+        );
+      }
+    }).toList();
+  }
 
   /// Constructs a [MurmrEvent] from the state events of a Matrix [room] of
   /// type `coop.murmr.event`.
@@ -389,7 +471,10 @@ class MurmrEvent {
 
     /// 1. Matrix room membership covers native Matrix users and mautrix bridge
     ///    ghost accounts (WhatsApp, Instagram).
+    ///    The hookshot bot is excluded — it lives in the room to write state
+    ///    events but should never appear in participant lists.
     for (final member in room.getParticipants()) {
+      if (member.id == externalInviteBotId) continue;
       final identity = MurmrIdentity.fromRoomMember(member);
       if (identity != null) allIdentities.add(identity);
     }
@@ -438,6 +523,19 @@ class MurmrEvent {
       linkUrl: murmrJson["linkUrl"] as String? ?? '',
       linkLabel: murmrJson["linkLabel"] as String? ?? '',
       rsvpVisibility: murmrJson["rsvpVisibility"] as bool? ?? true,
+      // Read organisers from the state event; fall back to the room creator
+      // for rooms written before this field was introduced.
+      organisers: () {
+        final raw = murmrJson["organisers"] as List<Object?>?;
+        if (raw != null && raw.isNotEmpty) {
+          return raw.whereType<String>().toList();
+        }
+        final creator =
+            room.getState("m.room.create")?.content["creator"] as String?;
+        return creator != null && creator != externalInviteBotId
+            ? [creator]
+            : <String>[];
+      }(),
     );
   }
 }

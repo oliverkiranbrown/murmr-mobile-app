@@ -406,7 +406,14 @@ class _RsvpSummary extends StatelessWidget {
       return Wrap(
         spacing: 4,
         runSpacing: 4,
-        children: [for (final user in all) _Pill(user.displayName)],
+        children: [
+          for (final user in all)
+            _Pill(
+              user.displayName,
+              isWebRsvp:
+                  user.primaryIdentity.source == MurmrIdentitySource.webRsvp,
+            ),
+        ],
       );
     }
 
@@ -455,7 +462,13 @@ class _RsvpGroup extends StatelessWidget {
       runSpacing: 4,
       children: [
         for (final user in users)
-          _Pill(user.displayName, color: color, strikethrough: strikethrough),
+          _Pill(
+            user.displayName,
+            color: color,
+            strikethrough: strikethrough,
+            isWebRsvp:
+                user.primaryIdentity.source == MurmrIdentitySource.webRsvp,
+          ),
       ],
     );
   }
@@ -465,18 +478,26 @@ class _RsvpGroup extends StatelessWidget {
 ///
 /// [color] overrides the default text and border colour (used to differentiate
 /// RSVP status groups). [strikethrough] adds a line through the name for
-/// declined attendees.
+/// declined attendees. [isWebRsvp] prefixes the name with a 🌐 globe emoji
+/// for participants who RSVPd via the public web link.
 class _Pill extends StatelessWidget {
-  const _Pill(this.name, {this.color, this.strikethrough = false});
+  const _Pill(
+    this.name, {
+    this.color,
+    this.strikethrough = false,
+    this.isWebRsvp = false,
+  });
 
   final String name;
   final Color? color;
   final bool strikethrough;
+  final bool isWebRsvp;
 
   @override
   Widget build(BuildContext context) {
     final textColor = color ?? const Color(0xFF18191B);
     final borderColor = color ?? const Color(0xFFF7B53B); // soft-peach-400
+    final displayName = isWebRsvp ? '🌐 $name' : name;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -485,7 +506,7 @@ class _Pill extends StatelessWidget {
         border: Border.all(color: borderColor),
       ),
       child: Text(
-        name,
+        displayName,
         style: TextStyle(
           color: textColor,
           fontSize: 12,

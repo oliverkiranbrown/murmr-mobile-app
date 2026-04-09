@@ -34,7 +34,9 @@ class MatrixService {
     _client = Client(
       'murmr_ess',
       database: database,
-      importantStateEvents: {"coop.murmr.event"},
+      importantStateEvents: {
+        "coop.murmr.event", "coop.murmr.external_rsvp"
+      },
       // Delegate token refresh to the SDK's sync-lifecycle hook.
       // Called proactively before each /sync (within 1 min of expiry)
       // and reactively on M_UNKNOWN_TOKEN with soft_logout: true.

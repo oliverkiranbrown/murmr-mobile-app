@@ -96,6 +96,28 @@ class DateTimeSummaryRow extends ConsumerWidget {
 }
 
 // ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/// Returns true if [a] and [b] fall on the same calendar day.
+bool _isSameDay(DateTime? a, DateTime? b) {
+  if (a == null || b == null) return false;
+  return a.year == b.year && a.month == b.month && a.day == b.day;
+}
+
+/// Returns true if [TimeOfDay] [a] is strictly before [b] (hour/minute only).
+bool _timeIsBefore(shadcn.TimeOfDay a, shadcn.TimeOfDay b) {
+  return a.hour < b.hour || (a.hour == b.hour && a.minute < b.minute);
+}
+
+/// Combines [date] and [time] into a single [DateTime], or returns null if
+/// either is null.
+DateTime? _toDateTime(DateTime? date, shadcn.TimeOfDay? time) {
+  if (date == null || time == null) return null;
+  return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+}
+
+// ---------------------------------------------------------------------------
 // Dialog
 // ---------------------------------------------------------------------------
 
@@ -134,6 +156,7 @@ class _DateTimeDialog extends HookWidget {
     final endDate = useState(initialDraft.endDate);
     final endTime = useState(initialDraft.endTime);
     final hasEndTime = useState(initialDraft.hasEndTime);
+    final showEndError = useState(false);
 
     return shadcn.AlertDialog(
       title: const shadcn.Text('Date & Time'),
@@ -174,17 +197,46 @@ class _DateTimeDialog extends HookWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const SizedBox(height: 16),
+                          if (showEndError.value)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                'End time must be after start time.',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFFD93025),
+                                ),
+                              ),
+                            ),
                           DateTimeRow(
                             label: 'End',
                             datePicker: CompactDatePicker(
                               value: endDate.value,
                               mode: shadcn.PromptMode.dialog,
-                              stateBuilder: (date) =>
-                                  date.isBefore(DateTime.now())
-                                  ? shadcn.DateState.disabled
-                                  : shadcn.DateState.enabled,
+                              // Disable any date before the selected start date.
+                              stateBuilder: (date) {
+                                final sd = startDate.value;
+                                final minDay = sd != null
+                                    ? DateTime(sd.year, sd.month, sd.day)
+                                    : DateTime.now();
+                                return date.isBefore(minDay)
+                                    ? shadcn.DateState.disabled
+                                    : shadcn.DateState.enabled;
+                              },
                               onChanged: (v) {
-                                if (v != null) endDate.value = v;
+                                if (v != null) {
+                                  endDate.value = v;
+                                  // If now on the same day as start, clamp end
+                                  // time so it doesn't sit before start time.
+                                  final st = startTime.value;
+                                  final et = endTime.value;
+                                  if (_isSameDay(v, startDate.value) &&
+                                      st != null &&
+                                      et != null &&
+                                      _timeIsBefore(et, st)) {
+                                    endTime.value = st;
+                                  }
+                                }
                               },
                               placeholder: const Text('Date'),
                             ),
@@ -192,7 +244,21 @@ class _DateTimeDialog extends HookWidget {
                               value: endTime.value,
                               mode: shadcn.PromptMode.dialog,
                               onChanged: (v) {
-                                if (v != null) endTime.value = v;
+                                if (v != null) {
+                                  // If end is on the same day as start, don't
+                                  // allow a time that sits before the start time.
+                                  final st = startTime.value;
+                                  if (_isSameDay(
+                                        endDate.value,
+                                        startDate.value,
+                                      ) &&
+                                      st != null &&
+                                      _timeIsBefore(v, st)) {
+                                    endTime.value = st;
+                                  } else {
+                                    endTime.value = v;
+                                  }
+                                }
                               },
                               placeholder: const Text('Time'),
                             ),
@@ -231,6 +297,16 @@ class _DateTimeDialog extends HookWidget {
             size: shadcn.ButtonSize.normal,
           ),
           onPressed: () {
+            // Validate end datetime is after start datetime.
+            if (hasEndTime.value) {
+              final start = _toDateTime(startDate.value, startTime.value);
+              final end = _toDateTime(endDate.value, endTime.value);
+              if (start != null && end != null && !end.isAfter(start)) {
+                showEndError.value = true;
+                return;
+              }
+            }
+            showEndError.value = false;
             if (startDate.value != null) onStartDateChanged(startDate.value!);
             if (startTime.value != null) onStartTimeChanged(startTime.value!);
             if (endDate.value != null) onEndDateChanged(endDate.value!);
