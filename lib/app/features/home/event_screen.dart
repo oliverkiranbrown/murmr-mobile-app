@@ -299,7 +299,7 @@ class _ViewBody extends StatelessWidget {
                     label: 'End',
                     value: formatDateTime(event.endDate, event.endTime),
                   ),
-                ], 
+                ],
               ],
             ),
           ),
@@ -841,6 +841,14 @@ class _RsvpBreakdown extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (event.organiserProfiles.isNotEmpty) ...[
+            _RsvpRow(
+              label: 'Organised',
+              users: event.organiserProfiles,
+              color: const Color(0xFFE48A1B),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (event.acceptedUsers.isNotEmpty) ...[
             _RsvpRow(
               label: 'Going (${event.acceptedUsers.length})',

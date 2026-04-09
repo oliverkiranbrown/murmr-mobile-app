@@ -361,12 +361,17 @@ class MurmrEventActions {
     // invite lookups. It auto-joins via the appservice registration.
     invitees.add(externalInviteBotId);
 
+    // Stamp the current user as the sole organiser before persisting.
+    final eventWithOrganiser = event.copyWith(
+      organisers: [matrix.client.userID!],
+    );
+
     await matrix.client.createRoom(
       creationContent: {"type": "coop.murmr.event"},
       initialState: [
         StateEvent(
           type: "coop.murmr.event",
-          content: event.toJson(),
+          content: eventWithOrganiser.toJson(),
           stateKey: "coop.murmr.event.type",
         ),
         // Grant the hookshot bot power level 50 so it can write state events.
