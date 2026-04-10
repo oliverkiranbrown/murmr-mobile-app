@@ -35,6 +35,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Access your calendar to view and manage events.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Add events without reading existing events.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>murmr needs calendar access to save your events.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>To take a photo for your profile</string>
 	<key>NSContactsUsageDescription</key>

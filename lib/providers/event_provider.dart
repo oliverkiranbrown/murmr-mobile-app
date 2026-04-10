@@ -4,13 +4,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
 import 'package:hudl_mobile_app/providers/home_providers.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/friend_group.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:hudl_mobile_app/utils/murmr_location.dart';
 import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:hudl_mobile_app/utils/profile_id_map.dart';
-import 'package:hudl_mobile_app/utils/time_view.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
@@ -213,45 +211,6 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   }
 }
 
-/// Returns `true` if [event] overlaps the time window for [selectedDate] / [timeView].
-///
-/// - [TimeView.day]: event's date range (startDate…endDate, or startDate alone)
-///   must contain [selectedDate].
-/// - [TimeView.week]: event's date range must overlap the ISO week (Mon–Sun)
-///   containing [selectedDate].
-/// - [TimeView.month]: always returns `true` (not yet implemented).
-/// - Null [MurmrEvent.startDate]: always returns `true` (legacy data safety).
-bool _eventMatchesWindow(
-  MurmrEvent event,
-  DateTime selectedDate,
-  TimeView timeView,
-) {
-  final start = event.startDate;
-  if (start == null) return true;
-
-  final startDay = DateTime(start.year, start.month, start.day);
-  final rawEnd = event.endDate;
-  final endDay = rawEnd != null
-      ? DateTime(rawEnd.year, rawEnd.month, rawEnd.day)
-      : startDay;
-
-  switch (timeView) {
-    case TimeView.day:
-      final day = DateTime(
-        selectedDate.year,
-        selectedDate.month,
-        selectedDate.day,
-      );
-      return !startDay.isAfter(day) && !endDay.isBefore(day);
-    case TimeView.week:
-      final weekStart = DateFormatter.mondayOf(selectedDate);
-      final weekEnd = weekStart.add(const Duration(days: 6));
-      return !startDay.isAfter(weekEnd) && !endDay.isBefore(weekStart);
-    case TimeView.month:
-      return true;
-  }
-}
-
 /// Tuple: (event, roomId, canEdit, hasAccepted)
 /// - canEdit: true if current user created the event
 /// - hasAccepted: true if current user has joined the room (auto-true for creator)
@@ -268,10 +227,18 @@ class MurmrEventsNotifier
     return await _grabEvents();
   }
 
+  /// Fetches all murmr event rooms from the local Matrix cache.
+  ///
+  /// Returns every non-declined event room as a tuple of
+  /// (event, roomId, canEdit, hasAccepted), unsorted. The home screen's
+  /// grouping layer handles sorting and sectioning by time view.
+  ///
+  /// Rebuilds on every [matrixSyncProvider] tick so new/updated events appear
+  /// immediately. Does NOT watch [dayProvider] or [timeViewProvider] — date
+  /// filtering is intentionally removed; all events are returned and the UI
+  /// groups them into sections.
   Future<List<(MurmrEvent, String, bool, bool)>> _grabEvents() async {
     ref.watch(matrixSyncProvider);
-    final selectedDate = ref.watch(dayProvider);
-    final timeView = ref.watch(timeViewProvider);
     final matrix = await ref.watch(matrixServiceProvider.future);
 
     final events = <(MurmrEvent, String, bool, bool)>[];
@@ -297,10 +264,7 @@ class MurmrEventsNotifier
       events.add((event, room.id, canEdit, hasAccepted));
     }
 
-    // Filter to only events overlapping the selected time window.
-    return events
-        .where((t) => _eventMatchesWindow(t.$1, selectedDate, timeView))
-        .toList();
+    return events;
   }
 
   Future<void> refresh() async {

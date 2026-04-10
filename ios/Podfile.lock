@@ -1,6 +1,8 @@
 PODS:
   - camera_avfoundation (0.0.1):
     - Flutter
+  - device_calendar_plus_ios (0.0.1):
+    - Flutter
   - Flutter (1.0.0)
   - flutter_vodozemac (0.0.1):
     - Flutter
@@ -19,6 +21,7 @@ PODS:
 
 DEPENDENCIES:
   - camera_avfoundation (from `.symlinks/plugins/camera_avfoundation/ios`)
+  - device_calendar_plus_ios (from `.symlinks/plugins/device_calendar_plus_ios/ios`)
   - Flutter (from `Flutter`)
   - flutter_vodozemac (from `.symlinks/plugins/flutter_vodozemac/ios`)
   - flutter_web_auth_2 (from `.symlinks/plugins/flutter_web_auth_2/ios`)
@@ -30,6 +33,8 @@ DEPENDENCIES:
 EXTERNAL SOURCES:
   camera_avfoundation:
     :path: ".symlinks/plugins/camera_avfoundation/ios"
+  device_calendar_plus_ios:
+    :path: ".symlinks/plugins/device_calendar_plus_ios/ios"
   Flutter:
     :path: Flutter
   flutter_vodozemac:
@@ -47,6 +52,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   camera_avfoundation: 5675ca25298b6f81fa0a325188e7df62cc217741
+  device_calendar_plus_ios: 655745d124102b995010c48b167c9196456dcb9e
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   flutter_vodozemac: 46015daf07988356d46784d05ab0c7afca00ff36
   flutter_web_auth_2: 646fc9df97a01c59e5eea99b237da2c6360f8439

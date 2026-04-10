@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -10,11 +13,13 @@ import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
 import 'package:hudl_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:hudl_mobile_app/ui/components/static_map_tile.dart';
 import 'package:hudl_mobile_app/ui/components/warning_popup.dart';
+import 'package:hudl_mobile_app/utils/calendar_store.dart';
 import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
 import 'package:hudl_mobile_app/utils/event_share.dart';
 import 'package:hudl_mobile_app/utils/maps_launcher.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:url_launcher/url_launcher.dart';
 
 /// Full-screen event detail page.
 ///
@@ -131,7 +136,11 @@ class _EventScreenBody extends HookConsumerWidget {
             Expanded(
               child: isEditing.value
                   ? _EditBody(event: event)
-                  : _ViewBody(event: displayEvent, canEdit: canEdit),
+                  : _ViewBody(
+                      event: displayEvent,
+                      canEdit: canEdit,
+                      roomId: roomId,
+                    ),
             ),
 
             const Divider(height: 1, color: Color(0xFFFBDA9D)),
@@ -146,6 +155,7 @@ class _EventScreenBody extends HookConsumerWidget {
                   : _CreatorBottomBar(
                       roomId: roomId,
                       eventTitle: event.title,
+                      event: displayEvent,
                       onEdit: () => isEditing.value = true,
                     )
             else
@@ -242,11 +252,51 @@ class _EventScreenHeader extends StatelessWidget {
 /// [event] — current event data.
 /// [canEdit] — `true` when the current user is the organiser; organisers
 ///   always see the full RSVP breakdown regardless of [MurmrEvent.rsvpVisibility].
-class _ViewBody extends StatelessWidget {
-  const _ViewBody({required this.event, required this.canEdit});
+/// [roomId] — Matrix room ID, used to persist the calendar-saved state via
+///   [CalendarStore] so the button shows "View in calendar" on future opens.
+class _ViewBody extends StatefulWidget {
+  const _ViewBody({
+    required this.event,
+    required this.canEdit,
+    required this.roomId,
+  });
 
   final MurmrEvent event;
   final bool canEdit;
+  final String roomId;
+
+  @override
+  State<_ViewBody> createState() => _ViewBodyState();
+}
+
+class _ViewBodyState extends State<_ViewBody> {
+  /// True once the event has been written to the native calendar, either this
+  /// session or a previous one (restored from [CalendarStore]).
+  bool _calendarAdded = false;
+
+  /// Platform calendar event ID returned by [DeviceCalendar.instance.createEvent].
+  /// Used for the Android "View in calendar" content URI.
+  String? _calendarEventId;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreCalendarState();
+  }
+
+  /// Checks [CalendarStore] for a previously saved calendar event ID.
+  ///
+  /// If found, flips the button to "View in calendar" without prompting the
+  /// user to add the event again.
+  Future<void> _restoreCalendarState() async {
+    final storedId = await CalendarStore.load(widget.roomId);
+    if (storedId != null && mounted) {
+      setState(() {
+        _calendarAdded = true;
+        _calendarEventId = storedId;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -258,7 +308,9 @@ class _ViewBody extends StatelessWidget {
           // ── Title + description ────────────────────────────────────
           Center(
             child: Text(
-              event.title.isEmpty ? 'Untitled Event' : event.title,
+              widget.event.title.isEmpty
+                  ? 'Untitled Event'
+                  : widget.event.title,
               style: const TextStyle(
                 color: Color(0xFF18191B),
                 fontSize: 24,
@@ -267,11 +319,11 @@ class _ViewBody extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
           ),
-          if (event.description.isNotEmpty) ...[
+          if (widget.event.description.isNotEmpty) ...[
             const SizedBox(height: 8),
             Center(
               child: Text(
-                event.description,
+                widget.event.description,
                 style: const TextStyle(color: Color(0xFF49505A)),
                 textAlign: TextAlign.center,
               ),
@@ -290,14 +342,20 @@ class _ViewBody extends StatelessWidget {
                 _DetailRow(
                   icon: Icons.play_arrow,
                   label: 'Start',
-                  value: formatDateTime(event.startDate, event.startTime),
+                  value: formatDateTime(
+                    widget.event.startDate,
+                    widget.event.startTime,
+                  ),
                 ),
-                if (event.hasEndTime) ...[
+                if (widget.event.hasEndTime) ...[
                   const SizedBox(height: 12),
                   _DetailRow(
                     icon: Icons.stop,
                     label: 'End',
-                    value: formatDateTime(event.endDate, event.endTime),
+                    value: formatDateTime(
+                      widget.event.endDate,
+                      widget.event.endTime,
+                    ),
                   ),
                 ],
               ],
@@ -305,7 +363,7 @@ class _ViewBody extends StatelessWidget {
           ),
 
           // ── Where ──────────────────────────────────────────────────
-          if (event.location != null) ...[
+          if (widget.event.location != null) ...[
             const SizedBox(height: 20),
             const _SectionHeading('Where?'),
             const SizedBox(height: 8),
@@ -314,7 +372,7 @@ class _ViewBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    event.location!.displayName.split(',').first.trim(),
+                    widget.event.location!.displayName.split(',').first.trim(),
                     style: const TextStyle(
                       color: Color(0xFF18191B),
                       fontWeight: FontWeight.w600,
@@ -322,7 +380,7 @@ class _ViewBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    event.location!.displayName,
+                    widget.event.location!.displayName,
                     style: const TextStyle(
                       color: Color(0xFF797D86),
                       fontSize: 12,
@@ -332,12 +390,12 @@ class _ViewBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   GestureDetector(
-                    onTap: () => launchMapsForLocation(event.location!),
+                    onTap: () => launchMapsForLocation(widget.event.location!),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: StaticMapTile(
-                        lat: event.location!.lat,
-                        lng: event.location!.lng,
+                        lat: widget.event.location!.lat,
+                        lng: widget.event.location!.lng,
                       ),
                     ),
                   ),
@@ -350,10 +408,154 @@ class _ViewBody extends StatelessWidget {
           const SizedBox(height: 20),
           const _SectionHeading("Who's Coming?"),
           const SizedBox(height: 8),
-          _RsvpBreakdown(event: event, canEdit: canEdit),
+          _RsvpBreakdown(event: widget.event, canEdit: widget.canEdit),
+
+          // ── Calendar ───────────────────────────────────────────────
+          if (widget.event.startDate != null) ...[
+            const SizedBox(height: 20),
+            _FrostedCard(
+              child: InkWell(
+                onTap: _calendarAdded
+                    ? () => _viewInCalendar(context)
+                    : () => _addToCalendar(context),
+                borderRadius: BorderRadius.circular(14),
+                child: Row(
+                  children: [
+                    Icon(
+                      _calendarAdded
+                          ? Icons.calendar_month_rounded
+                          : Icons.calendar_today_rounded,
+                      size: 20,
+                      color: const Color(0xFF18191B),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      _calendarAdded ? 'View in calendar' : 'Add to calendar',
+                      style: const TextStyle(
+                        color: Color(0xFF18191B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  /// Saves the event directly to the user's primary native calendar.
+  ///
+  /// Requests permission if needed. On success, persists the event ID via
+  /// [CalendarStore] and flips the button to "View in calendar".
+  Future<void> _addToCalendar(BuildContext context) async {
+    final status = await DeviceCalendar.instance.requestPermissions();
+
+    if (status == CalendarPermissionStatus.denied ||
+        status == CalendarPermissionStatus.restricted) {
+      await DeviceCalendar.instance.openAppSettings();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Calendar access is required. Enable it in Settings.'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
+
+    final calendars = await DeviceCalendar.instance.listCalendars();
+    final writable = calendars.where((c) => !c.readOnly).toList();
+    if (writable.isEmpty) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No writable calendar found.')),
+      );
+      return;
+    }
+
+    final calendar = writable.firstWhere(
+      (c) => c.isPrimary,
+      orElse: () => writable.first,
+    );
+
+    // Combine the separate date and time fields into a single DateTime.
+    // Default to 09:00 when no startTime is set — midnight looks like an
+    // all-day event in most calendar apps and misses the alert.
+    final startDate = widget.event.startDate!;
+    final startTime = widget.event.startTime;
+    final startDateTime = startTime != null
+        ? DateTime(
+            startDate.year,
+            startDate.month,
+            startDate.day,
+            startTime.hour,
+            startTime.minute,
+          )
+        : DateTime(startDate.year, startDate.month, startDate.day, 9, 0);
+
+    final DateTime endDateTime;
+    if (widget.event.hasEndTime && widget.event.endDate != null) {
+      final endDate = widget.event.endDate!;
+      final endTime = widget.event.endTime;
+      endDateTime = endTime != null
+          ? DateTime(
+              endDate.year,
+              endDate.month,
+              endDate.day,
+              endTime.hour,
+              endTime.minute,
+            )
+          : DateTime(endDate.year, endDate.month, endDate.day, 10, 0);
+    } else {
+      endDateTime = startDateTime.add(const Duration(hours: 1));
+    }
+
+    final eventId = await DeviceCalendar.instance.createEvent(
+      calendarId: calendar.id,
+      title: widget.event.title.isEmpty ? 'Event' : widget.event.title,
+      startDate: startDateTime,
+      endDate: endDateTime,
+      description: widget.event.description.isEmpty
+          ? null
+          : widget.event.description,
+      location: widget.event.location?.displayName,
+    );
+
+    await CalendarStore.save(widget.roomId, eventId);
+
+    if (!context.mounted) return;
+    setState(() {
+      _calendarAdded = true;
+      _calendarEventId = eventId;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Event added to your calendar'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  /// Opens the native calendar app.
+  ///
+  /// On iOS, `calshow://` opens Apple Calendar — iOS has no public URL scheme
+  /// to jump to a specific event by ID.
+  /// On Android, opens the event directly via its content URI.
+  Future<void> _viewInCalendar(BuildContext context) async {
+    final Uri uri;
+    if (Platform.isIOS) {
+      uri = Uri.parse('calshow://');
+    } else {
+      uri = Uri.parse(
+        'content://com.android.calendar/events/${_calendarEventId ?? ''}',
+      );
+    }
+
+    final launched = await canLaunchUrl(uri);
+    if (launched) await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 }
 
@@ -499,16 +701,20 @@ class _EditBody extends HookConsumerWidget {
 ///
 /// [roomId] — Matrix room ID used to generate the event share URL.
 /// [eventTitle] — event title used to personalise the share message.
+/// [event] — full event data forwarded to the share sheet so the "Add to
+///   calendar" option can populate native calendar fields.
 /// [onEdit] — callback to enter edit mode.
 class _CreatorBottomBar extends ConsumerWidget {
   const _CreatorBottomBar({
     required this.roomId,
     required this.eventTitle,
+    required this.event,
     required this.onEdit,
   });
 
   final String roomId;
   final String eventTitle;
+  final MurmrEvent event;
   final VoidCallback onEdit;
 
   @override

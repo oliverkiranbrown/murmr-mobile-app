@@ -40,9 +40,14 @@ class DateFormatter {
 
       /// User selected week view on [HomeScreen]
     } else if (view == TimeView.week) {
-      /// Compute week difference via quotient.
-      final Duration weekDiff = date.difference(today);
-      final int relativeWeek = weekDiff.inDays ~/ 7;
+      /// Compute week difference by comparing the Monday of each week.
+      /// Using raw date.difference(today) gives wrong results mid-week because
+      /// e.g. "next Monday" is only 5 days away on a Wednesday, which truncates
+      /// to 0 weeks instead of 1.
+      final DateTime mondayOfDate = mondayOf(date);
+      final DateTime mondayOfToday = mondayOf(today);
+      final int relativeWeek =
+          mondayOfDate.difference(mondayOfToday).inDays ~/ 7;
 
       if (relativeWeek < -1) {
         return '${relativeWeek * -1} Weeks Ago';
