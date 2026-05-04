@@ -6,7 +6,7 @@ import 'package:hudl_mobile_app/providers/friendship_provider.dart';
 import 'package:hudl_mobile_app/providers/group_provider.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/friend_group.dart';
-import 'package:matrix/matrix.dart';
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import '../../../providers/contact_providers.dart';
 
@@ -131,29 +131,36 @@ class ContactsScreen extends ConsumerWidget {
                   );
                 }
 
-                // --- Contact (Profile) tile ---
-                final p = item as Profile;
+                // --- Contact (MurmrProfile) tile ---
+                final p = item as MurmrProfile;
                 final asyncProfilePhoto = ref.watch(
-                  profileThumbnailProvider(p.userId),
+                  profileThumbnailProvider(p.matrixUserId),
                 );
                 return ListTile(
                   leading: asyncProfilePhoto.when(
                     data: (image) => shadcn.Avatar(
-                      initials: p.displayName?.isNotEmpty ?? false
-                          ? p.displayName![0].toUpperCase()
-                          : p.userId[0].toUpperCase(),
+                      initials: p.displayName.isNotEmpty
+                          ? p.displayName[0].toUpperCase()
+                          : '?',
                       provider: image != null ? MemoryImage(image.data) : null,
                       size: 50,
                     ),
                     error: (e, _) => Text('Error $e'),
                     loading: () => const CircularProgressIndicator(),
                   ),
-                  title: Text(p.displayName ?? p.userId),
-                  subtitle: Text(p.userId).mono,
-                  onTap: () {
-                    GoRouter.of(context).go('/contacts/${p.userId}');
-                  },
-                  onLongPress: () => _confirmUnfriend(context, ref, p),
+                  title: Text(p.displayName),
+                  subtitle: Text(p.matrixUserId ?? p.phoneNumber ?? '').mono,
+                  trailing: p.matrixUserId == null
+                      ? const Icon(Icons.phone, size: 16, color: Colors.grey)
+                      : null,
+                  onTap: p.matrixUserId != null
+                      ? () => GoRouter.of(
+                          context,
+                        ).go('/contacts/${p.matrixUserId}')
+                      : null,
+                  onLongPress: p.matrixUserId != null
+                      ? () => _confirmUnfriend(context, ref, p)
+                      : null,
                 );
               },
             );
@@ -173,12 +180,16 @@ class ContactsScreen extends ConsumerWidget {
   }
 
   /// Shows a confirmation dialog and removes the friendship with [profile] on confirmation.
-  void _confirmUnfriend(BuildContext context, WidgetRef ref, Profile profile) {
+  void _confirmUnfriend(
+    BuildContext context,
+    WidgetRef ref,
+    MurmrProfile profile,
+  ) {
     shadcn.showDialog(
       context: context,
       builder: (context) => shadcn.ShadcnUI(
         child: shadcn.AlertDialog(
-          title: Text('Remove ${profile.displayName ?? profile.userId}?'),
+          title: Text('Remove ${profile.displayName}?'),
           content: const Text('This will end your friendship.'),
           actions: [
             TextButton(
@@ -189,7 +200,7 @@ class ContactsScreen extends ConsumerWidget {
               onPressed: () async {
                 Navigator.of(context).pop();
                 await ref
-                    .read(relationshipProvider(profile.userId).notifier)
+                    .read(relationshipProvider(profile.matrixUserId!).notifier)
                     .unfriend();
               },
               child: const Text('Remove', style: TextStyle(color: Colors.red)),

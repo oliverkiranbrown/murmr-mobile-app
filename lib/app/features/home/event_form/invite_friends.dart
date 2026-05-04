@@ -286,7 +286,9 @@ class _GroupInviteTile extends ConsumerWidget {
     final subtitle = memberCount == 1 ? '1 member' : '$memberCount members';
     final asyncAvatar = ref.watch(roomAvatarProvider(group.roomId));
 
-    final anyInvited = group.members.any((m) => invitedIds.contains(m.userId));
+    final anyInvited = group.members.any(
+      (m) => m.matrixUserId != null && invitedIds.contains(m.matrixUserId),
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

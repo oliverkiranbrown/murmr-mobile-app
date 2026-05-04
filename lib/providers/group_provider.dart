@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/avatar_upload.dart';
 import 'package:hudl_mobile_app/utils/friend_group.dart';
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:matrix/matrix.dart';
 
@@ -47,35 +48,80 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
   /// Creates a new friend group room with [name], an optional [avatarImage],
   /// and the given [members].
   ///
-  /// Creates a private `coop.murmr.group` Matrix room, invites each member,
-  /// and optionally uploads [avatarImage] and sets it as the room avatar.
+  /// Creates a private `coop.murmr.group` Matrix room. Members with a
+  /// [MurmrProfile.matrixUserId] are invited via the Matrix protocol.
+  /// Phone-only members (no Matrix account) are written to a
+  /// [groupPhoneStateEventType] state event so they can be recovered later
+  /// (e.g. for future SMS invite flows).
   ///
   /// [name] is the display name for the group.
   /// [avatarImage] is the local image file to use as the group avatar, or null.
-  /// [members] is the list of friends to invite into the group.
+  /// [members] is the mixed list of Matrix and phone-only contacts to add.
   ///
-  /// Throws [MatrixException] if room creation or any invite fails.
+  /// Throws [MatrixException] if room creation, any invite, or the state
+  /// write fails.
   Future<void> createGroup(
     String name,
     XFile? avatarImage,
-    List<Profile> members,
+    List<MurmrProfile> members,
   ) async {
     final matrix = await ref.read(matrixServiceProvider.future);
-    final memberIds = members.map((p) => p.userId).toList();
+
+    final matrixIds = members
+        .where((p) => p.matrixUserId != null)
+        .map((p) => p.matrixUserId!)
+        .toList();
+    final phoneOnly = members.where((p) => p.matrixUserId == null).toList();
 
     final roomId = await matrix.client.createRoom(
       creationContent: {'type': _groupRoomType},
       name: name,
-      invite: memberIds,
+      invite: matrixIds,
       preset: CreateRoomPreset.privateChat,
+      initialState: [
+        if (phoneOnly.isNotEmpty)
+          StateEvent(
+            content: {'members': murmrProfilesToJson(phoneOnly)},
+            type: groupPhoneStateEventType,
+          ),
+      ],
     );
 
     if (avatarImage != null) {
-      // Room must be fetched after createRoom — the SDK adds it to the local
-      // cache immediately, so getRoomById is safe to call here.
+      // getRoomById is safe immediately after createRoom — the SDK adds the
+      // room to the local cache before returning the room ID.
       final room = matrix.client.getRoomById(roomId);
       await room?.setAvatar(await xFileToMatrixFile(avatarImage));
     }
+
+    ref.invalidateSelf();
+  }
+
+  /// Overwrites the phone-only member list for the group [roomId].
+  ///
+  /// Writes a [groupPhoneStateEventType] state event whose `members` array is
+  /// the serialised [phoneMembers] list. Passing an empty list effectively
+  /// clears all phone-only members.
+  ///
+  /// [roomId] is the group room to update.
+  /// [phoneMembers] is the new list of phone-only contacts (no Matrix account).
+  ///
+  /// Throws [StateError] if [roomId] is not found.
+  /// Throws [MatrixException] if the state write fails.
+  Future<void> updatePhoneMembers(
+    String roomId,
+    List<MurmrProfile> phoneMembers,
+  ) async {
+    final matrix = await ref.read(matrixServiceProvider.future);
+    final room = matrix.client.getRoomById(roomId);
+    if (room == null) throw StateError('Group room $roomId not found');
+
+    await matrix.client.setRoomStateWithKey(
+      roomId,
+      groupPhoneStateEventType,
+      '',
+      {'members': murmrProfilesToJson(phoneMembers)},
+    );
 
     ref.invalidateSelf();
   }
@@ -111,29 +157,30 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
   ///
   /// Throws [StateError] if [roomId] is not found.
   /// Throws [MatrixException] if the invite fails.
-  Future<void> addMember(String roomId, Profile profile) async {
+  Future<void> addMember(String roomId, String userId) async {
     final matrix = await ref.read(matrixServiceProvider.future);
     final room = matrix.client.getRoomById(roomId);
     if (room == null) throw StateError('Group room $roomId not found');
 
-    await room.invite(profile.userId);
+    await room.invite(userId);
 
     ref.invalidateSelf();
   }
 
-  /// Removes [profile] from the group [roomId] by kicking them.
+  /// Removes the member identified by [userId] from the group [roomId] by
+  /// kicking them.
   ///
   /// [roomId] is the group room to remove the member from.
-  /// [profile] is the friend to remove.
+  /// [userId] is the Matrix user ID of the member to kick.
   ///
   /// Throws [StateError] if [roomId] is not found.
   /// Throws [MatrixException] if the kick fails.
-  Future<void> removeMember(String roomId, Profile profile) async {
+  Future<void> removeMember(String roomId, String userId) async {
     final matrix = await ref.read(matrixServiceProvider.future);
     final room = matrix.client.getRoomById(roomId);
     if (room == null) throw StateError('Group room $roomId not found');
 
-    await room.kick(profile.userId);
+    await room.kick(userId);
 
     ref.invalidateSelf();
   }

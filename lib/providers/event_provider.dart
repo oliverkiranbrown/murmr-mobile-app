@@ -115,25 +115,20 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   // Invited users
   // -----------------------
 
-  /// Toggle invite status for a user.
+  /// Toggles [profile] in the invite list.
   ///
-  /// [profile] — a native Matrix [Profile] from the contact picker. It is
-  /// wrapped as a [MurmrProfile] before being added to [MurmrEvent.invitedUsers].
+  /// [profile] — a [MurmrProfile] from the contact picker.
   ///
-  /// If the user is already in the list (matched by Matrix user ID), they are
-  /// removed; otherwise they are added.
-  void toggleInvite(Profile profile) {
-    final exists = state.invitedUsers.any((p) => p.userId == profile.userId);
-
+  /// If the profile is already in the list (matched via [MurmrProfile.==]),
+  /// it is removed; otherwise it is appended.
+  void toggleInvite(MurmrProfile profile) {
+    final exists = state.invitedUsers.any((p) => p == profile);
     if (exists) {
-      final updated = state.invitedUsers
-          .where((p) => p.userId != profile.userId)
-          .toList();
-      state = state.copyWith(invitedUsers: updated);
+      state = state.copyWith(
+        invitedUsers: state.invitedUsers.where((p) => p != profile).toList(),
+      );
     } else {
-      final murmrProfile = MurmrProfile.fromMatrixProfile(profile);
-      final updated = [...state.invitedUsers, murmrProfile];
-      state = state.copyWith(invitedUsers: updated);
+      state = state.copyWith(invitedUsers: [...state.invitedUsers, profile]);
     }
   }
 
@@ -148,26 +143,20 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   /// Individual members remain separately toggleable via [toggleInvite] after
   /// a group has been selected.
   void toggleInviteGroup(FriendGroup group) {
-    final memberIds = group.members.map((m) => m.userId).toSet();
-    final anyInvited = state.invitedUsers.any(
-      (u) => memberIds.contains(u.userId),
-    );
+    final anyInvited = state.invitedUsers.any((u) => group.members.contains(u));
 
     if (anyInvited) {
       // Deselect: remove every group member that is currently invited.
       state = state.copyWith(
         invitedUsers: state.invitedUsers
-            .where((u) => !memberIds.contains(u.userId))
+            .where((u) => !group.members.contains(u))
             .toList(),
       );
     } else {
-      // Select: add all group members not yet in the list, wrapping each
-      // Matrix Profile as a MurmrProfile.
+      // Select: add all group members not yet in the list.
       final updated = List<MurmrProfile>.from(state.invitedUsers);
       for (final member in group.members) {
-        if (!updated.any((p) => p.userId == member.userId)) {
-          updated.add(MurmrProfile.fromMatrixProfile(member));
-        }
+        if (!updated.contains(member)) updated.add(member);
       }
       state = state.copyWith(invitedUsers: updated);
     }

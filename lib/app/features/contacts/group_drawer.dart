@@ -5,11 +5,11 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/contact_providers.dart';
 import 'package:hudl_mobile_app/providers/group_provider.dart';
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
 import 'package:hudl_mobile_app/utils/friend_group.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
@@ -38,16 +38,18 @@ class GroupDrawer extends HookConsumerWidget {
     // Step state: false = select members, true = name & avatar.
     final onNameStep = useState(false);
 
-    // Selected member user IDs (drives both steps).
+    // Selection keys for chosen members — uses MurmrProfile.selectionKey
+    // so Matrix and phone-only contacts are tracked uniformly.
     final selectedIds = useState<Set<String>>(
       isEditing
-          ? existingGroup!.members.map((m) => m.userId).toSet()
+          ? existingGroup!.members.map((p) => p.selectionKey).toSet()
           : const {},
     );
 
     // Name text field controller, pre-populated when editing.
-    final nameController =
-        useTextEditingController(text: isEditing ? existingGroup!.name : '');
+    final nameController = useTextEditingController(
+      text: isEditing ? existingGroup!.name : '',
+    );
 
     // Locally picked avatar image (null = keep existing / none).
     final pickedAvatar = useState<XFile?>(null);
@@ -99,13 +101,15 @@ class GroupDrawer extends HookConsumerWidget {
                       asyncContacts.value ?? [],
                     );
                   } else {
-                    final contacts = asyncContacts.value ?? [];
-                    final members = contacts
-                        .where((p) => selectedIds.value.contains(p.userId))
+                    final allContacts = asyncContacts.value ?? [];
+                    final selected = allContacts
+                        .where(
+                          (p) => selectedIds.value.contains(p.selectionKey),
+                        )
                         .toList();
                     await ref
                         .read(groupsProvider.notifier)
-                        .createGroup(name, pickedAvatar.value, members);
+                        .createGroup(name, pickedAvatar.value, selected);
                   }
                   if (context.mounted) shadcn.closeDrawer(context);
                 } finally {
@@ -128,13 +132,18 @@ class GroupDrawer extends HookConsumerWidget {
   /// Only calls [GroupsNotifier] actions for fields that actually changed:
   /// rename if the name differs, update avatar if a new image was picked,
   /// invite newly selected members, kick deselected members.
+  /// Applies the minimal set of edits needed to update [group] to the new state.
+  ///
+  /// Matrix members are added/removed granularly via [GroupsNotifier.addMember]
+  /// and [GroupsNotifier.removeMember]. Phone-only members are re-written as a
+  /// whole via [GroupsNotifier.updatePhoneMembers].
   Future<void> _saveEdits(
     WidgetRef ref,
     FriendGroup group,
     String name,
     XFile? pickedAvatar,
     Set<String> newSelectedIds,
-    List<Profile> allContacts,
+    List<MurmrProfile> allContacts,
   ) async {
     final notifier = ref.read(groupsProvider.notifier);
 
@@ -146,17 +155,34 @@ class GroupDrawer extends HookConsumerWidget {
       await notifier.updateAvatar(group.roomId, pickedAvatar);
     }
 
-    final oldIds = group.members.map((m) => m.userId).toSet();
+    // Reconstruct the full MurmrProfile list for selected contacts so we can
+    // split Matrix and phone-only cleanly.
+    final selectedProfiles = allContacts
+        .where((p) => newSelectedIds.contains(p.selectionKey))
+        .toList();
 
-    for (final id in newSelectedIds.difference(oldIds)) {
-      final profile = allContacts.where((p) => p.userId == id).firstOrNull;
-      if (profile != null) await notifier.addMember(group.roomId, profile);
+    // Matrix members: granular add/remove.
+    final oldMatrixIds = group.members
+        .map((p) => p.matrixUserId)
+        .whereType<String>()
+        .toSet();
+    final newMatrixIds = selectedProfiles
+        .where((p) => p.matrixUserId != null)
+        .map((p) => p.matrixUserId!)
+        .toSet();
+
+    for (final id in newMatrixIds.difference(oldMatrixIds)) {
+      await notifier.addMember(group.roomId, id);
+    }
+    for (final id in oldMatrixIds.difference(newMatrixIds)) {
+      await notifier.removeMember(group.roomId, id);
     }
 
-    for (final id in oldIds.difference(newSelectedIds)) {
-      final profile = group.members.where((m) => m.userId == id).firstOrNull;
-      if (profile != null) await notifier.removeMember(group.roomId, profile);
-    }
+    // Phone-only members: overwrite the entire state event.
+    final newPhoneMembers = selectedProfiles
+        .where((p) => p.matrixUserId == null)
+        .toList();
+    await notifier.updatePhoneMembers(group.roomId, newPhoneMembers);
   }
 }
 
@@ -169,7 +195,7 @@ class GroupDrawer extends HookConsumerWidget {
 /// Delegates the contact list to [FriendPickerList]. "Next" is disabled until
 /// at least one member is selected.
 class _SelectMembersStep extends ConsumerWidget {
-  final AsyncValue<List<Profile>> asyncContacts;
+  final AsyncValue<List<MurmrProfile>> asyncContacts;
   final ValueNotifier<Set<String>> selectedIds;
   final bool isEditing;
   final VoidCallback onClose;
@@ -191,9 +217,7 @@ class _SelectMembersStep extends ConsumerWidget {
       children: [
         AppBar(
           title: Center(
-            child: shadcn
-                .Text(isEditing ? 'Edit Members' : 'Create Group')
-                .h4,
+            child: shadcn.Text(isEditing ? 'Edit Members' : 'Create Group').h4,
           ),
           leading: shadcn.IconButton(
             icon: const Icon(Icons.close),
@@ -216,18 +240,14 @@ class _SelectMembersStep extends ConsumerWidget {
                 contacts: contacts,
                 selectedIds: selectedIds.value,
                 onToggle: (p) {
+                  final key = p.selectionKey;
                   final next = Set<String>.from(selectedIds.value);
-                  if (next.contains(p.userId)) {
-                    next.remove(p.userId);
-                  } else {
-                    next.add(p.userId);
-                  }
+                  next.contains(key) ? next.remove(key) : next.add(key);
                   selectedIds.value = next;
                 },
               ),
               error: (e, _) => Center(child: Text('Error: $e')),
-              loading: () =>
-                  const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: CircularProgressIndicator()),
             ),
           ),
         ),
@@ -301,6 +321,7 @@ class _NameAvatarStep extends HookConsumerWidget {
       void listener() {
         nameEmpty.value = nameController.text.trim().isEmpty;
       }
+
       nameController.addListener(listener);
       return () => nameController.removeListener(listener);
     }, [nameController]);
@@ -349,8 +370,7 @@ class _NameAvatarStep extends HookConsumerWidget {
           child: GestureDetector(
             onTap: () async {
               final picker = ImagePicker();
-              final image =
-                  await picker.pickImage(source: ImageSource.gallery);
+              final image = await picker.pickImage(source: ImageSource.gallery);
               if (image != null) pickedAvatar.value = image;
             },
             child: Stack(
@@ -402,9 +422,7 @@ class _NameAvatarStep extends HookConsumerWidget {
                       size: shadcn.ButtonSize.normal,
                     ),
                     onPressed: canConfirm ? onConfirm : null,
-                    child: Center(
-                      child: Text(isEditing ? 'Save' : 'Create'),
-                    ),
+                    child: Center(child: Text(isEditing ? 'Save' : 'Create')),
                   ),
           ),
         ),
@@ -432,10 +450,7 @@ class _NameAvatarStep extends HookConsumerWidget {
               Navigator.of(ctx).pop();
               onDelete?.call();
             },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),

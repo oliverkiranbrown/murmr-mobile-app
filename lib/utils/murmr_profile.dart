@@ -1,10 +1,15 @@
 import 'package:matrix/matrix.dart';
+import 'package:flutter_contacts/flutter_contacts.dart' as phone_contacts;
 
 /// The platform / channel through which a participant was invited to or
 /// discovered a murmr event.
 enum MurmrIdentitySource {
   /// A native Matrix account on any homeserver.
   matrix,
+
+  /// A standard phone number contact from user's device
+  /// (not discovered via Matrix, but linked via phone number).
+  phone,
 
   /// A mautrix-whatsapp bridge ghost account.
   ///
@@ -49,8 +54,8 @@ class MurmrIdentity {
 
   /// The Matrix user ID for this identity.
   ///
-  /// Null only for [MurmrIdentitySource.webRsvp] participants who have not yet
-  /// created a Matrix account.
+  /// Null only for [MurmrIdentitySource.webRsvp, MurmrIdentitySource.phone]
+  /// participants who have not yet created a Matrix account.
   final String? matrixUserId;
 
   /// The participant's phone number in E.164 format (e.g. `+447123456789`).
@@ -169,6 +174,34 @@ class MurmrIdentity {
       avatarUrl: member.avatarUrl,
       rsvpStatus: status,
       rsvpAt: rsvpAt,
+    );
+  }
+
+  /// Creates a [MurmrIdentity] from a device phone contact.
+  ///
+  /// [contact] must be fetched with [withProperties: true] so that phone
+  /// numbers and [phone_contacts.Contact.displayName] are fully populated.
+  ///
+  /// Prefers [phone_contacts.Phone.normalizedNumber] (E.164 format) over the
+  /// raw number so it can be matched against WhatsApp bridge ghost IDs.
+  ///
+  /// Returns a [MurmrIdentity] with [MurmrIdentitySource.phone] and
+  /// [RsvpStatus.pending].
+  static MurmrIdentity fromPhoneContact(phone_contacts.Contact contact) {
+    final phone =
+        contact.phones.firstOrNull?.normalizedNumber?.isNotEmpty == true
+        ? contact.phones.firstOrNull?.normalizedNumber
+        : contact.phones.firstOrNull?.number;
+    final name = contact.displayName?.isNotEmpty == true
+        ? contact.displayName!
+        : (phone ?? 'Unknown Contact');
+    return MurmrIdentity(
+      source: MurmrIdentitySource.phone,
+      matrixUserId: null,
+      phoneNumber: phone,
+      displayName: name,
+      avatarUrl: null,
+      rsvpStatus: RsvpStatus.pending,
     );
   }
 
@@ -309,6 +342,7 @@ class MurmrProfile {
       MurmrIdentitySource.matrix,
       MurmrIdentitySource.whatsapp,
       MurmrIdentitySource.instagram,
+      MurmrIdentitySource.phone,
       MurmrIdentitySource.webRsvp,
     ];
     for (final src in order) {
@@ -370,6 +404,13 @@ class MurmrProfile {
   /// grouped into the same [MurmrProfile] by [mergeIdentities].
   String? get phoneNumber =>
       identities.where((i) => i.phoneNumber != null).firstOrNull?.phoneNumber;
+
+  /// A stable, non-null key for tracking this profile in selection sets.
+  ///
+  /// Prefers [matrixUserId], then [phoneNumber], then [displayName] as a
+  /// last resort. Allows pickers to manage selection state uniformly across
+  /// Matrix contacts and phone-only contacts with a single [Set<String>].
+  String get selectionKey => matrixUserId ?? phoneNumber ?? displayName;
 
   // ---------------------------------------------------------------------------
   // Merging

@@ -1,29 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:matrix/matrix.dart';
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-/// A scrollable, toggleable list of [Profile] contacts.
+/// A scrollable, toggleable list of [MurmrProfile] contacts.
 ///
 /// Each row shows the contact's avatar thumbnail (fetched server-direct via
 /// [profileThumbnailProvider]), display name, Matrix ID, and a selection
 /// indicator that animates between checked and unchecked states.
 ///
-/// Tapping a row calls [onToggle] with that [Profile] — the caller is
+/// Phone-only contacts (no [MurmrProfile.matrixUserId]) are excluded because
+/// they cannot be invited to Matrix rooms.
+///
+/// Tapping a row calls [onToggle] with that [MurmrProfile] — the caller is
 /// responsible for updating [selectedIds] in response.
 ///
 /// Used in:
 /// - [GroupDrawer] step 1 — selecting members for a new/edited group.
 /// - [InviteFriends] — the individual friends section of event creation.
 ///
-/// [contacts] is the resolved list of friends to display.
-/// [selectedIds] is the set of user IDs currently selected/invited.
+/// [contacts] is the resolved list of contacts to display.
+/// [selectedIds] is the set of Matrix user IDs currently selected/invited.
 /// [onToggle] is called when the user taps a row.
 class FriendPickerList extends ConsumerWidget {
-  final List<Profile> contacts;
+  final List<MurmrProfile> contacts;
   final Set<String> selectedIds;
-  final void Function(Profile) onToggle;
+  final void Function(MurmrProfile) onToggle;
 
   const FriendPickerList({
     super.key,
@@ -42,31 +45,46 @@ class FriendPickerList extends ConsumerWidget {
       itemCount: contacts.length,
       itemBuilder: (context, index) {
         final p = contacts[index];
-        final asyncPhoto = ref.watch(profileThumbnailProvider(p.userId));
-        final isSelected = selectedIds.contains(p.userId);
+        final asyncPhoto = ref.watch(profileThumbnailProvider(p.matrixUserId));
+        final isSelected = selectedIds.contains(p.selectionKey);
+        final isPhoneOnly = p.matrixUserId == null;
 
         return ListTile(
           leading: asyncPhoto.when(
             data: (image) => shadcn.Avatar(
-              initials: p.displayName?.isNotEmpty ?? false
-                  ? p.displayName![0].toUpperCase()
-                  : p.userId[0].toUpperCase(),
+              initials: p.displayName.isNotEmpty
+                  ? p.displayName[0].toUpperCase()
+                  : '?',
               provider: image != null ? MemoryImage(image.data) : null,
               size: 50,
             ),
             error: (e, _) => const Icon(Icons.person),
-            loading: () =>
-                const CircularProgressIndicator(strokeWidth: 2),
+            loading: () => const CircularProgressIndicator(strokeWidth: 2),
           ),
-          title: Text(p.displayName ?? p.userId),
-          subtitle: Text(p.userId),
-          trailing: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: isSelected
-                ? const Icon(Icons.check_circle,
-                    key: ValueKey('checked'), color: Colors.green)
-                : const Icon(Icons.radio_button_unchecked,
-                    key: ValueKey('unchecked')),
+          title: Text(p.displayName),
+          subtitle: Text(p.matrixUserId ?? p.phoneNumber ?? ''),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isPhoneOnly)
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Icon(Icons.phone, size: 14, color: Colors.grey),
+                ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: isSelected
+                    ? const Icon(
+                        Icons.check_circle,
+                        key: ValueKey('checked'),
+                        color: Colors.green,
+                      )
+                    : const Icon(
+                        Icons.radio_button_unchecked,
+                        key: ValueKey('unchecked'),
+                      ),
+              ),
+            ],
           ),
           onTap: () => onToggle(p),
         );
