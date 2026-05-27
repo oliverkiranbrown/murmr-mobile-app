@@ -21,3 +21,67 @@ openssl x509 \
 
 To grab the `mkcert` CA, convert it to an iOS compatable `.cer` file. Then drag and drop this into your emulator and check that the new cert is installed by checking Settings > General > About > Certificate Trust Settings to check that a new CA has been added. You should now be able to visit `https://murmr.localhost/` in safari without an issue and connect to ESS. 
 
+## Spinning up dev infrastructure
+
+Clone the [infrastructure repo](https://github.com/oliverkiranbrown/murmr-ess-backend), download [Rancher Desktop](https://rancherdesktop.io) and [K9s](https://k9scli.io) and then follow the following core steps:
+
+### 1. Pull up terminal and k9s 
+
+A nice TUI to view whats going on. Run `k9s -A` to view the TUI and delete the current ESS deployment with
+
+```sh
+kubectl delete namespace ess
+```
+
+You should see all the [[Docker|containers]] shut down. 
+
+### 2. Set contexts
+
+Run `kubectl config get-contexts` to see where you're at. You can `kubectl config` and then press tab to view, delete or set your contexts. We want `kubectl config get-contexts` and see something like
+
+
+```
+CURRENT   NAME              CLUSTER           AUTHINFO          NAMESPACE
+
+rancher-desktop   rancher-desktop   rancher-desktop
+```
+
+### 3. Create namespace
+
+```sh
+kubectl create namespace ess
+```
+
+### 4. Create certs
+
+We can use `mkcert` for local dev certifications. These need to be passed over to the emulator. See their repo for details. So run the script that's built for us. 
+
+```
+bash ./build-certs.sh demo-values/hostnames.yaml demo-values
+```
+
+### 5. Run Setup
+
+```
+cd demo-values && helm upgrade --install --namespace "ess" ess oci://ghcr.io/element-hq/ess-helm/matrix-stack -f hostnames.yaml -f tls.yaml -f auth.yaml -f mrtc.yaml --wait && cd -
+```
+
+### 6. Create Admin User
+
+Run the following command, and select "Set the admin status", "Set Password", and then "Create the user".
+
+```
+kubectl exec -n ess -it deploy/ess-matrix-authentication-service -- mas-cli manage register-user
+```
+
+**Username**: admin
+**Password**: uhOVYueeA9zhYgSG
+
+## Troubleshooting
+
+You may need to reset the context and restart\
+
+```bash
+kubectl config get-contexts
+kubectl config use-context rancher-desktop
+```

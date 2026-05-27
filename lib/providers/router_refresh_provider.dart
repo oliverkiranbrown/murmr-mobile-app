@@ -5,7 +5,7 @@ import 'package:hudl_mobile_app/providers/auth_provider.dart';
 final routerRefreshProvider = Provider<ValueNotifier<int>>((ref) {
   final notifier = ValueNotifier(0);
 
-  ref.listen(authStateProvider, (_, __) {
+  ref.listen(authStateProvider, (_, _) {
     notifier.value++;
   });
 

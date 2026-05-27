@@ -30,7 +30,7 @@ class LoginViewProvider extends Notifier<bool> {
 
 
 class LoginSignupScreen extends ConsumerWidget {
-  LoginSignupScreen({super.key});
+  const LoginSignupScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
