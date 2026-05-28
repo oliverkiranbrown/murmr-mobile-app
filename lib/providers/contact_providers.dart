@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter_contacts/flutter_contacts.dart' as PhoneContacts;
+import 'package:flutter_contacts/flutter_contacts.dart' as phone_contacts;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hudl_mobile_app/providers/matrix_providers.dart';
 import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:matrix/matrix.dart';
+import 'package:flutter_contacts/models/contact/contact_property.dart';
 
 /// Provider that merges Matrix friends, WhatsApp bridge ghosts, and device
 /// phone contacts into a unified list of [MurmrProfile] objects.
@@ -26,6 +27,10 @@ class ContactsNotifier extends AsyncNotifier<List<MurmrProfile>> {
   FutureOr<List<MurmrProfile>> build() async {
     final matrixIdentities = await _loadMatrixMates();
     final phoneIdentities = await _loadPhoneContacts();
+    print('There are ${matrixIdentities.length} Matrix mates and ${phoneIdentities.length} phone contacts');
+    for (final m in phoneIdentities) {
+      print('Phone contact: ${m.displayName}, ${m.phoneNumber}');
+    }
     return MurmrProfile.mergeIdentities([
       ...matrixIdentities,
       ...phoneIdentities,
@@ -72,13 +77,17 @@ class ContactsNotifier extends AsyncNotifier<List<MurmrProfile>> {
   ///
   /// Throws [Exception] if the user denies permission.
   Future<List<MurmrIdentity>> _loadPhoneContacts() async {
-    final status = await PhoneContacts.FlutterContacts.permissions.request(
-      PhoneContacts.PermissionType.readWrite,
+    final status = await phone_contacts.FlutterContacts.permissions.request(
+      phone_contacts.PermissionType.readWrite,
     );
-    if (status != PhoneContacts.PermissionStatus.granted) {
+    if (status != phone_contacts.PermissionStatus.granted) {
       throw Exception('Phone Contacts Permission Denied');
     }
-    final contacts = await PhoneContacts.FlutterContacts.getAll(
+    final contacts = await phone_contacts.FlutterContacts.getAll(
+      properties: {
+        ContactProperty.name,
+        ContactProperty.phone,
+      },
       //withProperties: true,
     );
     return contacts.map(MurmrIdentity.fromPhoneContact).toList();

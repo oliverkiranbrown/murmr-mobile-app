@@ -46,7 +46,7 @@ class InviteFriends extends HookConsumerWidget {
     // Pre-compute the set of invited Matrix IDs for O(1) lookups below.
     // whereType<String> excludes web-RSVP profiles that have no Matrix account.
     final invitedIds = invitedUsers
-        .map((u) => u.userId)
+        .map((u) => u.userId ?? u.phoneNumber)
         .whereType<String>()
         .toSet();
 

@@ -47,6 +47,7 @@ class FriendPickerList extends ConsumerWidget {
         final p = contacts[index];
         final asyncPhoto = ref.watch(profileThumbnailProvider(p.matrixUserId));
         final isSelected = selectedIds.contains(p.selectionKey);
+        //print('Building row for ${p.displayName} (Matrix ID: ${p.matrixUserId}, Phone: ${p.phoneNumber}, Selected: $isSelected)');
         final isPhoneOnly = p.matrixUserId == null;
 
         return ListTile(
