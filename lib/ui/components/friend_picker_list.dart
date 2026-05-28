@@ -63,7 +63,7 @@ class FriendPickerList extends ConsumerWidget {
             loading: () => const CircularProgressIndicator(strokeWidth: 2),
           ),
           title: Text(p.displayName),
-          subtitle: Text(p.matrixUserId ?? p.phoneNumber ?? ''),
+          subtitle: Text(p.matrixUserId ?? p.phoneNumber ?? '').mono,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
