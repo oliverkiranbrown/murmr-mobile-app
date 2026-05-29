@@ -395,6 +395,9 @@ class MurmrProfile {
   /// Display name derived from the primary identity.
   String get displayName => primaryIdentity.displayName;
 
+  /// Get just the first name of the user
+  String get firstName => displayName.split(' ').first;
+
   /// Avatar URL derived from the primary identity.
   Uri? get avatarUrl => primaryIdentity.avatarUrl;
 

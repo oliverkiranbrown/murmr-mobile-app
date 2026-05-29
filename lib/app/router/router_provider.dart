@@ -7,6 +7,7 @@ import 'package:hudl_mobile_app/app/features/settings/profile/profile_picture_sc
 import 'package:hudl_mobile_app/providers/auth_provider.dart';
 import 'package:hudl_mobile_app/providers/router_refresh_provider.dart';
 import 'package:hudl_mobile_app/utils/murmr_event.dart';
+import 'package:hudl_mobile_app/utils/murmr_profile.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../ui/components/navbar.dart';
 import '../features/home/home_screen.dart';
@@ -68,8 +69,23 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: '/:userId',
                     builder: (context, state) {
+                      final extra = state.extra;
+                      if (extra is MurmrProfile) {
+                        return ProfilePage(profile: extra);
+                      }
                       final userId = state.pathParameters['userId']!;
-                      return ProfilePage(userId: userId);
+                      return ProfilePage(
+                        profile: MurmrProfile(
+                          identities: [
+                            MurmrIdentity(
+                              source: MurmrIdentitySource.matrix,
+                              matrixUserId: userId,
+                              displayName: userId,
+                              rsvpStatus: RsvpStatus.pending,
+                            ),
+                          ],
+                        ),
+                      );
                     },
                     routes: [
                       GoRoute(
@@ -91,8 +107,23 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: '/:userId',
                     builder: (context, state) {
+                      final extra = state.extra;
+                      if (extra is MurmrProfile) {
+                        return ProfilePage(profile: extra);
+                      }
                       final userId = state.pathParameters['userId']!;
-                      return ProfilePage(userId: userId);
+                      return ProfilePage(
+                        profile: MurmrProfile(
+                          identities: [
+                            MurmrIdentity(
+                              source: MurmrIdentitySource.matrix,
+                              matrixUserId: userId,
+                              displayName: userId,
+                              rsvpStatus: RsvpStatus.pending,
+                            ),
+                          ],
+                        ),
+                      );
                     },
                     routes: [
                       GoRoute(
@@ -110,8 +141,23 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/:userId',
                 builder: (context, state) {
+                  final extra = state.extra;
+                  if (extra is MurmrProfile) {
+                    return ProfilePage(profile: extra);
+                  }
                   final userId = state.pathParameters['userId']!;
-                  return ProfilePage(userId: userId);
+                  return ProfilePage(
+                    profile: MurmrProfile(
+                      identities: [
+                        MurmrIdentity(
+                          source: MurmrIdentitySource.matrix,
+                          matrixUserId: userId,
+                          displayName: userId,
+                          rsvpStatus: RsvpStatus.pending,
+                        ),
+                      ],
+                    ),
+                  );
                 },
                 routes: [
                   GoRoute(
