@@ -1,4 +1,4 @@
-import 'package:hudl_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:matrix/matrix.dart';
 
 /// State event type used to persist phone-only group members.

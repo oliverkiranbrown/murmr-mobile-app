@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:hudl_mobile_app/ui/components/frosted_card.dart';
+import 'package:murmr_mobile_app/providers/event_provider.dart';
+import 'package:murmr_mobile_app/ui/components/frosted_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// A compact, tappable row that summarises the event's optional external link.

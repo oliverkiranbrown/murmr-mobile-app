@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
-import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:hudl_mobile_app/ui/components/date_time_summary_row.dart';
-import 'package:hudl_mobile_app/ui/components/link_summary_row.dart';
-import 'package:hudl_mobile_app/ui/components/location_summary_row.dart';
+import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
+import 'package:murmr_mobile_app/providers/event_provider.dart';
+import 'package:murmr_mobile_app/ui/components/date_time_summary_row.dart';
+import 'package:murmr_mobile_app/ui/components/link_summary_row.dart';
+import 'package:murmr_mobile_app/ui/components/location_summary_row.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Step 1 of the event creation/edit flow: title, description, date/time,

@@ -1,6 +1,6 @@
 {
-    "name": "hudl_mobile_app",
-    "short_name": "hudl_mobile_app",
+    "name": "murmr",
+    "short_name": "murmr",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

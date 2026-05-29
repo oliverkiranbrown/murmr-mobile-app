@@ -1,4 +1,4 @@
-import 'package:hudl_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 
 /// Extracts Matrix user IDs from a list of [MurmrProfile] objects.
 ///

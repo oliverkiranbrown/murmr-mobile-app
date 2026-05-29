@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/providers/home_location_provider.dart';
-import 'package:hudl_mobile_app/ui/components/home_area_picker.dart';
-import 'package:hudl_mobile_app/utils/murmr_location.dart';
+import 'package:murmr_mobile_app/providers/home_location_provider.dart';
+import 'package:murmr_mobile_app/ui/components/home_area_picker.dart';
+import 'package:murmr_mobile_app/utils/murmr_location.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Settings screen for configuring the user's home area.

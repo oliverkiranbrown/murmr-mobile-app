@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:hudl_mobile_app/utils/murmr_location.dart';
+import 'package:murmr_mobile_app/utils/murmr_location.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Launches an external maps application to display [location].

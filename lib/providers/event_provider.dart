@@ -1,20 +1,20 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
-import 'package:hudl_mobile_app/providers/home_providers.dart';
-import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:hudl_mobile_app/utils/friend_group.dart';
-import 'package:hudl_mobile_app/utils/murmr_event.dart';
-import 'package:hudl_mobile_app/utils/murmr_location.dart';
-import 'package:hudl_mobile_app/utils/murmr_profile.dart';
-import 'package:hudl_mobile_app/utils/profile_id_map.dart';
+import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
+import 'package:murmr_mobile_app/providers/home_providers.dart';
+import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/utils/friend_group.dart';
+import 'package:murmr_mobile_app/utils/murmr_event.dart';
+import 'package:murmr_mobile_app/utils/murmr_location.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/utils/profile_id_map.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
 // Re-exported from murmr_event.dart — defined there so MurmrEvent.fromRoom
 // can use it without importing event_provider.
-export 'package:hudl_mobile_app/utils/murmr_event.dart'
+export 'package:murmr_mobile_app/utils/murmr_event.dart'
     show externalInviteBotId;
 
 final eventDraftProvider =

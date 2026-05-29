@@ -1,4 +1,4 @@
-package com.example.hudl_mobile_app
+package com.example.murmr_mobile_app
 
 import io.flutter.embedding.android.FlutterActivity
 

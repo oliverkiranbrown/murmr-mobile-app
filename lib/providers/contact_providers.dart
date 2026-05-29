@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_contacts/flutter_contacts.dart' as phone_contacts;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:hudl_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:matrix/matrix.dart';
 import 'package:flutter_contacts/models/contact/contact_property.dart';
 

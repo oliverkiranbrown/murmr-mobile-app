@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:hudl_mobile_app/ui/components/compact_date_picker.dart';
-import 'package:hudl_mobile_app/ui/components/compact_time_picker.dart';
-import 'package:hudl_mobile_app/ui/components/date_time_row.dart';
-import 'package:hudl_mobile_app/ui/components/frosted_card.dart';
-import 'package:hudl_mobile_app/utils/datetime_formatter.dart';
-import 'package:hudl_mobile_app/utils/murmr_event.dart';
+import 'package:murmr_mobile_app/providers/event_provider.dart';
+import 'package:murmr_mobile_app/ui/components/compact_date_picker.dart';
+import 'package:murmr_mobile_app/ui/components/compact_time_picker.dart';
+import 'package:murmr_mobile_app/ui/components/date_time_row.dart';
+import 'package:murmr_mobile_app/ui/components/frosted_card.dart';
+import 'package:murmr_mobile_app/utils/datetime_formatter.dart';
+import 'package:murmr_mobile_app/utils/murmr_event.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// A compact, tappable frosted-glass row that summarises the event's start

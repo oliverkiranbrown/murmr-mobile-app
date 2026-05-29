@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:hudl_mobile_app/ui/components/wheel_time_picker.dart';
+import 'package:murmr_mobile_app/ui/components/wheel_time_picker.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// Theme configuration for [TimePicker] widget appearance and behavior.

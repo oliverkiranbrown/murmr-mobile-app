@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/providers/contact_providers.dart';
-import 'package:hudl_mobile_app/providers/event_drawer_provider.dart';
-import 'package:hudl_mobile_app/providers/event_provider.dart';
-import 'package:hudl_mobile_app/providers/group_provider.dart';
-import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:hudl_mobile_app/ui/components/friend_picker_list.dart';
-import 'package:hudl_mobile_app/ui/components/frosted_card.dart';
-import 'package:hudl_mobile_app/utils/friend_group.dart';
+import 'package:murmr_mobile_app/providers/contact_providers.dart';
+import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
+import 'package:murmr_mobile_app/providers/event_provider.dart';
+import 'package:murmr_mobile_app/providers/group_provider.dart';
+import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/ui/components/friend_picker_list.dart';
+import 'package:murmr_mobile_app/ui/components/frosted_card.dart';
+import 'package:murmr_mobile_app/utils/friend_group.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Step of the event creation/edit flow that lets the user invite friends.

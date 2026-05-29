@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/app/features/contacts/group_drawer.dart';
-import 'package:hudl_mobile_app/providers/friendship_provider.dart';
-import 'package:hudl_mobile_app/providers/group_provider.dart';
-import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:hudl_mobile_app/utils/friend_group.dart';
-import 'package:hudl_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/app/features/contacts/group_drawer.dart';
+import 'package:murmr_mobile_app/providers/friendship_provider.dart';
+import 'package:murmr_mobile_app/providers/group_provider.dart';
+import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/utils/friend_group.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import '../../../providers/contact_providers.dart';
 

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:hudl_mobile_app/utils/murmr_location.dart';
+import 'package:murmr_mobile_app/utils/murmr_location.dart';
 
 /// Nominatim search endpoint used for all location lookups.
 const _kNominatimUrl = 'https://nominatim.openstreetmap.org/search';

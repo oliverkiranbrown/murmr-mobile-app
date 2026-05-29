@@ -1,6 +1,6 @@
-import 'package:hudl_mobile_app/providers/matrix_providers.dart';
-import 'package:hudl_mobile_app/ui/tokens/colours.dart';
-import 'package:hudl_mobile_app/ui/tokens/typography.dart';
+import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/ui/tokens/colours.dart';
+import 'package:murmr_mobile_app/ui/tokens/typography.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
 import 'app/router/router_provider.dart';

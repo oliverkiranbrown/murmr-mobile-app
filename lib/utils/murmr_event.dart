@@ -1,5 +1,5 @@
-import 'package:hudl_mobile_app/utils/murmr_location.dart';
-import 'package:hudl_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/utils/murmr_location.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 

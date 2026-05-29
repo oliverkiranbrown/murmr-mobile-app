@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:hudl_mobile_app/providers/friendship_provider.dart';
-import 'package:hudl_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/providers/friendship_provider.dart';
+import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:hudl_mobile_app/utils/murmr_profile.dart';
-import 'package:hudl_mobile_app/utils/user_status.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Builds the bottom-sheet drawer for confirming a friend request to [profile].
