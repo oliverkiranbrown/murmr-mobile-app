@@ -308,11 +308,12 @@ class MurmrEventActions {
   Future<void> sendEvent(MurmrEvent event) async {
     final matrix = await ref.read(matrixServiceProvider.future);
 
-    final invitees = profileToIds(event.invitedUsers);
+    /// If users have a matrix account, invite them. 
+    final matrixInvitees = profileToMatrixIds(event.invitedUsers);
 
     // Always invite the hookshot bot so it can write state events for external
     // invite lookups. It auto-joins via the appservice registration.
-    invitees.add(externalInviteBotId);
+    matrixInvitees.add(externalInviteBotId);
 
     // Stamp the current user as the sole organiser before persisting.
     final eventWithOrganiser = event.copyWith(
@@ -361,7 +362,7 @@ class MurmrEventActions {
           },
         ),
       ],
-      invite: invitees,
+      invite: matrixInvitees,
       name: event.title,
       topic: event.description,
     );

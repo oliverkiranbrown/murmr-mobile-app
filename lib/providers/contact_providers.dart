@@ -27,10 +27,6 @@ class ContactsNotifier extends AsyncNotifier<List<MurmrProfile>> {
   FutureOr<List<MurmrProfile>> build() async {
     final matrixIdentities = await _loadMatrixMates();
     final phoneIdentities = await _loadPhoneContacts();
-    print('There are ${matrixIdentities.length} Matrix mates and ${phoneIdentities.length} phone contacts');
-    for (final m in phoneIdentities) {
-      print('Phone contact: ${m.displayName}, ${m.phoneNumber}');
-    }
     return MurmrProfile.mergeIdentities([
       ...matrixIdentities,
       ...phoneIdentities,

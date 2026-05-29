@@ -387,9 +387,10 @@ class MurmrEvent {
   /// (dates, times, location, rsvpVisibility). Falls back to [Room.name] /
   /// [Room.topic] for title and description if the custom state event is absent.
   ///
-  /// Participants are built from two sources and merged by phone number:
+  /// Participants are built from three sources and merged by phone number:
   /// 1. Matrix room membership — native Matrix users and mautrix bridge ghosts.
   ///    Source is inferred from the Matrix user ID prefix.
+  /// 2. Phone invitees
   /// 2. `coop.murmr.external_rsvp` state events — written by the invite bot
   ///    when someone RSVPs via the public Next.js event link without a Matrix
   ///    account.
@@ -495,7 +496,32 @@ class MurmrEvent {
       );
     }
 
-    /// 3. Merge by phone number, then split by resolved RSVP status.
+    /// 3. Surface phone-only contacts stored in the state event JSON.
+    ///    These are device contacts invited without a Matrix account — they
+    ///    never appear in Matrix membership, so they are lost without this step.
+    ///    Skip any phone number already covered by a Matrix/bridge identity,
+    ///    which is authoritative and will be merged correctly by mergeIdentities.
+    final coveredPhones = allIdentities
+        .where((i) => i.phoneNumber != null)
+        .map((i) => i.phoneNumber!)
+        .toSet();
+
+    final storedLists = [
+      ...murmrProfilesFromJson(murmrJson["invitedUsers"]),
+      ...murmrProfilesFromJson(murmrJson["acceptedUsers"]),
+      ...murmrProfilesFromJson(murmrJson["declinedUsers"]),
+    ];
+    for (final profile in storedLists) {
+      for (final identity in profile.identities) {
+        if (identity.source != MurmrIdentitySource.phone) continue;
+        final phone = identity.phoneNumber;
+        if (phone != null && coveredPhones.contains(phone)) continue;
+        allIdentities.add(identity);
+        if (phone != null) coveredPhones.add(phone);
+      }
+    }
+
+    /// 4. Merge by phone number, then split by resolved RSVP status.
     final profiles = MurmrProfile.mergeIdentities(allIdentities);
 
     final invitedUsers = profiles

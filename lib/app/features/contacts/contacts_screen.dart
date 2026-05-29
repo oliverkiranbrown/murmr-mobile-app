@@ -153,11 +153,10 @@ class ContactsScreen extends ConsumerWidget {
                   trailing: p.matrixUserId == null
                       ? const Icon(Icons.phone, size: 16, color: Colors.grey)
                       : null,
-                  onTap: p.matrixUserId != null
-                      ? () => GoRouter.of(
-                          context,
-                        ).go('/contacts/${p.matrixUserId}')
-                      : null,
+                  onTap: () => GoRouter.of(context).go(
+                    '/contacts/${Uri.encodeComponent(p.matrixUserId ?? p.phoneNumber ?? p.displayName)}',
+                    extra: p,
+                  ),
                   onLongPress: p.matrixUserId != null
                       ? () => _confirmUnfriend(context, ref, p)
                       : null,
