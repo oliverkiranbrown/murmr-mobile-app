@@ -311,8 +311,8 @@ class _InviteNonMatrixContactSection extends StatelessWidget {
       context,
       url: 'https://murmr.coop',
       message:
-          'Hey ${profile.displayName}! I use murmr to share events with friends — join me here: https://murmr.coop',
-      title: 'Invite ${profile.displayName}',
+          "Hey ${profile.firstName}! I'm offa insta, but you can catch me here - https://murmr.coop. It'd be rad if you joined 🕊️",
+      title: 'Invite ${profile.firstName}',
       displayUrl: 'murmr.coop',
     );
   }

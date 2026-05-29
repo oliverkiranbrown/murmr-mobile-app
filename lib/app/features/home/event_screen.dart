@@ -1103,10 +1103,6 @@ class _RsvpRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    print('Building RSVP row: $label with ${users.length} users');
-    for (final user in users) {
-      print(' - ${user.displayName} (${user.primaryIdentity.source})');
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

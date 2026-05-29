@@ -171,7 +171,8 @@ class _DateTimeDialog extends HookWidget {
                 datePicker: CompactDatePicker(
                   value: startDate.value,
                   mode: shadcn.PromptMode.dialog,
-                  stateBuilder: (date) => date.isBefore(DateTime.now())
+                  stateBuilder: (date) => date.isBefore(
+                    DateTime.now().subtract(const Duration(days: 1)))
                       ? shadcn.DateState.disabled
                       : shadcn.DateState.enabled,
                   onChanged: (v) {
