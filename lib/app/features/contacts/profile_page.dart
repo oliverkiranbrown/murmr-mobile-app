@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:murmr_mobile_app/app/features/contacts/group_drawer.dart';
 import 'package:murmr_mobile_app/providers/friendship_provider.dart';
+import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -165,7 +167,8 @@ class _IdentityRow extends StatelessWidget {
 /// Friendship action buttons for a Matrix contact.
 ///
 /// Watches [relationshipProvider] for [matrixId] and renders the appropriate
-/// action (Add Friend / Cancel Request / Accept Request / Unfriend).
+/// action (Add Friend / Cancel Request / Accept Request). For confirmed friends
+/// it shows "Create a group with [firstName]" and "Delete contact" buttons.
 /// Extracted into its own widget so [ref.watch] is not called conditionally
 /// in the parent.
 class _RelationshipSection extends ConsumerWidget {
@@ -223,9 +226,31 @@ class _RelationshipSection extends ConsumerWidget {
         );
 
       case FriendshipStatus.friends:
-        return shadcn.Button.secondary(
-          onPressed: () => _confirmUnfriend(context, ref),
-          child: const Center(child: Text('Unfriend')),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            shadcn.Button.secondary(
+              onPressed: () => _openGroupDrawer(context, ref),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.group_add_outlined),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text('Create a group with ${profile.firstName}'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            shadcn.Button.secondary(
+              onPressed: () => _confirmDeleteContact(context, ref),
+              child: const Center(child: Text('Delete contact')),
+            ),
+          ],
         );
 
       case FriendshipStatus.userIsBanned:
@@ -234,14 +259,29 @@ class _RelationshipSection extends ConsumerWidget {
     }
   }
 
-  void _confirmUnfriend(BuildContext context, WidgetRef ref) {
+  /// Opens the [GroupDrawer] in create mode with this contact pre-ticked.
+  void _openGroupDrawer(BuildContext context, WidgetRef ref) {
+    shadcn.openSheet(
+      context: context,
+      builder: (context) => GroupDrawer(
+        initialSelectedIds: {profile.selectionKey},
+      ),
+      position: shadcn.OverlayPosition.bottom,
+    );
+  }
+
+  void _confirmDeleteContact(BuildContext context, WidgetRef ref) {
+    // Capture the router before opening the dialog so we can pop the page
+    // after the dialog is dismissed and the async operation completes.
+    final router = GoRouter.of(context);
+
     shadcn.showDialog(
       context: context,
       builder: (ctx) => shadcn.ShadcnUI(
         child: shadcn.AlertDialog(
-          title: const Text('Remove friend'),
+          title: const Text('Delete contact'),
           content: Text(
-            'Are you sure you want to unfriend ${profile.firstName}?',
+            'Remove ${profile.firstName} from your contacts? This will end your friendship.',
           ),
           actions: [
             TextButton(
@@ -254,8 +294,12 @@ class _RelationshipSection extends ConsumerWidget {
                 await ref
                     .read(relationshipProvider(matrixId).notifier)
                     .unfriend();
+                router.pop();
               },
-              child: const Text('Unfriend'),
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
             ),
           ],
         ),
@@ -266,18 +310,19 @@ class _RelationshipSection extends ConsumerWidget {
 
 /// Invite section shown on the profile page for contacts without a Matrix account.
 ///
-/// Displays a primary "Invite to murmr" button that opens the share sheet
-/// pre-filled with a personalised message including the contact's display name.
-/// A subtitle clarifies that the contact will receive a download link.
+/// Displays an "Invite to murmr" button, a "Create a group with [firstName]"
+/// button, and a "Delete contact" button. Delete hides the contact from the
+/// app by adding their selection-key to [hiddenContactsProvider] — the device
+/// contact book is not modified.
 ///
-/// [profile] — the phone-only (or non-Matrix) contact to invite.
-class _InviteNonMatrixContactSection extends StatelessWidget {
+/// [profile] — the phone-only (or non-Matrix) contact to display.
+class _InviteNonMatrixContactSection extends ConsumerWidget {
   final MurmrProfile profile;
 
   const _InviteNonMatrixContactSection({required this.profile});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -300,7 +345,29 @@ class _InviteNonMatrixContactSection extends StatelessWidget {
           child: shadcn.Text(
             "Join the party against big tech 🕊️",
             textAlign: TextAlign.center,
-          ).small.mono
+          ).small.mono,
+        ),
+        const SizedBox(height: 16),
+        shadcn.Button.secondary(
+          onPressed: () => _openGroupDrawer(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.group_add_outlined),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text('Create a group with ${profile.firstName}'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        shadcn.Button.secondary(
+          onPressed: () => _confirmDeleteContact(context, ref),
+          child: const Center(child: Text('Delete contact')),
         ),
       ],
     );
@@ -314,6 +381,53 @@ class _InviteNonMatrixContactSection extends StatelessWidget {
           "Hey ${profile.firstName}! I'm offa insta, but you can catch me here - https://murmr.coop. It'd be rad if you joined 🕊️",
       title: 'Invite ${profile.firstName}',
       displayUrl: 'murmr.coop',
+    );
+  }
+
+  /// Opens the [GroupDrawer] in create mode with this contact pre-ticked.
+  void _openGroupDrawer(BuildContext context) {
+    shadcn.openSheet(
+      context: context,
+      builder: (context) => GroupDrawer(
+        initialSelectedIds: {profile.selectionKey},
+      ),
+      position: shadcn.OverlayPosition.bottom,
+    );
+  }
+
+  void _confirmDeleteContact(BuildContext context, WidgetRef ref) {
+    final router = GoRouter.of(context);
+
+    shadcn.showDialog(
+      context: context,
+      builder: (ctx) => shadcn.ShadcnUI(
+        child: shadcn.AlertDialog(
+          title: const Text('Delete contact'),
+          content: Text(
+            'Hide ${profile.firstName} from your contacts? '
+            'They will not be notified and your device contacts are unchanged.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await ref
+                    .read(hiddenContactsProvider.notifier)
+                    .hide(profile.selectionKey);
+                router.pop();
+              },
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

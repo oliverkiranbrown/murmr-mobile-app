@@ -25,11 +25,24 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 ///
 /// When [existingGroup] is provided the drawer starts pre-populated and saves
 /// changes via [GroupsNotifier] actions rather than creating a new room.
+///
+/// When [initialSelectedIds] is provided (create mode only), the member
+/// selection step opens with those contacts already ticked.
 class GroupDrawer extends HookConsumerWidget {
   /// The group to edit, or null when creating a new group.
   final FriendGroup? existingGroup;
 
-  const GroupDrawer({super.key, this.existingGroup});
+  /// Contact selection-keys to pre-tick in step 1 when creating a new group.
+  ///
+  /// Ignored when [existingGroup] is non-null (edit mode uses the group's
+  /// existing member list instead).
+  final Set<String> initialSelectedIds;
+
+  const GroupDrawer({
+    super.key,
+    this.existingGroup,
+    this.initialSelectedIds = const {},
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,7 +56,7 @@ class GroupDrawer extends HookConsumerWidget {
     final selectedIds = useState<Set<String>>(
       isEditing
           ? existingGroup!.members.map((p) => p.selectionKey).toSet()
-          : const {},
+          : Set<String>.from(initialSelectedIds),
     );
 
     // Name text field controller, pre-populated when editing.
