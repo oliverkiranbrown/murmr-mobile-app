@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/confirm_event.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/external_invite_screen.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/input_details.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/invite_friends.dart';
 import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
@@ -39,6 +40,8 @@ class EventCreationDrawer extends ConsumerWidget {
         pageWidget = InviteFriends(editRoomId: editRoomId);
       case EventDrawerPage.confirmation:
         pageWidget = ConfirmEvent();
+      case EventDrawerPage.externalInvite:
+        pageWidget = ExternalInviteScreen();
     }
 
     return ColoredBox(
