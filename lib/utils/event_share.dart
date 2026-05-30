@@ -35,6 +35,21 @@ String eventShareDisplayUrl(String roomId) {
   return '$_kEventDisplayUrl/$localPart';
 }
 
+String randomMessageForInvitee(String eventTitle, String name) {
+  final eventName = eventTitle.trim().isEmpty ? 'an event' : eventTitle.trim();
+
+  final messages = [
+    "Hey $name! I'm organising $eventName and would love for you to come. Here's the invite link: ",
+    "Hi $name, I'm putting together $eventName and thought you might want to join. Check it out: ",
+    "Yo $name! I'm hosting $eventName and it wouldn't be the same without you. Here's the link: ",
+    "Hey $name, I'm organising $eventName and it would be awesome if you could make it. Here's the invite: ",
+    "Hi $name! I'm putting together $eventName and I think you'd have a great time. Check it out: ",
+  ]
+  
+
+  
+}
+
 /// Returns the pre-filled share message for an event invite.
 ///
 /// [url] — the event's share URL as returned by [eventShareUrl].
@@ -42,7 +57,7 @@ String eventShareDisplayUrl(String roomId) {
 ///   to `'an event'` when empty.
 String eventShareMessage(String url, String eventTitle) {
   final name = eventTitle.trim().isEmpty ? 'an event' : eventTitle.trim();
-  return "You're invited to $name! $url";
+  return "Come down to $name if you can make it <3 $url";
 }
 
 /// Extracts the local part from a Matrix room ID.

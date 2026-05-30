@@ -218,6 +218,22 @@ class MurmrEvent {
     };
   }
 
+  /// Get a set of identiy sources for this event, used to render the
+  /// send UI with the correct platforms
+  Set<MurmrIdentitySource> get identitySources {
+    final sources = <MurmrIdentitySource>{};
+    for (final profile in [
+      ...invitedUsers,
+      ...acceptedUsers,
+      ...declinedUsers,
+    ]) {
+      for (final identity in profile.identities) {
+        sources.add(identity.source);
+      }
+    }
+    return sources;
+  }
+
   /// Deserialises a [MurmrEvent] from a JSON map previously produced by
   /// [toJson].
   ///
