@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // Toggle this to switch between dev and prod URLs.
 enum _Env { dev, prod }
 
@@ -35,6 +37,13 @@ String eventShareDisplayUrl(String roomId) {
   return '$_kEventDisplayUrl/$localPart';
 }
 
+/// Returns a randomised invitation message pre-filled with the invitee's name
+/// and event title, ready to be appended with the event URL.
+///
+/// [eventTitle] — the name of the event; falls back to `'an event'` when empty.
+/// [name] — the invitee's first name used to personalise the greeting.
+///
+/// Returns one of several casual message templates chosen at random.
 String randomMessageForInvitee(String eventTitle, String name) {
   final eventName = eventTitle.trim().isEmpty ? 'an event' : eventTitle.trim();
 
@@ -44,10 +53,9 @@ String randomMessageForInvitee(String eventTitle, String name) {
     "Yo $name! I'm hosting $eventName and it wouldn't be the same without you. Here's the link: ",
     "Hey $name, I'm organising $eventName and it would be awesome if you could make it. Here's the invite: ",
     "Hi $name! I'm putting together $eventName and I think you'd have a great time. Check it out: ",
-  ]
-  
+  ];
 
-  
+  return messages[math.Random().nextInt(messages.length)];
 }
 
 /// Returns the pre-filled share message for an event invite.

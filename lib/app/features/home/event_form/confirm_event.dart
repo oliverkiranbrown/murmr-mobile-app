@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
-import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/ui/components/frosted_card.dart';
-import 'package:murmr_mobile_app/ui/components/warning_popup.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Final confirmation step before the event is created.
@@ -20,7 +18,6 @@ class ConfirmEvent extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final draftEvent = ref.watch(eventDraftProvider);
-    final identies = draftEvent.identitySources;
 
     return Container(
       constraints: BoxConstraints.expand(
@@ -235,57 +232,24 @@ class ConfirmEvent extends HookConsumerWidget {
                   variance: shadcn.ButtonVariance.primary,
                   size: shadcn.ButtonSize.large,
                 ),
-                onPressed: () {
-                  if (identies == {MurmrIdentitySource.matrix}) {
-                    ref.read(murmrEventActionsProvider).sendEvent(draftEvent);
-                    ref
-                        .read(eventCreationPageProvider.notifier)
-                        .goTo(EventDrawerPage.inputDetails);
-                    shadcn.closeDrawer(context);
-                  } else {
-                    showConfirmDialog(
-                      context: context,
-                      title: 'Non-Murmr invitees',
-                      description:
-                          "You've invited someone who isn't on Murmr. "
-                          'Would you like to send them an invite now?',
-                      confirmLabel: 'Yes, send invite',
-                      cancelLabel: 'No, just send',
-                      isDestructive: false,
-                      onConfirm: () async {
-                        // Capture before sendEvent resets the draft.
-                        final nonMatrixInvitees = draftEvent.invitedUsers
-                            .where((p) => p.matrixUserId == null)
-                            .toList();
-                        final title = draftEvent.title;
-                        final roomId = await ref
-                            .read(murmrEventActionsProvider)
-                            .sendEvent(draftEvent);
-                        if (!context.mounted) return;
-                        ref
-                            .read(externalInviteDataProvider.notifier)
-                            .set(
-                              ExternalInviteData(
-                                roomId: roomId,
-                                eventTitle: title,
-                                invitees: nonMatrixInvitees,
-                              ),
-                            );
-                        ref
-                            .read(eventCreationPageProvider.notifier)
-                            .goTo(EventDrawerPage.extrernalInvite);
-                      },
-                      onCancel: () {
-                        ref
-                            .read(murmrEventActionsProvider)
-                            .sendEvent(draftEvent);
-                        ref
-                            .read(eventCreationPageProvider.notifier)
-                            .goTo(EventDrawerPage.inputDetails);
-                        shadcn.closeDrawer(context);
-                      },
-                    );
-                  }
+                onPressed: () async {
+                  // Capture all invitees before sendEvent resets the draft.
+                  final allInvitees = draftEvent.invitedUsers.toList();
+                  final title = draftEvent.title;
+                  final roomId = await ref
+                      .read(murmrEventActionsProvider)
+                      .sendEvent(draftEvent);
+                  if (!context.mounted) return;
+                  ref.read(externalInviteDataProvider.notifier).set(
+                    ExternalInviteData(
+                      roomId: roomId,
+                      eventTitle: title,
+                      invitees: allInvitees,
+                    ),
+                  );
+                  ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.externalInvite);
                 },
                 child: const Center(
                   child: Row(

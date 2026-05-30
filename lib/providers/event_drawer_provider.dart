@@ -5,7 +5,7 @@ enum EventDrawerPage {
   inputDetails,
   inviteUsers,
   confirmation,
-  extrernalInvite,
+  externalInvite,
 }
 
 /// Controls which page of the event-creation drawer is shown.
@@ -30,7 +30,7 @@ class EventCreationPageNotifier extends Notifier<EventDrawerPage> {
 ///
 /// Holds everything the screen needs after the draft event has been reset:
 /// the newly created [roomId], the [eventTitle] for the SMS copy, and the
-/// list of [invitees] whose profiles have no Matrix account.
+/// full [invitees] list (Matrix and non-Matrix alike).
 class ExternalInviteData {
   /// Creates an [ExternalInviteData].
   const ExternalInviteData({
@@ -45,15 +45,16 @@ class ExternalInviteData {
   /// The event title, used to personalise the SMS invite message.
   final String eventTitle;
 
-  /// Profiles of invitees who could not be reached via Matrix and need an
-  /// out-of-app invite (phone SMS, etc.).
+  /// All event invitees — both Matrix users and contacts without a Murmr
+  /// account. The carousel screen adapts each card based on the profile's
+  /// available identities.
   final List<MurmrProfile> invitees;
 }
 
 /// Holds the data for the external-invite screen between the confirm step and
 /// the screen itself.
 ///
-/// Set to non-null just before navigating to [EventDrawerPage.extrernalInvite],
+/// Set to non-null just before navigating to [EventDrawerPage.externalInvite],
 /// and reset to null when the screen is dismissed.
 final externalInviteDataProvider =
     NotifierProvider<ExternalInviteDataNotifier, ExternalInviteData?>(

@@ -40,7 +40,7 @@ class EventCreationDrawer extends ConsumerWidget {
         pageWidget = InviteFriends(editRoomId: editRoomId);
       case EventDrawerPage.confirmation:
         pageWidget = ConfirmEvent();
-      case EventDrawerPage.extrernalInvite:
+      case EventDrawerPage.externalInvite:
         pageWidget = ExternalInviteScreen();
     }
 
