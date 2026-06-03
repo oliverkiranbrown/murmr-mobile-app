@@ -10,8 +10,9 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 /// [profileThumbnailProvider]), display name, Matrix ID, and a selection
 /// indicator that animates between checked and unchecked states.
 ///
-/// Phone-only contacts (no [MurmrProfile.matrixUserId]) are excluded because
-/// they cannot be invited to Matrix rooms.
+/// Phone-only contacts (no [MurmrProfile.matrixUserId]) are shown with a phone
+/// icon. They can be added to groups (stored in the phone-members state event)
+/// but cannot be invited to Matrix rooms directly.
 ///
 /// Tapping a row calls [onToggle] with that [MurmrProfile] — the caller is
 /// responsible for updating [selectedIds] in response.

@@ -49,7 +49,7 @@ class ProfilePage extends ConsumerWidget {
                       provider: image != null ? MemoryImage(image.data) : null,
                       size: 130,
                     ),
-                    error: (_, __) => shadcn.Avatar(
+                    error: (_, _) => shadcn.Avatar(
                       initials: _initials(profile.displayName),
                       size: 130,
                     ),
