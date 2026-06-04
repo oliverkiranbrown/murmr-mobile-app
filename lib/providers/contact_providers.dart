@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_contacts/flutter_contacts.dart' as phone_contacts;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:matrix/matrix.dart';
@@ -27,10 +28,11 @@ class ContactsNotifier extends AsyncNotifier<List<MurmrProfile>> {
   FutureOr<List<MurmrProfile>> build() async {
     final matrixIdentities = await _loadMatrixMates();
     final phoneIdentities = await _loadPhoneContacts();
+    final hidden = await ref.watch(hiddenContactsProvider.future);
     return MurmrProfile.mergeIdentities([
       ...matrixIdentities,
       ...phoneIdentities,
-    ]);
+    ]).where((p) => !hidden.contains(p.selectionKey)).toList();
   }
 
   /// Returns one [MurmrIdentity] per confirmed Matrix friend.

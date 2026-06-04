@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:sqflite/sqflite.dart'; // local storage (cache)
 import 'package:path/path.dart';
 
@@ -34,8 +35,9 @@ class MatrixService {
     _client = Client(
       'murmr_ess',
       database: database,
+      /// Top-level room types defined here so SDK parses them
       importantStateEvents: {
-        "coop.murmr.event", "coop.murmr.external_rsvp"
+        eventRoomType, relationshipRoomType
       },
       // Delegate token refresh to the SDK's sync-lifecycle hook.
       // Called proactively before each /sync (within 1 min of expiry)

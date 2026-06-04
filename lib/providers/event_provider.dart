@@ -9,6 +9,7 @@ import 'package:murmr_mobile_app/utils/murmr_event.dart';
 import 'package:murmr_mobile_app/utils/murmr_location.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/utils/profile_id_map.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
@@ -238,7 +239,7 @@ class MurmrEventsNotifier
       final eventState = room.getState("m.room.create");
       final type = eventState?.content["type"];
 
-      if (type != "coop.murmr.event") continue;
+      if (type != eventRoomType) continue;
 
       // Skip rooms this user has declined — leave membership is preserved on
       // the server so the organiser can query it, but we hide them from the
@@ -270,7 +271,7 @@ class MurmrEventsNotifier
 /// was kicked). Falls back gracefully in the UI via `valueOrNull ?? snapshot`.
 ///
 /// Watches [matrixSyncProvider] so it rebuilds whenever a sync delivers new
-/// state events (including incoming `coop.murmr.external_rsvp` RSVPs).
+/// state events (including incoming `coop.murmr.event.external_rsvp` RSVPs).
 final eventDetailProvider = AsyncNotifierProvider.autoDispose
     .family<EventDetailNotifier, MurmrEvent?, String>(EventDetailNotifier.new);
 
@@ -321,12 +322,12 @@ class MurmrEventActions {
     );
 
     await matrix.client.createRoom(
-      creationContent: {"type": "coop.murmr.event"},
+      creationContent: {"type": eventRoomType},
       initialState: [
         StateEvent(
-          type: "coop.murmr.event",
+          type: eventRoomType,
           content: eventWithOrganiser.toJson(),
-          stateKey: "coop.murmr.event.type",
+          stateKey: eventDetailsStateEventType,
         ),
         // Grant the hookshot bot power level 50 so it can write state events.
         // state_default is 50 in Matrix defaults, so this is the minimum required.
@@ -353,7 +354,7 @@ class MurmrEventActions {
         // This init entry (stateKey == "") is skipped when reading RSVPs in
         // MurmrEvent.fromRoom().
         StateEvent(
-          type: "coop.murmr.external_rsvp",
+          type: rsvpStateEventType,
           stateKey: "",
           content: {
             "version": 1,
@@ -391,8 +392,8 @@ class MurmrEventActions {
 
     await matrix.client.setRoomStateWithKey(
       roomId,
-      "coop.murmr.event",
-      "coop.murmr.event.type",
+      eventRoomType,
+      eventDetailsStateEventType,
       event.toJson(),
     );
 
@@ -416,8 +417,8 @@ class MurmrEventActions {
     final snapshot = MurmrEvent.fromRoom(room);
     await client.setRoomStateWithKey(
       roomId,
-      "coop.murmr.event",
-      "coop.murmr.event.type",
+      eventRoomType,
+      eventDetailsStateEventType,
       snapshot.toJson(),
     );
   }
@@ -453,8 +454,8 @@ class MurmrEventActions {
     final snapshot = MurmrEvent.fromRoom(room);
     await matrix.client.setRoomStateWithKey(
       roomId,
-      'coop.murmr.event',
-      'coop.murmr.event.type',
+      eventRoomType,
+      eventDetailsStateEventType,
       snapshot.toJson(),
     );
 
@@ -518,8 +519,8 @@ class MurmrEventActions {
 
     await matrix.client.setRoomStateWithKey(
       roomId,
-      'coop.murmr.event',
-      'coop.murmr.event.type',
+      eventRoomType,
+      eventDetailsStateEventType,
       updated.toJson(),
     );
 

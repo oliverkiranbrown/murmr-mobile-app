@@ -25,11 +25,24 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 ///
 /// When [existingGroup] is provided the drawer starts pre-populated and saves
 /// changes via [GroupsNotifier] actions rather than creating a new room.
+///
+/// When [initialSelectedIds] is provided (create mode only), the member
+/// selection step opens with those contacts already ticked.
 class GroupDrawer extends HookConsumerWidget {
   /// The group to edit, or null when creating a new group.
   final FriendGroup? existingGroup;
 
-  const GroupDrawer({super.key, this.existingGroup});
+  /// Contact selection-keys to pre-tick in step 1 when creating a new group.
+  ///
+  /// Ignored when [existingGroup] is non-null (edit mode uses the group's
+  /// existing member list instead).
+  final Set<String> initialSelectedIds;
+
+  const GroupDrawer({
+    super.key,
+    this.existingGroup,
+    this.initialSelectedIds = const {},
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,12 +56,17 @@ class GroupDrawer extends HookConsumerWidget {
     final selectedIds = useState<Set<String>>(
       isEditing
           ? existingGroup!.members.map((p) => p.selectionKey).toSet()
-          : const {},
+          : Set<String>.from(initialSelectedIds),
     );
 
     // Name text field controller, pre-populated when editing.
     final nameController = useTextEditingController(
       text: isEditing ? existingGroup!.name : '',
+    );
+
+    /// Description text field controller, pre-populated when editing.
+    final descriptionController = useTextEditingController(
+      text: isEditing ? existingGroup!.description ?? '' : '',
     );
 
     // Locally picked avatar image (null = keep existing / none).
@@ -67,6 +85,7 @@ class GroupDrawer extends HookConsumerWidget {
       child: onNameStep.value
           ? _NameAvatarStep(
               nameController: nameController,
+              descriptionController: descriptionController,
               pickedAvatar: pickedAvatar,
               existingRoomId: existingGroup?.roomId,
               isEditing: isEditing,
@@ -87,6 +106,7 @@ class GroupDrawer extends HookConsumerWidget {
                   : null,
               onConfirm: () async {
                 final name = nameController.text.trim();
+                final description = descriptionController.text.trim();
                 if (name.isEmpty) return;
 
                 isLoading.value = true;
@@ -96,6 +116,7 @@ class GroupDrawer extends HookConsumerWidget {
                       ref,
                       existingGroup!,
                       name,
+                      description,
                       pickedAvatar.value,
                       selectedIds.value,
                       asyncContacts.value ?? [],
@@ -109,7 +130,7 @@ class GroupDrawer extends HookConsumerWidget {
                         .toList();
                     await ref
                         .read(groupsProvider.notifier)
-                        .createGroup(name, pickedAvatar.value, selected);
+                        .createGroup(name, description, pickedAvatar.value, selected);
                   }
                   if (context.mounted) shadcn.closeDrawer(context);
                 } finally {
@@ -141,6 +162,7 @@ class GroupDrawer extends HookConsumerWidget {
     WidgetRef ref,
     FriendGroup group,
     String name,
+    String description,
     XFile? pickedAvatar,
     Set<String> newSelectedIds,
     List<MurmrProfile> allContacts,
@@ -155,34 +177,14 @@ class GroupDrawer extends HookConsumerWidget {
       await notifier.updateAvatar(group.roomId, pickedAvatar);
     }
 
-    // Reconstruct the full MurmrProfile list for selected contacts so we can
-    // split Matrix and phone-only cleanly.
+    // Reconstruct the full MurmrProfile list for selected contacts 
     final selectedProfiles = allContacts
         .where((p) => newSelectedIds.contains(p.selectionKey))
         .toList();
 
-    // Matrix members: granular add/remove.
-    final oldMatrixIds = group.members
-        .map((p) => p.matrixUserId)
-        .whereType<String>()
-        .toSet();
-    final newMatrixIds = selectedProfiles
-        .where((p) => p.matrixUserId != null)
-        .map((p) => p.matrixUserId!)
-        .toSet();
+    /// Update the state event with new member list
+    notifier.updateMembers(group.roomId, group.copyWith(members: selectedProfiles));
 
-    for (final id in newMatrixIds.difference(oldMatrixIds)) {
-      await notifier.addMember(group.roomId, id);
-    }
-    for (final id in oldMatrixIds.difference(newMatrixIds)) {
-      await notifier.removeMember(group.roomId, id);
-    }
-
-    // Phone-only members: overwrite the entire state event.
-    final newPhoneMembers = selectedProfiles
-        .where((p) => p.matrixUserId == null)
-        .toList();
-    await notifier.updatePhoneMembers(group.roomId, newPhoneMembers);
   }
 }
 
@@ -288,6 +290,7 @@ class _SelectMembersStep extends ConsumerWidget {
 /// AppBar. Tapping it shows a confirmation dialog before calling [onDelete].
 class _NameAvatarStep extends HookConsumerWidget {
   final TextEditingController nameController;
+  final TextEditingController descriptionController;
   final ValueNotifier<XFile?> pickedAvatar;
 
   /// Room ID of the group being edited, used to fetch the current avatar
@@ -305,6 +308,7 @@ class _NameAvatarStep extends HookConsumerWidget {
 
   const _NameAvatarStep({
     required this.nameController,
+    required this.descriptionController,
     required this.pickedAvatar,
     required this.existingRoomId,
     required this.isEditing,
@@ -317,9 +321,11 @@ class _NameAvatarStep extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nameEmpty = useState(nameController.text.trim().isEmpty);
+    final descriptionEmpty = useState(descriptionController.text.trim().isEmpty);
     useEffect(() {
       void listener() {
         nameEmpty.value = nameController.text.trim().isEmpty;
+        descriptionEmpty.value = descriptionController.text.trim().isEmpty;
       }
 
       nameController.addListener(listener);
@@ -405,6 +411,15 @@ class _NameAvatarStep extends HookConsumerWidget {
           child: shadcn.TextField(
             controller: nameController,
             placeholder: const Text('Group name'),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        /// Group description
+        shadcn.ShadcnUI(
+          child: shadcn.TextField(
+            controller: descriptionController,
+            placeholder: const Text('Group description'),
           ),
         ),
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/utils/user_status.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:matrix/matrix.dart';
 
 final matrixRoomStateProvider = StreamProvider<void>((ref) async* {
@@ -41,7 +42,7 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     Room? room;
     for (final r in matrix.client.rooms) {
       final type = r.getState('m.room.create')?.content['type'] as String?;
-      if (type != 'coop.murmr.relationship') continue;
+      if (type != relationshipRoomType) continue;
 
       final members = r.getParticipants(broadFilter);
       if (members.length == 2 && members.any((m) => m.id == userId)) {
@@ -111,7 +112,7 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     final matrix = await ref.read(matrixServiceProvider.future);
 
     final roomId = await matrix.client.createRoom(
-      creationContent: {'type': 'coop.murmr.relationship'},
+      creationContent: {'type': relationshipRoomType},
       invite: [userId],
       isDirect: true,
     );
@@ -226,7 +227,7 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
 
       final type = create?.content["type"];
 
-      if (type != "coop.murmr.relationship") {
+      if (type != relationshipRoomType) {
         continue;
       }
 
