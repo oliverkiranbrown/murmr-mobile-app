@@ -29,12 +29,31 @@ class LoginViewProvider extends Notifier<bool> {
 }
 
 
-class LoginSignupScreen extends ConsumerWidget {
+class LoginSignupScreen extends ConsumerStatefulWidget {
   const LoginSignupScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    
+  ConsumerState<LoginSignupScreen> createState() => _LoginSignupScreenState();
+}
+
+class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(authStateProvider, (previous, next) {
+      if (next is AsyncError) {
+        final msg = next.error is Exception
+            ? next.error.toString().replaceFirst('Exception: ', '')
+            : 'Sign in failed. Please try again.';
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(msg)));
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     //final theme = Theme.of(context);
 
     return Scaffold(

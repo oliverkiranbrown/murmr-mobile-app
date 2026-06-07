@@ -135,8 +135,18 @@ class MatrixService {
         ? Uri.parse(returnUrl.fragment).queryParameters
         : returnUrl.queryParameters;
 
-    final code = queryParameters['code'] as String;
-    final state = queryParameters['state'] as String;
+    final error = queryParameters['error'];
+    if (error != null) {
+      throw Exception(
+          'OIDC error: $error — ${queryParameters['error_description'] ?? 'no description'}');
+    }
+
+    final code = queryParameters['code'];
+    final state = queryParameters['state'];
+    if (code == null || state == null) {
+      throw Exception(
+          'OIDC callback missing required parameters (code or state).');
+    }
 
     /// Now we have code, can just login
     await _client.oidcLogin(session: session, code: code, state: state);
