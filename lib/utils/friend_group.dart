@@ -1,18 +1,13 @@
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:matrix/matrix.dart';
 
-/// State event type used to persist phone-only group members.
-///
-/// Written as a single state event with an empty state key; content is
-/// `{ "members": [ ...MurmrProfile JSON... ] }`.
-const groupPhoneStateEventType = 'coop.murmr.group.phone_members';
 
-/// Represents a named group of friends, backed by a `coop.murmr.group` Matrix room.
+/// Represents a named group of friends, backed by a `coop.murmr.relationship.group` Matrix room.
 ///
 /// A [FriendGroup] is a lightweight snapshot of the room's state — room ID,
-/// display name, optional avatar MXC URI, the list of Matrix member [Profile]s
-/// (excluding the current user), and any phone-only [MurmrProfile]s stored in
-/// the [groupPhoneStateEventType] state event.
+/// display name, optional avatar MXC URI and the list of Matrix member [Profile]s
+/// (excluding the current user), stored in the [groupStateEventType] state event.
 ///
 /// Constructed via [FriendGroup.fromRoom] and exposed by [groupsProvider].
 class FriendGroup {
@@ -22,6 +17,9 @@ class FriendGroup {
   /// The display name of the group.
   final String name;
 
+  /// Optional description of the group, stored in the room's topic field.
+  final String? description;
+
   /// The MXC URI of the group's avatar, or null if no avatar has been set.
   final Uri? avatarUrl;
 
@@ -29,7 +27,7 @@ class FriendGroup {
   ///
   /// Unified list of [MurmrProfile] objects covering both Matrix participants
   /// ([Membership.join] or [Membership.invite]) and phone-only contacts stored
-  /// in the [groupPhoneStateEventType] state event.
+  /// in the [groupMembersStateEventType] state event.
   ///
   /// Use [MurmrProfile.matrixUserId] to distinguish Matrix members from
   /// phone-only entries (null for phone-only).
@@ -38,6 +36,7 @@ class FriendGroup {
   const FriendGroup({
     required this.roomId,
     required this.name,
+    this.description,
     this.avatarUrl,
     required this.members,
   });
@@ -48,33 +47,37 @@ class FriendGroup {
   /// [currentUserId] is excluded from [members] so the group list shows only
   /// the invited friends, not the creator themselves.
   ///
-  /// Returns a [FriendGroup] with [members] drawn from joined/invited Matrix
-  /// participants and [phoneMembers] read from the [groupPhoneStateEventType]
-  /// state event.
+  /// Returns a [FriendGroup] with [members] drawn from 
+  /// the state event keyed by the tuple ([relationshipRoomType], [groupStateEventType])
   factory FriendGroup.fromRoom(Room room, String currentUserId) {
-    final participants = room.getParticipants([
-      Membership.join,
-      Membership.invite,
-    ]);
-
-    // Convert each Matrix participant to a MurmrProfile, skipping the current
-    // user and any memberships that fromRoomMember can't map (ban, knock, etc).
-    final matrixMembers = participants
-        .where((m) => m.id != currentUserId)
-        .map((m) => MurmrIdentity.fromRoomMember(m))
-        .whereType<MurmrIdentity>()
-        .map((identity) => MurmrProfile(identities: [identity]))
-        .toList();
-
-    final phoneState = room.getState(groupPhoneStateEventType, '');
-    final phoneMembers = murmrProfilesFromJson(phoneState?.content['members']);
-    print('phone members for group ${room.id}: $phoneMembers');
+    
+    final membersState = room.getState(
+      relationshipRoomType,
+      groupStateEventType
+    );
+    final members = murmrProfilesFromJson(membersState?.content['members']);
 
     return FriendGroup(
       roomId: room.id,
       name: room.name,
+      description: room.topic,
       avatarUrl: room.avatar,
-      members: [...matrixMembers, ...phoneMembers],
+      members: members,
+    );
+  }
+
+  FriendGroup copyWith({
+    String? name,
+    String? description,
+    Uri? avatarUrl,
+    List<MurmrProfile>? members,
+  }) {
+    return FriendGroup(
+      roomId: roomId,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      members: members ?? this.members,
     );
   }
 }

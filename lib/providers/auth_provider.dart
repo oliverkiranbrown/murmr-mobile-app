@@ -95,10 +95,11 @@ class AuthController extends AsyncNotifier<AuthState> {
       if (e.code == 'CANCELED') {
         // user closed Safari → clean abort; reset any auth state
         await resetAuthAttempt();
-
         return;
       }
-      rethrow;
+      state = AsyncError(e, StackTrace.current);
+    } catch (e, st) {
+      state = AsyncError(e, st);
     }
   }
 

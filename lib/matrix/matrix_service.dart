@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:sqflite/sqflite.dart'; // local storage (cache)
 import 'package:path/path.dart';
 
@@ -34,8 +35,9 @@ class MatrixService {
     _client = Client(
       'murmr_ess',
       database: database,
+      /// Top-level room types defined here so SDK parses them
       importantStateEvents: {
-        "coop.murmr.event", "coop.murmr.external_rsvp"
+        eventRoomType, relationshipRoomType
       },
       // Delegate token refresh to the SDK's sync-lifecycle hook.
       // Called proactively before each /sync (within 1 min of expiry)
@@ -102,7 +104,6 @@ class MatrixService {
       applicationType: OidcApplicationType.native,
       clientInformation: OidcClientInformation(
         clientName: 'murmr',
-
         /// TODO: fill this out with proper info
         clientUri: Uri.parse(clientUri),
         logoUri: Uri.parse(clientUri),
@@ -123,18 +124,28 @@ class MatrixService {
     final returnUrlString = await FlutterWebAuth2.authenticate(
       url: session.authenticationUri.toString(),
 
-      /// Which page to direct to on success?
-      callbackUrlScheme: "murmr",
+      /// Must match the scheme of redirectUri exactly — MAS v1.17.0+ enforces
+      /// strict redirect URI matching and returns code as query params (RFC 6749).
+      callbackUrlScheme: "coop.murmr",
     );
 
     final returnUrl = Uri.parse(returnUrlString);
 
-    final queryParameters = returnUrl.hasFragment
-        ? Uri.parse(returnUrl.fragment).queryParameters
-        : returnUrl.queryParameters;
+    // MAS v1.17.0+ returns code and state as query parameters per OAuth 2.0 spec.
+    final queryParameters = returnUrl.queryParameters;
 
-    final code = queryParameters['code'] as String;
-    final state = queryParameters['state'] as String;
+    final error = queryParameters['error'];
+    if (error != null) {
+      throw Exception(
+          'OIDC error: $error — ${queryParameters['error_description'] ?? 'no description'}');
+    }
+
+    final code = queryParameters['code'];
+    final state = queryParameters['state'];
+    if (code == null || state == null) {
+      throw Exception(
+          'OIDC callback missing required parameters (code or state).');
+    }
 
     /// Now we have code, can just login
     await _client.oidcLogin(session: session, code: code, state: state);

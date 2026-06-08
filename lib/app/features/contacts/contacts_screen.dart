@@ -275,6 +275,9 @@ class _GroupTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+
+    print(group.members);
+
     final memberCount = group.members.length;
     final subtitle = memberCount == 1 ? '1 member' : '$memberCount members';
     final asyncAvatar = ref.watch(roomAvatarProvider(group.roomId));

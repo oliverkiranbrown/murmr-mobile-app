@@ -1,5 +1,6 @@
 import 'package:murmr_mobile_app/utils/murmr_location.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
@@ -407,7 +408,7 @@ class MurmrEvent {
   /// 1. Matrix room membership — native Matrix users and mautrix bridge ghosts.
   ///    Source is inferred from the Matrix user ID prefix.
   /// 2. Phone invitees
-  /// 2. `coop.murmr.external_rsvp` state events — written by the invite bot
+  /// 2. `coop.murmr.event.external_rsvp` state events — written by the invite bot
   ///    when someone RSVPs via the public Next.js event link without a Matrix
   ///    account.
   ///
@@ -423,8 +424,8 @@ class MurmrEvent {
   factory MurmrEvent.fromRoom(Room room) {
     /// Custom murmr state — read first, as updateEvent only writes here.
     final murmrState = room.getState(
-      "coop.murmr.event",
-      "coop.murmr.event.type",
+      eventRoomType,
+      eventDetailsStateEventType,
     );
 
     Map<String, Object?> murmrJson = {};
@@ -496,12 +497,12 @@ class MurmrEvent {
       if (identity != null) allIdentities.add(identity);
     }
 
-    /// 2. `coop.murmr.external_rsvp` state events are written by the invite
+    /// 2. `coop.murmr.event.external_rsvp` state events are written by the invite
     ///    bot for web RSVPs from the Next.js site.  Each state event uses the
     ///    invitee's phone number (or a UUID) as its state_key.  The empty
     ///    state_key ("") is the seed/init entry written at room creation and
     ///    carries no RSVP data — skip it.
-    final externalStates = room.states['coop.murmr.external_rsvp'] ?? {};
+    final externalStates = room.states[rsvpStateEventType] ?? {};
     for (final entry in externalStates.entries) {
       if (entry.key.isEmpty) continue; // skip the init seed event
       final event = entry.value;

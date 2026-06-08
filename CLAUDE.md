@@ -25,6 +25,10 @@ A Flutter/Dart mobile application built on the Matrix protocol. Users create eve
 murmr maps its domain concepts onto Matrix rooms using custom room types and state events. There are two custom room types:
 
 **1. Relationship rooms** (`coop.murmr.relationship`)
+
+Both 1-on-1 friendship rooms and friend group rooms share this room type. They are distinguished by the presence of a group state event (see below).
+
+*1-on-1 friendship rooms:*
 - Created as `isDirect: true` between two users
 - Room type set via `creationContent: {"type": "coop.murmr.relationship"}`
 - Room type is read back via `room.getState("m.room.create")?.content["type"]` to identify relationship rooms among all rooms
@@ -33,6 +37,12 @@ murmr maps its domain concepts onto Matrix rooms using custom room types and sta
   - Current user has `Membership.invite` → current user received a request they can respond to
   - Both have `Membership.join` → friends
 - `_findRelationshipRoom()` in `friendship_provider.dart` scans all rooms, filters by `coop.murmr.relationship` type, then finds the 2-member room containing the target user
+
+*Friend group rooms:*
+- Also use `creationContent: {"type": "coop.murmr.relationship"}` (same outer room type)
+- Distinguished from friendship rooms by the presence of a `(relationshipRoomType, groupStateEventType)` state event — i.e. `room.getState("coop.murmr.relationship", "coop.murmr.relationship.group") != null`
+- Members (including phone-only contacts) are stored as `MurmrProfile` JSON in that state event's `"members"` field
+- `FriendGroup.fromRoom` in `lib/utils/friend_group.dart` handles construction from a room
 
 **2. Event rooms** (`coop.murmr.event`)
 - Each murmr event is a Matrix room
@@ -50,6 +60,16 @@ Invited users who have NOT yet joined a room only receive stripped state events 
 ### Key Constraint: `m.room.create` is Immutable
 
 `creationContent` is written once and cannot be changed. Only put truly permanent data there (room type). All mutable event metadata goes in state events.
+
+### Key Constraint: State Events Are Keyed by a `(type, stateKey)` Tuple
+
+Every Matrix state event slot is identified by the **pair** `(type, stateKey)`. `getState`, `setRoomStateWithKey`, and `StateEvent` in `initialState` must all use the **same tuple** or they address different slots and silently read/write nothing.
+
+murmr's conventions:
+- Event details: `type = eventRoomType`, `stateKey = eventDetailsStateEventType`
+- Group members: `type = relationshipRoomType`, `stateKey = groupStateEventType`
+
+When adding a new state event, pick the tuple once and use it consistently across creation (`StateEvent(type: X, stateKey: Y, ...)`), reads (`room.getState(X, Y)`), and updates (`setRoomStateWithKey(roomId, X, Y, ...)`). A mismatch produces no error — the wrong slot is silently written/read instead.
 
 ## Project Structure
 
