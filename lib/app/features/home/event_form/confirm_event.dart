@@ -232,9 +232,24 @@ class ConfirmEvent extends HookConsumerWidget {
                   variance: shadcn.ButtonVariance.primary,
                   size: shadcn.ButtonSize.large,
                 ),
-                onPressed: () {
-                  ref.read(murmrEventActionsProvider).sendEvent(draftEvent);
-                  shadcn.closeDrawer(context);
+                onPressed: () async {
+                  // Capture all invitees before sendEvent resets the draft.
+                  final allInvitees = draftEvent.invitedUsers.toList();
+                  final title = draftEvent.title;
+                  final roomId = await ref
+                      .read(murmrEventActionsProvider)
+                      .sendEvent(draftEvent);
+                  if (!context.mounted) return;
+                  ref.read(externalInviteDataProvider.notifier).set(
+                    ExternalInviteData(
+                      roomId: roomId,
+                      eventTitle: title,
+                      invitees: allInvitees,
+                    ),
+                  );
+                  ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.externalInvite);
                 },
                 child: const Center(
                   child: Row(

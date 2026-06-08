@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
 import 'package:murmr_mobile_app/providers/home_providers.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/utils/friend_group.dart';
@@ -298,18 +297,21 @@ class MurmrEventActions {
   MurmrEventActions(this.ref);
   final Ref ref;
 
-  /// Creates a new murmr event room.
+  /// Creates a new murmr event room and returns the new Matrix room ID.
   ///
   /// [event] — the event data to persist as Matrix room state.
   ///
-  /// Side effects: resets [eventDraftProvider], invalidates [murmrEventsProvider],
-  /// and navigates the creation drawer back to the input-details page.
+  /// Side effects: resets [eventDraftProvider] and invalidates
+  /// [murmrEventsProvider]. Navigation after sending is the caller's
+  /// responsibility.
+  ///
+  /// Returns the Matrix room ID of the newly created room.
   ///
   /// Throws [MatrixException] if the server rejects room creation.
-  Future<void> sendEvent(MurmrEvent event) async {
+  Future<String> sendEvent(MurmrEvent event) async {
     final matrix = await ref.read(matrixServiceProvider.future);
 
-    /// If users have a matrix account, invite them. 
+    /// If users have a matrix account, invite them.
     final matrixInvitees = profileToMatrixIds(event.invitedUsers);
 
     // Always invite the hookshot bot so it can write state events for external
@@ -368,15 +370,9 @@ class MurmrEventActions {
       topic: event.description,
     );
 
-    /// --- Reset event form
     ref.read(eventDraftProvider.notifier).reset();
-
-    /// refresh event list after sending
     ref.invalidate(murmrEventsProvider);
-
-    ref
-        .read(eventCreationPageProvider.notifier)
-        .goTo(EventDrawerPage.inputDetails);
+    return roomId;
   }
 
   /// Persists updated event metadata to the Matrix room state.
