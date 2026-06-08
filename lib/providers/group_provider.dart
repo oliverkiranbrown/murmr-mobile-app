@@ -24,7 +24,6 @@ final groupsProvider =
 /// with type [_groupRoomType] and exposes actions to create, delete, and
 /// modify groups.
 class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
-
   @override
   FutureOr<List<FriendGroup>> build() async {
     // Rebuild whenever the Matrix state changes (room create/join/leave events).
@@ -38,6 +37,14 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
       if (type != relationshipRoomType) continue;
       // Only expose groups the current user has joined (i.e. groups they own).
       if (room.membership != Membership.join) continue;
+      // Distinguish group rooms from 1-on-1 friendship rooms: group rooms carry
+      // the (relationshipRoomType, groupStateEventType) state event; friendship
+      // rooms do not.
+      final membersState = room.getState(
+        relationshipRoomType,
+        groupStateEventType,
+      );
+      if (membersState == null) continue;
       groups.add(FriendGroup.fromRoom(room, currentUserId));
     }
 
@@ -63,7 +70,7 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
     List<MurmrProfile> members,
   ) async {
     final matrix = await ref.read(matrixServiceProvider.future);
-    
+
     /// TODO: do we even need this, if the room is private?
     /// Members are stored in the state event.
     final matrixIds = members
@@ -81,8 +88,8 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
       creationContent: {'type': relationshipRoomType},
       initialState: [
         StateEvent(
-          type: groupStateEventType,
-          stateKey: '',
+          type: relationshipRoomType,
+          stateKey: groupStateEventType,
           content: {'members': murmrProfilesToJson(members)},
         ),
       ],
@@ -135,14 +142,14 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
   Future<void> updateMembers(String roomId, FriendGroup group) async {
     final matrix = await ref.read(matrixServiceProvider.future);
 
-    /// Update the state event with new members
+    // Write to the same (type, stateKey) tuple used at creation.
     await matrix.client.setRoomStateWithKey(
       roomId,
+      relationshipRoomType,
       groupStateEventType,
-      '',
       {'members': murmrProfilesToJson(group.members)},
     );
-    
+
     ref.invalidateSelf();
   }
 

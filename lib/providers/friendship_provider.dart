@@ -113,6 +113,7 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
 
     final roomId = await matrix.client.createRoom(
       creationContent: {'type': relationshipRoomType},
+      /// Could add the custom state event here
       invite: [userId],
       isDirect: true,
     );

@@ -48,11 +48,13 @@ class FriendGroup {
   /// the invited friends, not the creator themselves.
   ///
   /// Returns a [FriendGroup] with [members] drawn from 
-  /// the [groupStateEventType].
-  /// state event.
+  /// the state event keyed by the tuple ([relationshipRoomType], [groupStateEventType])
   factory FriendGroup.fromRoom(Room room, String currentUserId) {
     
-    final membersState = room.getState(groupStateEventType, '');
+    final membersState = room.getState(
+      relationshipRoomType,
+      groupStateEventType
+    );
     final members = murmrProfilesFromJson(membersState?.content['members']);
 
     return FriendGroup(
