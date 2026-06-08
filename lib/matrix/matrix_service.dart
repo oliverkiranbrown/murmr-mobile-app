@@ -35,9 +35,10 @@ class MatrixService {
     _client = Client(
       'murmr_ess',
       database: database,
-
       /// Top-level room types defined here so SDK parses them
-      importantStateEvents: {eventRoomType, relationshipRoomType},
+      importantStateEvents: {
+        eventRoomType, relationshipRoomType
+      },
       // Delegate token refresh to the SDK's sync-lifecycle hook.
       // Called proactively before each /sync (within 1 min of expiry)
       // and reactively on M_UNKNOWN_TOKEN with soft_logout: true.
@@ -103,7 +104,6 @@ class MatrixService {
       applicationType: OidcApplicationType.native,
       clientInformation: OidcClientInformation(
         clientName: 'murmr',
-
         /// TODO: fill this out with proper info
         clientUri: Uri.parse(clientUri),
         logoUri: Uri.parse(clientUri),
@@ -137,16 +137,14 @@ class MatrixService {
     final error = queryParameters['error'];
     if (error != null) {
       throw Exception(
-        'OIDC error: $error — ${queryParameters['error_description'] ?? 'no description'}',
-      );
+          'OIDC error: $error — ${queryParameters['error_description'] ?? 'no description'}');
     }
 
     final code = queryParameters['code'];
     final state = queryParameters['state'];
     if (code == null || state == null) {
       throw Exception(
-        'OIDC callback missing required parameters (code or state).',
-      );
+          'OIDC callback missing required parameters (code or state).');
     }
 
     /// Now we have code, can just login
