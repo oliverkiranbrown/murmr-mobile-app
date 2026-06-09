@@ -464,62 +464,19 @@ class MurmrEventActions {
   /// [roomId] — the Matrix room ID of the event to decline.
   ///
   /// Intentionally does NOT call [room.forget]: the `Membership.leave` state
-  /// is preserved on the server so the organiser can query declined attendees.
+  /// is preserved on the server so the organiser can see declined attendees.
   /// The room is hidden from the invitee's own feed by the `Membership.leave`
-  /// filter in [MurmrEventsNotifier].
-  ///
-  /// The state event is written BEFORE [room.leave] because once the user has
-  /// left, they no longer have write access to the room. The declining user's
-  /// membership is moved manually from invited/accepted to declined in the
-  /// snapshot — the local cache still shows them as a member at this point,
-  /// so we cannot rely on [MurmrEvent.fromRoom] to reflect the leave yet.
+  /// filter in [MurmrEventsNotifier]. The organiser's [MurmrEvent.fromRoom]
+  /// reads `Membership.leave` members directly from Matrix room state and maps
+  /// them to [RsvpStatus.declined] — no extra state event write is needed.
   ///
   /// Side effect: invalidates [murmrEventsProvider] so the home feed refreshes.
   ///
-  /// Throws [MatrixException] if the server rejects the state update or leave.
+  /// Throws [MatrixException] if the server rejects the leave request.
   Future<void> declineEvent(String roomId) async {
     final matrix = await ref.read(matrixServiceProvider.future);
     final room = matrix.client.getRoomById(roomId);
     if (room == null) throw StateError('Event room $roomId not found');
-
-    final currentUserId = matrix.client.userID!;
-
-    // Build the snapshot now, while still a member with write access.
-    // Manually move self from invited/accepted → declined because the local
-    // cache still reflects pre-leave membership at this point.
-    final current = MurmrEvent.fromRoom(room);
-    final selfMember = room.unsafeGetUserFromMemoryOrFallback(currentUserId);
-    final selfProfile = MurmrProfile(
-      identities: [
-        MurmrIdentity(
-          source: MurmrIdentitySource.matrix,
-          matrixUserId: currentUserId,
-          displayName: selfMember.displayName ?? currentUserId,
-          avatarUrl: selfMember.avatarUrl,
-          rsvpStatus: RsvpStatus.declined,
-          rsvpAt: DateTime.now(),
-        ),
-      ],
-    );
-    final updated = current.copyWith(
-      invitedUsers: current.invitedUsers
-          .where((p) => p.userId != currentUserId)
-          .toList(),
-      acceptedUsers: current.acceptedUsers
-          .where((p) => p.userId != currentUserId)
-          .toList(),
-      declinedUsers: [
-        ...current.declinedUsers.where((p) => p.userId != currentUserId),
-        selfProfile,
-      ],
-    );
-
-    await matrix.client.setRoomStateWithKey(
-      roomId,
-      eventRoomType,
-      eventDetailsStateEventType,
-      updated.toJson(),
-    );
 
     await room.leave();
     ref.invalidate(murmrEventsProvider);

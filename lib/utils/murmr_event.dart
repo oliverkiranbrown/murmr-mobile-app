@@ -423,10 +423,7 @@ class MurmrEvent {
   /// Returns a [MurmrEvent] populated from the room's current state.
   factory MurmrEvent.fromRoom(Room room) {
     /// Custom murmr state — read first, as updateEvent only writes here.
-    final murmrState = room.getState(
-      eventRoomType,
-      eventDetailsStateEventType,
-    );
+    final murmrState = room.getState(eventRoomType, eventDetailsStateEventType);
 
     Map<String, Object?> murmrJson = {};
 
@@ -491,7 +488,14 @@ class MurmrEvent {
     ///    ghost accounts (WhatsApp, Instagram).
     ///    The hookshot bot is excluded — it lives in the room to write state
     ///    events but should never appear in participant lists.
-    for (final member in room.getParticipants()) {
+    // Include Membership.leave so users who declined (left the room) are
+    // correctly surfaced as declined rather than disappearing from the list.
+    for (final member in room.getParticipants([
+      Membership.join,
+      Membership.invite,
+      Membership.knock,
+      Membership.leave,
+    ])) {
       if (member.id == externalInviteBotId) continue;
       final identity = MurmrIdentity.fromRoomMember(member);
       if (identity != null) allIdentities.add(identity);

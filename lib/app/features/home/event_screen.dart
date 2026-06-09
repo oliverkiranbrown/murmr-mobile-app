@@ -200,7 +200,8 @@ class _EventScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = isEditing
+    /// String flag to tell user what they can do
+    final pageStatus = isEditing
         ? 'Editing Event'
         : canEdit
         ? 'Your Event'
@@ -209,32 +210,39 @@ class _EventScreenHeader extends StatelessWidget {
         : "You're Invited";
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: Row(
         children: [
           if (canEdit && !isEditing)
             IconButton(
-              icon: const Icon(Icons.delete_outline, color: Color(0xFF18191B)),
+              iconSize: 18,
+              padding: const EdgeInsets.all(6),
+              constraints: const BoxConstraints(),
+              icon: const Icon(Icons.delete_outline, color: Color(0xFFB0B4BC)),
               onPressed: onDelete,
             )
           else
-            const SizedBox(width: 40),
+            const SizedBox(width: 30),
 
           Expanded(
             child: Center(
               child: Text(
-                title,
+                pageStatus,
                 style: const TextStyle(
-                  color: Color(0xFF18191B),
+                  color: Color(0xFFB0B4BC),
                   fontSize: 18,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.2,
                 ),
               ),
             ),
           ),
 
           IconButton(
-            icon: const Icon(Icons.close, color: Color(0xFF18191B)),
+            iconSize: 18,
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(),
+            icon: const Icon(Icons.close, color: Color(0xFFB0B4BC)),
             onPressed: onClose,
           ),
         ],
@@ -301,149 +309,183 @@ class _ViewBodyState extends State<_ViewBody> {
   @override
   Widget build(BuildContext context) {
     print(
-        'Rendering view body for event with ${widget.event.invitedUsers.length} invitees'
+      'Rendering view body for event with ${widget.event.invitedUsers.length} invitees',
     );
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 40, 24, 48),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Title + description ────────────────────────────────────
-          Center(
-            child: Text(
-              widget.event.title.isEmpty
-                  ? 'Untitled Event'
-                  : widget.event.title,
-              style: const TextStyle(
-                color: Color(0xFF18191B),
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+          // ── Title ─────────────────────────────────────────────────
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: Text(
+                widget.event.title.isEmpty
+                    ? 'Untitled Event'
+                    : widget.event.title,
+                style: const TextStyle(
+                  fontFamily: 'serif',
+                  color: Color(0xFF18191B),
+                  fontSize: 88,
+                  fontWeight: FontWeight.w600,
+                  height: 1.0,
+                  letterSpacing: -1.5,
+                ),
+                maxLines: 2,
               ),
-              textAlign: TextAlign.center,
             ),
           ),
+
+          // Description sits close to the title — it contextualises the event,
+          // not the location.
           if (widget.event.description.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Center(
               child: Text(
                 widget.event.description,
-                style: const TextStyle(color: Color(0xFF49505A)),
+                style: const TextStyle(
+                  color: Color(0xFF49505A),
+                  fontSize: 15,
+                  height: 1.5,
+                ),
                 textAlign: TextAlign.center,
               ),
             ),
           ],
 
-          const SizedBox(height: 28),
+          const SizedBox(height: 16),
+          const Divider(color: Color(0xFFFBDA9D), thickness: 1),
+          const SizedBox(height: 16),
 
-          // ── When ───────────────────────────────────────────────────
-          const _SectionHeading('When'),
-          const SizedBox(height: 8),
-          _FrostedCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          // ── When ──────────────────────────────────────────────────
+          if (widget.event.startTime != null) ...[
+            // Row with mirrored left spacer keeps the time optically centred
+            // even when the calendar icon is large.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _DetailRow(
-                  icon: Icons.play_arrow,
-                  label: 'Start',
-                  value: formatDateTime(
-                    widget.event.startDate,
-                    widget.event.startTime,
+                SizedBox(width: widget.event.startDate != null ? 56.0 : 0.0),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: Text(
+                      DateFormatter.formatTimeRange(
+                        widget.event.startTime,
+                        widget.event.endTime,
+                        widget.event.hasEndTime,
+                      ),
+                      style: const TextStyle(
+                        fontFamily: 'serif',
+                        color: Color(0xFF18191B),
+                        fontSize: 72,
+                        fontWeight: FontWeight.w400,
+                        height: 1.0,
+                        letterSpacing: -1,
+                      ),
+                    ),
                   ),
                 ),
-                if (widget.event.hasEndTime) ...[
-                  const SizedBox(height: 12),
-                  _DetailRow(
-                    icon: Icons.stop,
-                    label: 'End',
-                    value: formatDateTime(
-                      widget.event.endDate,
-                      widget.event.endTime,
+                if (widget.event.startDate != null) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: _calendarAdded
+                        ? () => _viewInCalendar(context)
+                        : () => _addToCalendar(context),
+                    child: Icon(
+                      _calendarAdded
+                          ? shadcn.BootstrapIcons.calendar2Plus
+                          : shadcn.BootstrapIcons.calendar2,
+                      size: 48,
+                      color: const Color(0xFF797D86),
                     ),
                   ),
                 ],
               ],
             ),
-          ),
+            const SizedBox(height: 16),
+          ],
+          if (widget.event.startDate != null) ...[
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: Text(
+                  DateFormatter.full(widget.event.startDate!),
+                  style: const TextStyle(
+                    color: Color(0xFF49505A),
+                    fontSize: 32,
+                    fontWeight: FontWeight.w600,
+                    height: 1.0,
+                    letterSpacing: -1,
+                  ),
+                  maxLines: 1,
+                ).mono.muted,
+              ),
+            ),
+          ],
 
-          // ── Where ──────────────────────────────────────────────────
+          // ── Where: name + map tile ─────────
           if (widget.event.location != null) ...[
-            const SizedBox(height: 20),
-            const _SectionHeading('Where?'),
-            const SizedBox(height: 8),
-            _FrostedCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 32),
+            GestureDetector(
+              onTap: () => launchMapsForLocation(widget.event.location!),
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  Text(
-                    widget.event.location!.displayName.split(',').first.trim(),
-                    style: const TextStyle(
-                      color: Color(0xFF18191B),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.event.location!.displayName,
-                    style: const TextStyle(
-                      color: Color(0xFF797D86),
-                      fontSize: 12,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: () => launchMapsForLocation(widget.event.location!),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: StaticMapTile(
-                        lat: widget.event.location!.lat,
-                        lng: widget.event.location!.lng,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 52),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: Text(
+                          widget.event.location!.shortName,
+                          style: const TextStyle(
+                            fontFamily: 'serif',
+                            color: Color(0xFF18191B),
+                            fontSize: 48,
+                            fontWeight: FontWeight.w500,
+                            height: 1.0,
+                            letterSpacing: -1,
+                          ),
+                          maxLines: 1,
+                        ).muted,
                       ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    child: Icon(
+                      shadcn.LucideIcons.mapPin,
+                      size: 44,
+                      color: const Color(0xFF797D86),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-
-          // ── Who ────────────────────────────────────────────────────
-          const SizedBox(height: 20),
-          const _SectionHeading("Who's Coming?"),
-          const SizedBox(height: 8),
-          _RsvpBreakdown(event: widget.event, canEdit: widget.canEdit),
-
-          // ── Calendar ───────────────────────────────────────────────
-          if (widget.event.startDate != null) ...[
-            const SizedBox(height: 20),
-            _FrostedCard(
-              child: InkWell(
-                onTap: _calendarAdded
-                    ? () => _viewInCalendar(context)
-                    : () => _addToCalendar(context),
-                borderRadius: BorderRadius.circular(14),
-                child: Row(
-                  children: [
-                    Icon(
-                      _calendarAdded
-                          ? Icons.calendar_month_rounded
-                          : Icons.calendar_today_rounded,
-                      size: 20,
-                      color: const Color(0xFF18191B),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      _calendarAdded ? 'View in calendar' : 'Add to calendar',
-                      style: const TextStyle(
-                        color: Color(0xFF18191B),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: StaticMapTile(
+                lat: widget.event.location!.lat,
+                lng: widget.event.location!.lng,
+                height: 160,
               ),
             ),
           ],
+
+          // ── Who ───────────────────────────────────────────────────
+          const SizedBox(height: 16),
+          const _SectionHeading("Who's Coming?"),
+          const SizedBox(height: 16),
+          _RsvpBreakdown(event: widget.event, canEdit: widget.canEdit),
         ],
       ),
     );
@@ -946,66 +988,19 @@ class _SectionHeading extends StatelessWidget {
   }
 }
 
-/// Card used to group related event details in view mode.
-class _FrostedCard extends StatelessWidget {
-  const _FrostedCard({required this.child});
-  final Widget child;
+/// RSVP status category — drives pill border colour and text weight.
+enum _PillKind { organiser, going, invited, declined }
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFDEDCE), // soft-peach-100
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFBDA9D)), // soft-peach-200
-      ),
-      padding: const EdgeInsets.all(20),
-      child: child,
-    );
-  }
-}
-
-/// A single labelled row in the details card (icon + bold label + value).
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: Color(0xFF797D86)),
-        const SizedBox(width: 8),
-        Text(
-          '$label:',
-          style: const TextStyle(
-            color: Color(0xFF18191B),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(value, style: const TextStyle(color: Color(0xFF49505A))),
-        ),
-      ],
-    );
-  }
-}
-
-/// Categorised RSVP breakdown card shown in the event detail view.
+/// Categorised RSVP breakdown shown in the event detail view.
 ///
-/// Always shows the full breakdown (accepted / pending / declined) to the
-/// organiser ([canEdit] == `true`).  For attendees, shows the full breakdown
-/// only when [MurmrEvent.rsvpVisibility] is `true`; otherwise shows a summary
-/// count of accepted attendees only.
+/// Always shows the full breakdown to the organiser ([canEdit] == `true`).
+/// For attendees, shows the full breakdown only when
+/// [MurmrEvent.rsvpVisibility] is `true`; otherwise shows an accepted-count
+/// summary as plain text.
+///
+/// Pills are ordered organiser → going → invited → declined in a single
+/// horizontally-scrollable row. Border colour communicates status; no text
+/// labels are needed.
 ///
 /// [event] — the event whose membership lists to display.
 /// [canEdit] — `true` when the current user is the organiser.
@@ -1020,131 +1015,112 @@ class _RsvpBreakdown extends StatelessWidget {
     final showFull = canEdit || event.rsvpVisibility;
 
     if (!showFull) {
-      // Attendee with rsvpVisibility off — show accepted count only.
       final count = event.acceptedUsers.length;
-      return _FrostedCard(
-        child: Text(
-          count == 0
-              ? 'No one has accepted yet'
-              : '$count ${count == 1 ? 'person' : 'people'} going',
-          style: const TextStyle(color: Color(0xFF49505A)),
-        ),
+      return Text(
+        count == 0
+            ? 'No one has accepted yet'
+            : '$count ${count == 1 ? 'person' : 'people'} going',
+        style: const TextStyle(color: Color(0xFF797D86)),
       );
     }
 
     final hasAnyone =
+        event.organiserProfiles.isNotEmpty ||
         event.acceptedUsers.isNotEmpty ||
         event.invitedUsers.isNotEmpty ||
         event.declinedUsers.isNotEmpty;
 
     if (!hasAnyone) {
-      return _FrostedCard(
-        child: const Text(
-          'No one invited yet',
-          style: TextStyle(color: Color(0xFF797D86)),
-        ),
+      return const Text(
+        'No one invited yet',
+        style: TextStyle(color: Color(0xFF797D86)),
       );
     }
 
-    return _FrostedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (event.organiserProfiles.isNotEmpty) ...[
-            _RsvpRow(
-              label: 'Organised',
-              users: event.organiserProfiles,
-              color: const Color(0xFFE48A1B),
-            ),
-            const SizedBox(height: 12),
+    final pills = <Widget>[
+      // for (final u in event.organiserProfiles)
+      //   _InviteePill(profile: u, kind: _PillKind.organiser),
+      for (final u in event.acceptedUsers)
+        _InviteePill(profile: u, kind: _PillKind.going),
+      for (final u in event.invitedUsers)
+        _InviteePill(profile: u, kind: _PillKind.invited),
+      for (final u in event.declinedUsers)
+        _InviteePill(profile: u, kind: _PillKind.declined),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            for (int i = 0; i < pills.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              pills[i],
+            ],
           ],
-          if (event.acceptedUsers.isNotEmpty) ...[
-            _RsvpRow(
-              label: 'Going (${event.acceptedUsers.length})',
-              users: event.acceptedUsers,
-              color: const Color(0xFFE48A1B), // sandy-clay-500
-            ),
-          ],
-          if (event.invitedUsers.isNotEmpty) ...[
-            if (event.acceptedUsers.isNotEmpty) const SizedBox(height: 12),
-            _RsvpRow(
-              label: 'Invited (${event.invitedUsers.length})',
-              users: event.invitedUsers,
-              color: const Color(0xFF797D86),
-            ),
-          ],
-          if (event.declinedUsers.isNotEmpty) ...[
-            if (event.acceptedUsers.isNotEmpty || event.invitedUsers.isNotEmpty)
-              const SizedBox(height: 12),
-            _RsvpRow(
-              label: 'Declined (${event.declinedUsers.length})',
-              users: event.declinedUsers,
-              color: const Color(0xFFB04040),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 }
 
-/// A labelled row of RSVP pills within [_RsvpBreakdown].
-class _RsvpRow extends StatelessWidget {
-  const _RsvpRow({
-    required this.label,
-    required this.users,
-    required this.color,
-  });
-
-  final String label;
-  final List<MurmrProfile> users;
-  final Color color;
-
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [for (final user in users) _InviteePill(profile: user)],
-        ),
-      ],
-    );
-  }
-}
-
-/// A pill-shaped chip showing a single invitee's display name in view mode.
+/// A pill-shaped chip showing a single participant's display name.
 ///
-/// Prefixes the name with a 🌐 globe emoji for web-RSVP participants so users
-/// can distinguish them from native Matrix attendees.
+/// Border colour and text weight convey RSVP status without labels:
+/// - `organiser`: amber border (`0xFFE48A1B`), bold text
+/// - `going`: orange border (`0xFFE48A1B`), normal weight (weight distinguishes from organiser)
+/// - `invited`: gray border (`0xFF797D86`), muted text
+/// - `declined`: red border (`0xFFB04040`), muted text
+///
+/// Prefixes the name with a 🌐 globe emoji for web-RSVP participants.
 ///
 /// [profile] — the participant to display.
+/// [kind] — determines border colour and text weight.
 class _InviteePill extends StatelessWidget {
-  const _InviteePill({required this.profile});
+  const _InviteePill({required this.profile, required this.kind});
 
   final MurmrProfile profile;
+  final _PillKind kind;
 
   @override
   Widget build(BuildContext context) {
     final isWeb = profile.primaryIdentity.source == MurmrIdentitySource.webRsvp;
+
+    final Color borderColor;
+    final Color textColor;
+    final FontWeight textWeight;
+    final double borderWidth;
+
+    switch (kind) {
+      case _PillKind.organiser:
+        borderColor = const Color(0xFFE48A1B);
+        textColor = const Color(0xFF18191B);
+        textWeight = FontWeight.w700;
+        borderWidth = 1.5;
+      case _PillKind.going:
+        borderColor = const Color(0xFFE48A1B);
+        textColor = const Color(0xFF18191B);
+        textWeight = FontWeight.w500;
+        borderWidth = 1.0;
+      case _PillKind.invited:
+        borderColor = const Color(0xFF797D86);
+        textColor = const Color(0xFF797D86);
+        textWeight = FontWeight.w500;
+        borderWidth = 1.0;
+      case _PillKind.declined:
+        borderColor = const Color(0xFFB04040);
+        textColor = const Color(0xFF797D86);
+        textWeight = FontWeight.w500;
+        borderWidth = 1.0;
+    }
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDEDCE), // soft-peach-100
+        color: const Color(0xFFFDEDCE),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF7B53B)), // soft-peach-400
+        border: Border.all(color: borderColor, width: borderWidth),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1155,7 +1131,11 @@ class _InviteePill extends StatelessWidget {
           ],
           Text(
             profile.displayName,
-            style: const TextStyle(color: Color(0xFF18191B), fontSize: 13),
+            style: TextStyle(
+              color: textColor,
+              fontSize: 13,
+              fontWeight: textWeight,
+            ),
           ),
         ],
       ),

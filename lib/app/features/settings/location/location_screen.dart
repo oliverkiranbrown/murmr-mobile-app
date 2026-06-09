@@ -142,9 +142,7 @@ class _LocationBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isSet = location != null;
-    final shortName = isSet
-        ? location!.displayName.split(',').first.trim()
-        : null;
+    final shortName = isSet ? location!.shortName : null;
 
     return SafeArea(
       top: false,
