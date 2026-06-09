@@ -5,6 +5,7 @@ import 'package:murmr_mobile_app/app/features/home/event_form/external_invite_sc
 import 'package:murmr_mobile_app/app/features/home/event_form/input_details.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/invite_friends.dart';
 import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
+import 'package:murmr_mobile_app/providers/event_provider.dart';
 
 /// The multi-step drawer for creating a new event, or editing an existing one.
 ///
@@ -31,6 +32,8 @@ class EventCreationDrawer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final page = ref.watch(eventCreationPageProvider);
+    // Keep draft alive while the drawer is open; autoDispose still fires on close.
+    ref.watch(eventDraftProvider);
 
     Widget pageWidget;
     switch (page) {

@@ -6,8 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/ui/components/frosted_card.dart';
+import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:murmr_mobile_app/ui/components/warning_popup.dart';
 import 'package:murmr_mobile_app/utils/event_share.dart';
+import 'package:murmr_mobile_app/utils/mxc_to_http.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 
 /// Screen shown after a new event is created, displaying every invitee in a
@@ -40,8 +42,9 @@ class ExternalInviteScreen extends HookConsumerWidget {
     }
 
     String subtitle(List<MurmrProfile> invitees) {
-      final nonMatrixCount =
-          invitees.where((p) => p.matrixUserId == null).length;
+      final nonMatrixCount = invitees
+          .where((p) => p.matrixUserId == null)
+          .length;
       if (nonMatrixCount == 0) return "Everyone's been invited on Murmr.";
       if (nonMatrixCount == 1) {
         return "1 friend isn't on Murmr yet — tap their card to invite them.";
@@ -62,6 +65,12 @@ class ExternalInviteScreen extends HookConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Row(
               children: [
+                shadcn.GhostButton(
+                  onPressed: () => ref
+                      .read(eventCreationPageProvider.notifier)
+                      .goTo(EventDrawerPage.confirmation),
+                  child: const Icon(Icons.arrow_back, size: 18),
+                ),
                 const Expanded(
                   child: Center(
                     child: Text(
@@ -112,16 +121,25 @@ class ExternalInviteScreen extends HookConsumerWidget {
             Expanded(
               child: shadcn.Carousel(
                 transition: const shadcn.CarouselTransition.sliding(gap: 16),
-                alignment: shadcn.CarouselAlignment.center,
+                alignment: shadcn.CarouselAlignment.start,
                 controller: controller,
                 direction: Axis.vertical,
+                wrap: false,
                 sizeConstraint: const shadcn.CarouselFixedConstraint(220),
                 itemCount: data.invitees.length,
-                itemBuilder: (context, index) => _InviteeCard(
-                  profile: data.invitees[index],
-                  roomId: data.roomId,
-                  eventTitle: data.eventTitle,
-                ),
+                itemBuilder: (context, index) {
+                  // Non-Matrix users first, Matrix users at the bottom.
+                  final sorted = [
+                    ...data.invitees.where((p) => p.matrixUserId == null),
+                    ...data.invitees.where((p) => p.matrixUserId != null),
+                  ];
+                  return _InviteeCard(
+                    profile: sorted[index],
+                    roomId: data.roomId,
+                    eventTitle: data.eventTitle,
+                  );
+                },
+                disableDraggingVelocity: true,
               ),
             ),
 
@@ -171,25 +189,24 @@ class _InviteeCard extends HookConsumerWidget {
   final String roomId;
   final String eventTitle;
 
-  Future<void> _launchSms(String phone) async {
-    final url = eventShareUrl(roomId);
-    final body =
-        '${randomMessageForInvitee(eventTitle, profile.firstName)}$url';
-    final uri = Uri(
-      scheme: 'sms',
-      path: phone,
-      queryParameters: {'body': body},
-    );
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
   Future<void> _launchEventLink() async {
     final uri = Uri.parse(eventShareUrl(roomId));
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
+  }
+
+  Future<void> _sendInvite(BuildContext context) {
+    final url = eventShareUrl(roomId);
+    final message =
+        '${randomMessageForInvitee(eventTitle, profile.firstName)}$url';
+    return showShareSheet(
+      context,
+      url: url,
+      message: message,
+      title: 'Invite ${profile.firstName}',
+      displayUrl: eventShareDisplayUrl(roomId),
+    );
   }
 
   @override
@@ -220,13 +237,6 @@ class _InviteeCard extends HookConsumerWidget {
         isKicking.value = false;
       }
     }
-
-    final phoneIdentities = profile.identities
-        .where(
-          (id) =>
-              id.source == MurmrIdentitySource.phone && id.phoneNumber != null,
-        )
-        .toList();
 
     return FrostedCard(
       child: Column(
@@ -271,8 +281,9 @@ class _InviteeCard extends HookConsumerWidget {
           if (hasMatrix) ...[
             // ── Matrix invitee: greyed badge, long-press to uninvite ──
             GestureDetector(
-              onLongPress:
-                  (isUninvited.value || isKicking.value) ? null : uninvite,
+              onLongPress: (isUninvited.value || isKicking.value)
+                  ? null
+                  : uninvite,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -302,9 +313,9 @@ class _InviteeCard extends HookConsumerWidget {
                                 ? Icons.person_remove_outlined
                                 : Icons.check_circle_outline,
                             size: 16,
-                            color: const Color(0xFF18191B).withValues(
-                              alpha: 0.4,
-                            ),
+                            color: const Color(
+                              0xFF18191B,
+                            ).withValues(alpha: 0.4),
                           ),
                           const SizedBox(width: 8),
                           Text(
@@ -312,9 +323,9 @@ class _InviteeCard extends HookConsumerWidget {
                                 ? 'Uninvited'
                                 : 'Invited on Murmr',
                             style: TextStyle(
-                              color: const Color(0xFF18191B).withValues(
-                                alpha: 0.4,
-                              ),
+                              color: const Color(
+                                0xFF18191B,
+                              ).withValues(alpha: 0.4),
                               fontSize: 14,
                             ),
                           ),
@@ -322,21 +333,8 @@ class _InviteeCard extends HookConsumerWidget {
                       ),
               ),
             ),
-            if (!isUninvited.value)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Center(
-                  child: Text(
-                    'Hold to uninvite',
-                    style: TextStyle(
-                      color: const Color(0xFF18191B).withValues(alpha: 0.3),
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-              ),
           ] else ...[
-            // ── Non-Matrix invitee: Invite to Murmr + SMS ────────────────────────────
+            // ── Non-Matrix invitee: Invite to Murmr ──────────────────────────────────
             SizedBox(
               width: double.infinity,
               child: shadcn.Button(
@@ -354,29 +352,41 @@ class _InviteeCard extends HookConsumerWidget {
                 ),
               ),
             ),
-            ...phoneIdentities.map(
-              (id) => Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: shadcn.Button(
-                    style: const shadcn.ButtonStyle(
-                      variance: shadcn.ButtonVariance.outline,
-                    ),
-                    onPressed: () => _launchSms(id.phoneNumber!),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.message_outlined, size: 16),
-                        SizedBox(width: 8),
-                        Text('Send SMS invite'),
-                      ],
-                    ),
+          ],
+          // ── Send invite: shown for all invitees ──────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: shadcn.Button(
+                style: const shadcn.ButtonStyle(
+                  variance: shadcn.ButtonVariance.outline,
+                ),
+                onPressed: () => _sendInvite(context),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.send_outlined, size: 16),
+                    SizedBox(width: 8),
+                    Text('Send Invite'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (hasMatrix && !isUninvited.value)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Center(
+                child: Text(
+                  'Hold badge to uninvite',
+                  style: TextStyle(
+                    color: const Color(0xFF18191B).withValues(alpha: 0.3),
+                    fontSize: 11,
                   ),
                 ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -388,7 +398,10 @@ class _InviteeCard extends HookConsumerWidget {
 // ---------------------------------------------------------------------------
 
 /// A circular avatar showing the profile photo or a monogram fallback.
-class _Avatar extends StatelessWidget {
+///
+/// Converts the `mxc://` avatar URI to raw bytes via the Matrix client before
+/// rendering, since Flutter's image loaders only accept `http(s)://` URLs.
+class _Avatar extends HookConsumerWidget {
   /// Creates an [_Avatar].
   ///
   /// [profile] — the profile whose avatar or initials are displayed.
@@ -397,13 +410,25 @@ class _Avatar extends StatelessWidget {
   final MurmrProfile profile;
 
   @override
-  Widget build(BuildContext context) {
-    if (profile.avatarUrl != null) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final avatarUrl = profile.avatarUrl;
+
+    final imageFuture = useMemoized(() async {
+      if (avatarUrl == null) return null;
+      final matrix = await ref.read(matrixServiceProvider.future);
+      final [serverName, mediaId] = mxcToHttp(avatarUrl.toString());
+      return matrix.client.getContent(serverName, mediaId);
+    }, [avatarUrl]);
+
+    final imageSnapshot = useFuture(imageFuture);
+
+    if (imageSnapshot.hasData && imageSnapshot.data != null) {
       return CircleAvatar(
         radius: 22,
-        backgroundImage: NetworkImage(profile.avatarUrl.toString()),
+        backgroundImage: MemoryImage(imageSnapshot.data!.data),
       );
     }
+
     return CircleAvatar(
       radius: 22,
       backgroundColor: const Color(0xFFE48A1B).withValues(alpha: 0.15),

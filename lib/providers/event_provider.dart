@@ -323,7 +323,7 @@ class MurmrEventActions {
       organisers: [matrix.client.userID!],
     );
 
-    await matrix.client.createRoom(
+    final roomId = await matrix.client.createRoom(
       creationContent: {"type": eventRoomType},
       initialState: [
         StateEvent(
@@ -372,6 +372,7 @@ class MurmrEventActions {
 
     ref.read(eventDraftProvider.notifier).reset();
     ref.invalidate(murmrEventsProvider);
+
     return roomId;
   }
 

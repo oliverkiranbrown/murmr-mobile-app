@@ -9,6 +9,11 @@ import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:matrix/matrix.dart';
 
+enum GroupType {
+  personal,
+  shared
+}
+
 /// Provides the current user's friend groups, derived from Matrix rooms of
 /// type `coop.murmr.group` in which the current user is a joined member.
 ///
@@ -60,6 +65,9 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
   /// [name] is the display name for the group.
   /// [avatarImage] is the local image file to use as the group avatar, or null.
   /// [members] is the mixed list of Matrix and phone-only contacts to add.
+  /// [GroupType] controls whether the group is shared with matrix mates or kept private
+  /// 
+  /// TODO: implement public friendship groups
   ///
   /// Throws [MatrixException] if room creation, any invite, or the state
   /// write fails.
@@ -67,8 +75,9 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
     String name,
     String? description,
     XFile? avatarImage,
-    List<MurmrProfile> members,
-  ) async {
+    List<MurmrProfile> members, {
+    GroupType groupType = GroupType.personal,
+  }) async {
     final matrix = await ref.read(matrixServiceProvider.future);
 
     /// TODO: do we even need this, if the room is private?
@@ -90,10 +99,10 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
         StateEvent(
           type: relationshipRoomType,
           stateKey: groupStateEventType,
-          content: {'members': murmrProfilesToJson(members)},
+          content: {'members': murmrProfilesToJson(members), 'type': groupType.name},
         ),
       ],
-      invite: matrixIds,
+      invite: groupType == GroupType.shared ? matrixIds : null,
       name: name,
       topic: description,
     );
