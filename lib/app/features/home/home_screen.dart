@@ -1,6 +1,4 @@
 // Need material here because shadcn port doesn't support floating buttons.
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -8,8 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
 import 'package:murmr_mobile_app/ui/components/event_card.dart';
-import 'package:murmr_mobile_app/ui/components/floating_empty_state.dart';
-import 'package:murmr_mobile_app/ui/components/floating_quote.dart';
+import 'package:murmr_mobile_app/ui/components/invitation_cycler.dart';
 import 'package:murmr_mobile_app/utils/empty_state_phrases.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import '../../../utils/datetime_formatter.dart';
@@ -171,6 +168,7 @@ class HomeScreen extends HookConsumerWidget {
     ]);
 
     final scrollController = useScrollController();
+    final isPastPeriod = _isPastPeriod(selectedDate, selectedTimeView);
 
     // ── Navigation ────────────────────────────────────────────────────────────
 
@@ -202,16 +200,29 @@ class HomeScreen extends HookConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: TextButton(
-          onPressed: () => ref.read(timeViewProvider.notifier).cycle(),
-          style: ButtonStyle(
-            textStyle: WidgetStatePropertyAll(TextStyle(color: Colors.black)),
-            foregroundColor: WidgetStatePropertyAll(Colors.black),
+        iconTheme: isPastPeriod
+            ? const IconThemeData(color: Color(0xFF9E9E9E))
+            : null,
+        title: GestureDetector(
+          onDoubleTap: () {
+            final now = DateTime.now();
+            ref
+                .read(dayProvider.notifier)
+                .setDate(DateTime(now.year, now.month, now.day));
+          },
+          child: TextButton(
+            onPressed: () => ref.read(timeViewProvider.notifier).cycle(),
+            style: ButtonStyle(
+              textStyle: WidgetStatePropertyAll(TextStyle(color: Colors.black)),
+              foregroundColor: WidgetStatePropertyAll(
+                isPastPeriod ? const Color(0xFF9E9E9E) : Colors.black,
+              ),
+            ),
+            child: shadcn.Text(
+              DateFormatter.homeViewDate(selectedDate, selectedTimeView, false),
+              selectionColor: Colors.black,
+            ).h4.mono,
           ),
-          child: shadcn.Text(
-            DateFormatter.homeViewDate(selectedDate, selectedTimeView, false),
-            selectionColor: Colors.black,
-          ).h4.mono,
         ),
 
         leading: IconButton(
@@ -231,25 +242,35 @@ class HomeScreen extends HookConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(eventViewProvider.notifier).setMap(),
-                    icon: Icon(shadcn.BootstrapIcons.map),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(eventViewProvider.notifier).setList(),
-                    icon: Icon(shadcn.BootstrapIcons.list),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(eventViewProvider.notifier).setTimeline(),
-                    icon: Icon(shadcn.BootstrapIcons.clockHistory),
-                  ),
-                ],
+              IconTheme(
+                data: IconThemeData(
+                  color: isPastPeriod ? const Color(0xFF9E9E9E) : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    IconButton(
+                      onPressed: () =>
+                          ref.read(eventViewProvider.notifier).setMap(),
+                      icon: Icon(shadcn.BootstrapIcons.map),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        ref.read(eventViewProvider.notifier).setList();
+                        final now = DateTime.now();
+                        ref
+                            .read(dayProvider.notifier)
+                            .setDate(DateTime(now.year, now.month, now.day));
+                      },
+                      icon: Icon(shadcn.BootstrapIcons.list),
+                    ),
+                    IconButton(
+                      onPressed: () =>
+                          ref.read(eventViewProvider.notifier).setTimeline(),
+                      icon: Icon(shadcn.BootstrapIcons.clockHistory),
+                    ),
+                  ],
+                ),
               ),
               const Divider(),
             ],
@@ -258,75 +279,80 @@ class HomeScreen extends HookConsumerWidget {
       ),
 
       // ── Body ────────────────────────────────────────────────────────────────
-      body: asyncEvents.when(
-        data: (events) {
-          final flatList = _buildFlatList(
-            events,
-            selectedTimeView,
-            sectionKeys,
-            selectedDate,
-          );
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          asyncEvents.when(
+            data: (events) {
+              final flatList = _buildFlatList(
+                events,
+                selectedTimeView,
+                sectionKeys,
+                selectedDate,
+              );
 
-          final isPastPeriod = _isPastPeriod(selectedDate, selectedTimeView);
+              if (flatList.isEmpty) {
+                return InvitationCycler(
+                  key: ValueKey(selectedDate),
+                  phrases:
+                      invitationPhrases[(selectedTimeView, isPastPeriod)] ?? [],
+                  quotes: communityQuotes,
+                );
+              }
 
-          if (flatList.isEmpty) {
-            final phrases =
-                emptyStatePhrases[(selectedTimeView, isPastPeriod)] ?? [];
-            return _EmptyStateDecider(
-              key: ValueKey(selectedDate),
-              phrases: phrases,
-            );
-          }
-
-          return ListView.builder(
-            controller: scrollController,
-            itemCount: flatList.length,
-            itemBuilder: (context, index) {
-              final item = flatList[index];
-              return switch (item) {
-                _SectionHeaderItem() => _SectionDivider(
-                  key: sectionKeys[item.bucketDate],
-                  label: item.label,
-                ),
-                _EventCardItem() => Opacity(
-                  opacity: isPastPeriod ? 0.5 : 1.0,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+              return ListView.builder(
+                controller: scrollController,
+                itemCount: flatList.length,
+                itemBuilder: (context, index) {
+                  final item = flatList[index];
+                  return switch (item) {
+                    _SectionHeaderItem() => _SectionDivider(
+                      key: sectionKeys[item.bucketDate],
+                      label: item.label,
                     ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: () => context.push(
-                        '/event',
-                        extra: (
-                          roomId: item.roomId,
-                          event: item.event,
-                          canEdit: item.canEdit,
-                          hasAccepted: item.hasAccepted,
+                    _EventCardItem() => Opacity(
+                      opacity: isPastPeriod ? 0.5 : 1.0,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => context.push(
+                            '/event',
+                            extra: (
+                              roomId: item.roomId,
+                              event: item.event,
+                              canEdit: item.canEdit,
+                              hasAccepted: item.hasAccepted,
+                            ),
+                          ),
+                          child: MurmrEventCard(
+                            event: item.event,
+                            canEdit: item.canEdit,
+                            hasAccepted: item.hasAccepted,
+                            selectedDate: selectedDate,
+                            onAccept: () => ref
+                                .read(murmrEventActionsProvider)
+                                .acceptEvent(item.roomId),
+                            onDecline: () => ref
+                                .read(murmrEventActionsProvider)
+                                .declineEvent(item.roomId),
+                          ),
                         ),
                       ),
-                      child: MurmrEventCard(
-                        event: item.event,
-                        canEdit: item.canEdit,
-                        hasAccepted: item.hasAccepted,
-                        selectedDate: selectedDate,
-                        onAccept: () => ref
-                            .read(murmrEventActionsProvider)
-                            .acceptEvent(item.roomId),
-                        onDecline: () => ref
-                            .read(murmrEventActionsProvider)
-                            .declineEvent(item.roomId),
-                      ),
                     ),
-                  ),
-                ),
-              };
+                  };
+                },
+              );
             },
-          );
-        },
-        error: (e, st) => Center(child: Text('Error: $e')),
-        loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, st) => Center(child: Text('Error: $e')),
+            loading: () => const Center(child: CircularProgressIndicator()),
+          ),
+          if (isPastPeriod)
+            IgnorePointer(child: CustomPaint(painter: _StripePainter())),
+        ],
       ),
 
       floatingActionButton: shadcn.IconButton.primary(
@@ -385,41 +411,34 @@ class _SectionDivider extends StatelessWidget {
   }
 }
 
-// ── Empty state decider ───────────────────────────────────────────────────────
+// ── Past-period stripe overlay ────────────────────────────────────────────────
 
-/// Randomly shows either a [FloatingEmptyState] (soft suggestion phrases) or a
-/// [FloatingQuote] with ~50 % probability each.
+/// Paints 45-degree diagonal grey stripes across the full canvas area.
 ///
-/// The coin flip happens once in [initState], so the choice is stable for the
-/// lifetime of the widget. Because the parent passes `key: ValueKey(selectedDate)`,
-/// this widget is torn down and rebuilt on every navigation press, giving a fresh
-/// random draw each time.
-///
-/// [phrases] — candidate strings forwarded to [FloatingEmptyState].
-class _EmptyStateDecider extends StatefulWidget {
-  const _EmptyStateDecider({super.key, required this.phrases});
-
-  final List<String> phrases;
+/// Used as an [IgnorePointer] overlay in [HomeScreen] when the selected period
+/// is in the past, giving a clear visual signal that the view is read-only history.
+class _StripePainter extends CustomPainter {
+  const _StripePainter();
 
   @override
-  State<_EmptyStateDecider> createState() => _EmptyStateDeciderState();
-}
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0x20808080)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
 
-class _EmptyStateDeciderState extends State<_EmptyStateDecider> {
-  late final bool _showQuote;
-  late final Quote _quote;
-
-  @override
-  void initState() {
-    super.initState();
-    final rng = Random();
-    _showQuote = rng.nextBool();
-    _quote = communityQuotes[rng.nextInt(communityQuotes.length)];
+    const gap = 48.0;
+    // Draw lines from the top edge down-right to the bottom edge, covering the
+    // full canvas by starting well to the left of x=0.
+    for (double x = -size.height; x <= size.width; x += gap) {
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x + size.height, size.height),
+        paint,
+      );
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (_showQuote) return FloatingQuote(quote: _quote);
-    return FloatingEmptyState(phrases: widget.phrases);
-  }
+  bool shouldRepaint(_StripePainter old) => false;
 }

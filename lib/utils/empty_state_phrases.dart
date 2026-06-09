@@ -1,11 +1,10 @@
 import 'package:murmr_mobile_app/utils/time_view.dart';
 
-/// Phrases shown on the home feed when no events exist for a given period.
+/// Warm invitation phrases shown on the home feed when no events exist.
 ///
 /// Keyed by `(TimeView, isPast)` — `isPast = true` for periods already gone,
-/// `isPast = false` for the current or future period. Phrases within each list
-/// are displayed in random order, cycling every few seconds.
-const Map<(TimeView, bool), List<String>> emptyStatePhrases = {
+/// `isPast = false` for the current or future period.
+const Map<(TimeView, bool), List<String>> invitationPhrases = {
   (TimeView.day, false): [
     "No events today. Why not make some plans?",
     "Nothing on tonight — good excuse to call an old mate.",
