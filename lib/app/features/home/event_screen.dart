@@ -6,11 +6,11 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/contact_providers.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
-import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/ui/components/date_time_summary_row.dart';
 import 'package:murmr_mobile_app/ui/components/location_summary_row.dart';
 import 'package:murmr_mobile_app/ui/components/friend_picker_list.dart';
 import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
+import 'package:murmr_mobile_app/ui/components/rsvp_pill_strip.dart';
 import 'package:murmr_mobile_app/ui/components/static_map_tile.dart';
 import 'package:murmr_mobile_app/ui/components/warning_popup.dart';
 import 'package:murmr_mobile_app/utils/calendar_store.dart';
@@ -339,23 +339,6 @@ class _ViewBodyState extends State<_ViewBody> {
             ),
           ),
 
-          // Description sits close to the title — it contextualises the event,
-          // not the location.
-          if (widget.event.description.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Center(
-              child: Text(
-                widget.event.description,
-                style: const TextStyle(
-                  color: Color(0xFF49505A),
-                  fontSize: 15,
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-
           const SizedBox(height: 16),
           const Divider(color: Color(0xFFFBDA9D), thickness: 1),
           const SizedBox(height: 16),
@@ -436,6 +419,7 @@ class _ViewBodyState extends State<_ViewBody> {
               onTap: () => launchMapsForLocation(widget.event.location!),
               child: Stack(
                 alignment: Alignment.center,
+                clipBehavior: Clip.none,
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 52),
@@ -481,11 +465,26 @@ class _ViewBodyState extends State<_ViewBody> {
             ),
           ],
 
+          if (widget.event.description.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Center(
+              child: Text(
+                widget.event.description,
+                style: const TextStyle(
+                  color: Color(0xFF49505A),
+                  fontSize: 15,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+
           // ── Who ───────────────────────────────────────────────────
           const SizedBox(height: 16),
           const _SectionHeading("Who's Coming?"),
           const SizedBox(height: 16),
-          _RsvpBreakdown(event: widget.event, canEdit: widget.canEdit),
+          RsvpPillStrip(event: widget.event, canEdit: widget.canEdit),
         ],
       ),
     );
@@ -983,161 +982,6 @@ class _SectionHeading extends StatelessWidget {
         fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.8,
-      ),
-    );
-  }
-}
-
-/// RSVP status category — drives pill border colour and text weight.
-enum _PillKind { organiser, going, invited, declined }
-
-/// Categorised RSVP breakdown shown in the event detail view.
-///
-/// Always shows the full breakdown to the organiser ([canEdit] == `true`).
-/// For attendees, shows the full breakdown only when
-/// [MurmrEvent.rsvpVisibility] is `true`; otherwise shows an accepted-count
-/// summary as plain text.
-///
-/// Pills are ordered organiser → going → invited → declined in a single
-/// horizontally-scrollable row. Border colour communicates status; no text
-/// labels are needed.
-///
-/// [event] — the event whose membership lists to display.
-/// [canEdit] — `true` when the current user is the organiser.
-class _RsvpBreakdown extends StatelessWidget {
-  const _RsvpBreakdown({required this.event, required this.canEdit});
-
-  final MurmrEvent event;
-  final bool canEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final showFull = canEdit || event.rsvpVisibility;
-
-    if (!showFull) {
-      final count = event.acceptedUsers.length;
-      return Text(
-        count == 0
-            ? 'No one has accepted yet'
-            : '$count ${count == 1 ? 'person' : 'people'} going',
-        style: const TextStyle(color: Color(0xFF797D86)),
-      );
-    }
-
-    final hasAnyone =
-        event.organiserProfiles.isNotEmpty ||
-        event.acceptedUsers.isNotEmpty ||
-        event.invitedUsers.isNotEmpty ||
-        event.declinedUsers.isNotEmpty;
-
-    if (!hasAnyone) {
-      return const Text(
-        'No one invited yet',
-        style: TextStyle(color: Color(0xFF797D86)),
-      );
-    }
-
-    final pills = <Widget>[
-      // for (final u in event.organiserProfiles)
-      //   _InviteePill(profile: u, kind: _PillKind.organiser),
-      for (final u in event.acceptedUsers)
-        _InviteePill(profile: u, kind: _PillKind.going),
-      for (final u in event.invitedUsers)
-        _InviteePill(profile: u, kind: _PillKind.invited),
-      for (final u in event.declinedUsers)
-        _InviteePill(profile: u, kind: _PillKind.declined),
-    ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            for (int i = 0; i < pills.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              pills[i],
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A pill-shaped chip showing a single participant's display name.
-///
-/// Border colour and text weight convey RSVP status without labels:
-/// - `organiser`: amber border (`0xFFE48A1B`), bold text
-/// - `going`: orange border (`0xFFE48A1B`), normal weight (weight distinguishes from organiser)
-/// - `invited`: gray border (`0xFF797D86`), muted text
-/// - `declined`: red border (`0xFFB04040`), muted text
-///
-/// Prefixes the name with a 🌐 globe emoji for web-RSVP participants.
-///
-/// [profile] — the participant to display.
-/// [kind] — determines border colour and text weight.
-class _InviteePill extends StatelessWidget {
-  const _InviteePill({required this.profile, required this.kind});
-
-  final MurmrProfile profile;
-  final _PillKind kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final isWeb = profile.primaryIdentity.source == MurmrIdentitySource.webRsvp;
-
-    final Color borderColor;
-    final Color textColor;
-    final FontWeight textWeight;
-    final double borderWidth;
-
-    switch (kind) {
-      case _PillKind.organiser:
-        borderColor = const Color(0xFFE48A1B);
-        textColor = const Color(0xFF18191B);
-        textWeight = FontWeight.w700;
-        borderWidth = 1.5;
-      case _PillKind.going:
-        borderColor = const Color(0xFFE48A1B);
-        textColor = const Color(0xFF18191B);
-        textWeight = FontWeight.w500;
-        borderWidth = 1.0;
-      case _PillKind.invited:
-        borderColor = const Color(0xFF797D86);
-        textColor = const Color(0xFF797D86);
-        textWeight = FontWeight.w500;
-        borderWidth = 1.0;
-      case _PillKind.declined:
-        borderColor = const Color(0xFFB04040);
-        textColor = const Color(0xFF797D86);
-        textWeight = FontWeight.w500;
-        borderWidth = 1.0;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFDEDCE),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor, width: borderWidth),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (isWeb) ...[
-            const Text('🌐', style: TextStyle(fontSize: 11)),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            profile.displayName,
-            style: TextStyle(
-              color: textColor,
-              fontSize: 13,
-              fontWeight: textWeight,
-            ),
-          ),
-        ],
       ),
     );
   }
