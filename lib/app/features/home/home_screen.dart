@@ -1,4 +1,6 @@
 // Need material here because shadcn port doesn't support floating buttons.
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -6,6 +8,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
 import 'package:murmr_mobile_app/ui/components/event_card.dart';
+import 'package:murmr_mobile_app/ui/components/floating_empty_state.dart';
+import 'package:murmr_mobile_app/ui/components/floating_quote.dart';
+import 'package:murmr_mobile_app/utils/empty_state_phrases.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import '../../../utils/datetime_formatter.dart';
 import '../../../utils/murmr_event.dart';
@@ -178,7 +183,7 @@ class HomeScreen extends HookConsumerWidget {
         TimeView.month => DateTime(selectedDate.year, selectedDate.month + 1),
       };
       ref.read(dayProvider.notifier).setDate(newDate);
-      scrollController.jumpTo(0);
+      if (scrollController.hasClients) scrollController.jumpTo(0);
     }
 
     /// Retreats [selectedDate] by one period and scrolls the list back to top.
@@ -190,7 +195,7 @@ class HomeScreen extends HookConsumerWidget {
         TimeView.month => DateTime(selectedDate.year, selectedDate.month - 1),
       };
       ref.read(dayProvider.notifier).setDate(newDate);
-      scrollController.jumpTo(0);
+      if (scrollController.hasClients) scrollController.jumpTo(0);
     }
 
     // ── Scaffold ──────────────────────────────────────────────────────────────
@@ -265,19 +270,11 @@ class HomeScreen extends HookConsumerWidget {
           final isPastPeriod = _isPastPeriod(selectedDate, selectedTimeView);
 
           if (flatList.isEmpty) {
-            final label = switch (selectedTimeView) {
-              TimeView.day =>
-                isPastPeriod ? 'No events that day' : 'No events today',
-              TimeView.week =>
-                isPastPeriod ? 'No events that week' : 'No events this week',
-              TimeView.month =>
-                isPastPeriod ? 'No events that month' : 'No events this month',
-            };
-            return Center(
-              child: Text(
-                label,
-                style: const TextStyle(color: Color(0xFF797D86)),
-              ),
+            final phrases =
+                emptyStatePhrases[(selectedTimeView, isPastPeriod)] ?? [];
+            return _EmptyStateDecider(
+              key: ValueKey(selectedDate),
+              phrases: phrases,
             );
           }
 
@@ -385,5 +382,44 @@ class _SectionDivider extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+// ── Empty state decider ───────────────────────────────────────────────────────
+
+/// Randomly shows either a [FloatingEmptyState] (soft suggestion phrases) or a
+/// [FloatingQuote] with ~50 % probability each.
+///
+/// The coin flip happens once in [initState], so the choice is stable for the
+/// lifetime of the widget. Because the parent passes `key: ValueKey(selectedDate)`,
+/// this widget is torn down and rebuilt on every navigation press, giving a fresh
+/// random draw each time.
+///
+/// [phrases] — candidate strings forwarded to [FloatingEmptyState].
+class _EmptyStateDecider extends StatefulWidget {
+  const _EmptyStateDecider({super.key, required this.phrases});
+
+  final List<String> phrases;
+
+  @override
+  State<_EmptyStateDecider> createState() => _EmptyStateDeciderState();
+}
+
+class _EmptyStateDeciderState extends State<_EmptyStateDecider> {
+  late final bool _showQuote;
+  late final Quote _quote;
+
+  @override
+  void initState() {
+    super.initState();
+    final rng = Random();
+    _showQuote = rng.nextBool();
+    _quote = communityQuotes[rng.nextInt(communityQuotes.length)];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_showQuote) return FloatingQuote(quote: _quote);
+    return FloatingEmptyState(phrases: widget.phrases);
   }
 }

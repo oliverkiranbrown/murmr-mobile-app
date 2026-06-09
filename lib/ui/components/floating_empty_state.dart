@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Displays a rotating, softly-animated phrase from [phrases] when the home
 /// feed has no events to show.
@@ -76,32 +77,43 @@ class _FloatingEmptyStateState extends State<FloatingEmptyState> {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 48),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 1200),
-          transitionBuilder: (child, animation) {
-            final slide =
-                Tween<Offset>(
-                  begin: const Offset(0, 0.12),
-                  end: Offset.zero,
-                ).animate(
-                  CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                );
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(position: slide, child: child),
-            );
-          },
-          child: Text(
-            _shuffled[_index],
-            key: ValueKey(_index),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFF797D86),
-              fontSize: 16,
-              height: 1.6,
-              fontWeight: FontWeight.w400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              shadcn.BootstrapIcons.calendar2,
+              size: 18,
+              color: Color(0xFFCBCFD6),
             ),
-          ),
+            const SizedBox(height: 18),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 1200),
+              transitionBuilder: (child, animation) {
+                final slide =
+                    Tween<Offset>(
+                      begin: const Offset(0, 0.12),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(parent: animation, curve: Curves.easeOut),
+                    );
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(position: slide, child: child),
+                );
+              },
+              child: Text(
+                _shuffled[_index],
+                key: ValueKey(_index),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF797D86),
+                  fontSize: 16,
+                  height: 1.6,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
