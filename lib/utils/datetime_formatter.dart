@@ -77,6 +77,37 @@ class DateFormatter {
     return DateTime(date.year, date.month, date.day - (date.weekday - 1));
   }
 
+  /// Formats a [shadcn.TimeOfDay] as a compact 12-hour string.
+  ///
+  /// Omits minutes when they are zero. Examples: 14:00 → "2PM", 14:30 → "2:30PM", 0:00 → "12AM".
+  ///
+  /// [time] — the time to format.
+  /// Returns a compact string like "2PM" or "9:30AM".
+  static String formatTime12h(shadcn.TimeOfDay time) {
+    final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+    final suffix = time.hour < 12 ? 'AM' : 'PM';
+    if (time.minute == 0) return '$hour$suffix';
+    return '$hour:${time.minute.toString().padLeft(2, '0')}$suffix';
+  }
+
+  /// Formats a start time and optional end time as a compact 12-hour range.
+  ///
+  /// Examples: "2PM", "2PM → 4PM", "9:30AM → 12PM".
+  ///
+  /// [start] — start time; if `null`, returns "TBD".
+  /// [end] — end time; only shown when [hasEnd] is `true` and [end] is non-null.
+  /// [hasEnd] — whether the event has an end time.
+  static String formatTimeRange(
+    shadcn.TimeOfDay? start,
+    shadcn.TimeOfDay? end,
+    bool hasEnd,
+  ) {
+    if (start == null) return 'TBD';
+    final startStr = formatTime12h(start);
+    if (!hasEnd || end == null) return startStr;
+    return '$startStr → ${formatTime12h(end)}';
+  }
+
   // --------------------------
   // Internal helpers below
   // --------------------------

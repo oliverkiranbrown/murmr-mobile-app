@@ -3,6 +3,9 @@
 /// Instances are sourced from Nominatim search results and stored as JSON in
 /// Matrix state events (event metadata) or Matrix account data (home area).
 class MurmrLocation {
+  /// Short, human-readable place name (e.g. "The Anchor").
+  final String shortName;
+
   /// Human-readable place name (e.g. "The Anchor, Southwark, London").
   final String displayName;
 
@@ -19,11 +22,13 @@ class MurmrLocation {
 
   /// Creates a [MurmrLocation] with the given coordinates and display name.
   ///
-  /// [displayName] — human-readable label shown in the UI.
+  /// [shortName] — short, human-readable place name.
+  /// [displayName] — human-readable place name.
   /// [lat] — WGS-84 latitude.
   /// [lng] — WGS-84 longitude.
   /// [osmId] — optional OSM place ID used for deduplication.
   const MurmrLocation({
+    required this.shortName,
     required this.displayName,
     required this.lat,
     required this.lng,
@@ -40,6 +45,7 @@ class MurmrLocation {
   /// `osmId` when set.
   Map<String, Object?> toJson() {
     return {
+      'shortName': shortName,
       'displayName': displayName,
       // Stored as strings — Matrix event content rejects JSON floats.
       'lat': lat.toString(),
@@ -65,8 +71,12 @@ class MurmrLocation {
       return 0.0;
     }
 
+    final displayName = json['displayName'] as String? ?? '';
     return MurmrLocation(
-      displayName: json['displayName'] as String? ?? '',
+      // Legacy events won't have shortName stored — derive it from displayName.
+      shortName:
+          json['shortName'] as String? ?? displayName.split(',').first.trim(),
+      displayName: displayName,
       lat: parseCoord(json['lat']),
       lng: parseCoord(json['lng']),
       osmId: json['osmId'] as String?,
@@ -88,7 +98,8 @@ class MurmrLocation {
   /// Returns a [MurmrLocation] populated from the Nominatim result.
   factory MurmrLocation.fromNominatim(Map<String, Object?> result) {
     return MurmrLocation(
-      displayName: _shortName(result),
+      shortName: _shortName(result),
+      displayName: _displayName(result),
       lat: double.tryParse(result['lat'] as String? ?? '') ?? 0.0,
       lng: double.tryParse(result['lon'] as String? ?? '') ?? 0.0,
       osmId: result['osm_id']?.toString(),
@@ -104,7 +115,7 @@ class MurmrLocation {
   /// 4. Postcode.
   ///
   /// Falls back to `display_name` if the address object is absent.
-  static String _shortName(Map<String, Object?> result) {
+  static String _displayName(Map<String, Object?> result) {
     final address = result['address'] as Map<String, Object?>? ?? {};
 
     final parts = <String>[];
@@ -137,20 +148,38 @@ class MurmrLocation {
         : result['display_name'] as String? ?? '';
   }
 
+  /// Builds a short display name from a Nominatim result with addressdetails.
+  ///
+  /// Prefers the named venue/place from the result, falling back to the first
+  /// comma-separated segment of the derived [_displayName].
+  static String _shortName(Map<String, Object?> result) {
+    final name = result['name'] as String?;
+    if (name != null && name.isNotEmpty) return name;
+    final displayName = _displayName(result);
+    final parts = displayName.split(',').map((s) => s.trim()).toList();
+
+    if (parts.first.length < 7) {
+
+      return '${parts.first} ${parts.length > 1 ? parts[1].split(' ').first : ''}'.trim();
+    }
+    return parts.isNotEmpty ? parts.first : displayName;
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! MurmrLocation) return false;
-    return displayName == other.displayName &&
+    return shortName == other.shortName &&
+        displayName == other.displayName &&
         lat == other.lat &&
         lng == other.lng &&
         osmId == other.osmId;
   }
 
   @override
-  int get hashCode => Object.hash(displayName, lat, lng, osmId);
+  int get hashCode => Object.hash(shortName, displayName, lat, lng, osmId);
 
   @override
   String toString() =>
-      'MurmrLocation(displayName: $displayName, lat: $lat, lng: $lng, osmId: $osmId)';
+      'MurmrLocation(shortName: $shortName, displayName: $displayName, lat: $lat, lng: $lng, osmId: $osmId)';
 }

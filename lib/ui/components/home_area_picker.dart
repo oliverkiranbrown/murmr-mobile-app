@@ -163,7 +163,7 @@ class HomeAreaPicker extends HookConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  value!.displayName.split(',').first.trim(),
+                  value!.shortName,
                   style: const TextStyle(
                     color: Color(0xFF18191B),
                     fontWeight: FontWeight.w600,

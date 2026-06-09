@@ -29,8 +29,7 @@ class LocationSummaryRow extends ConsumerWidget {
     final location = ref.watch(eventDraftProvider).location;
     final notifier = ref.read(eventDraftProvider.notifier);
 
-    // Short name: first comma-separated segment, trimmed.
-    final shortName = location?.displayName.split(',').first.trim();
+    final shortName = location?.shortName;
 
     return GestureDetector(
       onTap: () => _openDialog(context, location, notifier.setLocation),
