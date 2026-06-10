@@ -6,7 +6,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
 import 'package:murmr_mobile_app/ui/components/event_card.dart';
-import 'package:murmr_mobile_app/app/features/home/map_view.dart';
 import 'package:murmr_mobile_app/ui/components/invitation_cycler.dart';
 import 'package:murmr_mobile_app/utils/empty_state_phrases.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -46,9 +45,25 @@ final class _EventCardItem extends _HomeItem {
 /// Returns true if [event]'s startDate falls within the period defined by
 /// [selected] and [view].
 ///
-/// Delegates to the shared [isDateInPeriod] helper.
+/// Events with a null startDate are excluded from all filtered views.
+///
+/// [event] — the event to test.
+/// [selected] — the currently selected date driving the period.
+/// [view] — granularity (day / week / month).
 bool _isInPeriod(MurmrEvent event, DateTime selected, TimeView view) {
-  return isDateInPeriod(event.startDate, selected, view);
+  final date = event.startDate;
+  if (date == null) return false;
+  final d = DateTime(date.year, date.month, date.day);
+  switch (view) {
+    case TimeView.day:
+      return d == DateTime(selected.year, selected.month, selected.day);
+    case TimeView.week:
+      final monday = DateFormatter.mondayOf(selected);
+      final sunday = monday.add(const Duration(days: 6));
+      return !d.isBefore(monday) && !d.isAfter(sunday);
+    case TimeView.month:
+      return date.year == selected.year && date.month == selected.month;
+  }
 }
 
 /// Returns true if the period defined by [selected] and [view] is entirely
@@ -145,7 +160,6 @@ class HomeScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedDate = ref.watch(dayProvider);
     final selectedTimeView = ref.watch(timeViewProvider);
-    final selectedEventView = ref.watch(eventViewProvider);
     final asyncEvents = ref.watch(murmrEventsProvider);
 
     // Stable GlobalKey map reset when the time view changes.
@@ -238,12 +252,7 @@ class HomeScreen extends HookConsumerWidget {
                     IconButton(
                       onPressed: () =>
                           ref.read(eventViewProvider.notifier).setMap(),
-                      icon: Icon(
-                        shadcn.BootstrapIcons.map,
-                        color: selectedEventView == EventView.map
-                            ? const Color(0xFFE48A1B)
-                            : null,
-                      ),
+                      icon: Icon(shadcn.BootstrapIcons.map),
                     ),
                     IconButton(
                       onPressed: () {
@@ -253,22 +262,12 @@ class HomeScreen extends HookConsumerWidget {
                             .read(dayProvider.notifier)
                             .setDate(DateTime(now.year, now.month, now.day));
                       },
-                      icon: Icon(
-                        shadcn.BootstrapIcons.list,
-                        color: selectedEventView == EventView.list
-                            ? const Color(0xFFE48A1B)
-                            : null,
-                      ),
+                      icon: Icon(shadcn.BootstrapIcons.list),
                     ),
                     IconButton(
                       onPressed: () =>
                           ref.read(eventViewProvider.notifier).setTimeline(),
-                      icon: Icon(
-                        shadcn.BootstrapIcons.clockHistory,
-                        color: selectedEventView == EventView.timeline
-                            ? const Color(0xFFE48A1B)
-                            : null,
-                      ),
+                      icon: Icon(shadcn.BootstrapIcons.clockHistory),
                     ),
                   ],
                 ),
@@ -280,86 +279,125 @@ class HomeScreen extends HookConsumerWidget {
       ),
 
       // ── Body ────────────────────────────────────────────────────────────────
-      body: switch (selectedEventView) {
-        EventView.map => const MapView(),
-        EventView.timeline => const _TimelinePlaceholder(),
-        EventView.list => Stack(
-          fit: StackFit.expand,
-          children: [
-            asyncEvents.when(
-              data: (events) {
-                final flatList = _buildFlatList(
-                  events,
-                  selectedTimeView,
-                  sectionKeys,
-                  selectedDate,
-                );
+      body: Column(
+        children: [
+          // Filter banner — shown when navigating from contacts/groups.
+          if (ref.watch(eventFilterProvider) != null)
+            Container(
+              color: const Color(0xFFFFF3E0),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.filter_list, size: 18),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Filtered by contact',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () =>
+                        ref.read(eventFilterProvider.notifier).clear(),
+                    child: const Icon(Icons.close, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                asyncEvents.when(
+                  data: (events) {
+                    final userFilter = ref.watch(eventFilterProvider);
+                    final filteredEvents = userFilter != null
+                        ? events.where((e) {
+                            final inviteeIds = e.$1.invitedUsers
+                                .where((p) => p.matrixUserId != null)
+                                .map((p) => p.matrixUserId!)
+                                .toSet();
+                            final organisers = e.$1.organisers.toSet();
+                            return userFilter.any(
+                              (uid) =>
+                                  inviteeIds.contains(uid) ||
+                                  organisers.contains(uid),
+                            );
+                          }).toList()
+                        : events;
+                    final flatList = _buildFlatList(
+                      filteredEvents,
+                      selectedTimeView,
+                      sectionKeys,
+                      selectedDate,
+                    );
 
-                if (flatList.isEmpty) {
-                  return InvitationCycler(
-                    key: ValueKey(selectedDate),
-                    phrases:
-                        invitationPhrases[(selectedTimeView, isPastPeriod)] ??
-                        [],
-                    quotes: communityQuotes,
-                  );
-                }
+                    if (flatList.isEmpty) {
+                      return InvitationCycler(
+                        key: ValueKey(selectedDate),
+                        phrases:
+                            invitationPhrases[(selectedTimeView, isPastPeriod)] ?? [],
+                        quotes: communityQuotes,
+                      );
+                    }
 
-                return ListView.builder(
-                  controller: scrollController,
-                  itemCount: flatList.length,
-                  itemBuilder: (context, index) {
-                    final item = flatList[index];
-                    return switch (item) {
-                      _SectionHeaderItem() => _SectionDivider(
-                        key: sectionKeys[item.bucketDate],
-                        label: item.label,
-                      ),
-                      _EventCardItem() => Opacity(
-                        opacity: isPastPeriod ? 0.5 : 1.0,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                    return ListView.builder(
+                      controller: scrollController,
+                      itemCount: flatList.length,
+                      itemBuilder: (context, index) {
+                        final item = flatList[index];
+                        return switch (item) {
+                          _SectionHeaderItem() => _SectionDivider(
+                            key: sectionKeys[item.bucketDate],
+                            label: item.label,
                           ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(6),
-                            onTap: () => context.push(
-                              '/event',
-                              extra: (
-                                roomId: item.roomId,
-                                event: item.event,
-                                canEdit: item.canEdit,
-                                hasAccepted: item.hasAccepted,
+                          _EventCardItem() => Opacity(
+                            opacity: isPastPeriod ? 0.5 : 1.0,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(6),
+                                onTap: () => context.push(
+                                  '/event',
+                                  extra: (
+                                    roomId: item.roomId,
+                                    event: item.event,
+                                    canEdit: item.canEdit,
+                                    hasAccepted: item.hasAccepted,
+                                  ),
+                                ),
+                                child: MurmrEventCard(
+                                  event: item.event,
+                                  canEdit: item.canEdit,
+                                  hasAccepted: item.hasAccepted,
+                                  selectedDate: selectedDate,
+                                  onAccept: () => ref
+                                      .read(murmrEventActionsProvider)
+                                      .acceptEvent(item.roomId),
+                                  onDecline: () => ref
+                                      .read(murmrEventActionsProvider)
+                                      .declineEvent(item.roomId),
+                                ),
                               ),
                             ),
-                            child: MurmrEventCard(
-                              event: item.event,
-                              canEdit: item.canEdit,
-                              hasAccepted: item.hasAccepted,
-                              selectedDate: selectedDate,
-                              onAccept: () => ref
-                                  .read(murmrEventActionsProvider)
-                                  .acceptEvent(item.roomId),
-                              onDecline: () => ref
-                                  .read(murmrEventActionsProvider)
-                                  .declineEvent(item.roomId),
-                            ),
                           ),
-                        ),
-                      ),
-                    };
+                        };
+                      },
+                    );
                   },
-                );
-              },
-              error: (e, st) => Center(child: Text('Error: $e')),
-              loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (e, st) => Center(child: Text('Error: $e')),
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                ),
+                if (isPastPeriod)
+                  IgnorePointer(child: CustomPaint(painter: _StripePainter())),
+              ],
             ),
-            if (isPastPeriod)
-              IgnorePointer(child: CustomPaint(painter: _StripePainter())),
-          ],
-        ),
-      },
+          ),
+        ],
+      ),
 
       floatingActionButton: shadcn.IconButton.primary(
         icon: const Icon(Icons.add),
@@ -447,37 +485,4 @@ class _StripePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StripePainter old) => false;
-}
-
-// ── Timeline placeholder ─────────────────────────────────────────────────────
-
-/// Placeholder widget shown when the user selects the timeline view.
-class _TimelinePlaceholder extends StatelessWidget {
-  const _TimelinePlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.timeline, size: 48, color: Color(0xFFBBBBBB)),
-          SizedBox(height: 16),
-          Text(
-            'Timeline view',
-            style: TextStyle(
-              fontSize: 16,
-              color: Color(0xFF797D86),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          SizedBox(height: 6),
-          Text(
-            'Coming soon',
-            style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E)),
-          ),
-        ],
-      ),
-    );
-  }
 }

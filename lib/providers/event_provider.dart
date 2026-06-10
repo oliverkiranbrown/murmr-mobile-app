@@ -17,6 +17,31 @@ import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 export 'package:murmr_mobile_app/utils/murmr_event.dart'
     show externalInviteBotId;
 
+/// Holds an optional set of Matrix user IDs to filter events by.
+///
+/// When non-null, the home screen shows only events where at least one of the
+/// given user IDs is an invitee or attendee. Set via [filterByUsers] from the
+/// contacts screen; cleared via [clear].
+final eventFilterProvider = NotifierProvider<EventFilterNotifier, Set<String>?>(
+  EventFilterNotifier.new,
+);
+
+/// Notifier for [eventFilterProvider].
+class EventFilterNotifier extends Notifier<Set<String>?> {
+  @override
+  Set<String>? build() => null;
+
+  /// Sets the filter to show only events involving [userIds].
+  void filterByUsers(Set<String> userIds) {
+    state = userIds;
+  }
+
+  /// Clears the filter so all events are shown.
+  void clear() {
+    state = null;
+  }
+}
+
 final eventDraftProvider =
     NotifierProvider.autoDispose<EventDraftNotifier, MurmrEvent>(
       EventDraftNotifier.new,
@@ -143,9 +168,14 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   /// Individual members remain separately toggleable via [toggleInvite] after
   /// a group has been selected.
   void toggleInviteGroup(FriendGroup group) {
-    final anyInvited = state.invitedUsers.any((u) => group.members.contains(u));
+    // Mirror the UI check: a group is "selected" only when every member is
+    // invited, so tapping it deselects (removes all). If some or none are
+    // invited, tapping selects (adds the missing members).
+    final allInvited =
+        group.members.isNotEmpty &&
+        group.members.every((m) => state.invitedUsers.contains(m));
 
-    if (anyInvited) {
+    if (allInvited) {
       // Deselect: remove every group member that is currently invited.
       state = state.copyWith(
         invitedUsers: state.invitedUsers
