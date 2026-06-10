@@ -7,9 +7,11 @@ import 'package:murmr_mobile_app/providers/event_provider.dart';
 import 'package:murmr_mobile_app/providers/friendship_provider.dart';
 import 'package:murmr_mobile_app/providers/group_provider.dart';
 import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
+import 'package:murmr_mobile_app/providers/home_providers.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/utils/friend_group.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/utils/time_view.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import '../../../providers/contact_providers.dart';
 
@@ -300,7 +302,9 @@ class ContactsScreen extends ConsumerWidget {
   /// Navigates to the home screen filtered by events involving [profiles].
   ///
   /// Filters the event list to show only events where any of the given
-  /// [profiles] are invited or attending.
+  /// [profiles] are invited or attending. Switches to month view so the
+  /// user is more likely to see matching events without needing to navigate
+  /// dates manually.
   void _navigateToFilteredEvents(
     BuildContext context,
     WidgetRef ref,
@@ -311,6 +315,10 @@ class ContactsScreen extends ConsumerWidget {
         .map((p) => p.matrixUserId!)
         .toSet();
     ref.read(eventFilterProvider.notifier).filterByUsers(userIds);
+    // Switch to month view for broadest date coverage.
+    while (ref.read(timeViewProvider) != TimeView.month) {
+      ref.read(timeViewProvider.notifier).cycle();
+    }
     GoRouter.of(context).go('/home');
   }
 
