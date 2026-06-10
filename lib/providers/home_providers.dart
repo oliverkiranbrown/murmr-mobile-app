@@ -110,9 +110,14 @@ class EventViewNotifier extends Notifier<EventView> {
   @override
   EventView build() => EventView.list;
 
-  EventView setMap() => EventView.map;
-  EventView setList() => EventView.list;
-  EventView setTimeline() => EventView.timeline;
+  /// Switches to the map view.
+  void setMap() => state = EventView.map;
+
+  /// Switches to the list view.
+  void setList() => state = EventView.list;
+
+  /// Switches to the timeline view.
+  void setTimeline() => state = EventView.timeline;
 
   @override
   String toString() {
