@@ -139,4 +139,12 @@ const List<Quote> communityQuotes = [
     text: 'Friendship is a wildly underrated medication.',
     author: 'Anna Deavere Smith',
   ),
+  (
+    text: 'It is no longer enough to automate information flows about us; the goal now is to automate us.',
+    author: 'Shoshana Zuboff, The Age of Surveillance Capitalism',
+  ),
+  (
+    text: 'Surveillance capitalism unilaterally claims human experience as free raw material for translation into behavioral data.',
+    author: 'Shoshana Zuboff',
+  )
 ];

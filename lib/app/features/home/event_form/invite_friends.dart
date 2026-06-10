@@ -286,9 +286,14 @@ class _GroupInviteTile extends ConsumerWidget {
     final subtitle = memberCount == 1 ? '1 member' : '$memberCount members';
     final asyncAvatar = ref.watch(roomAvatarProvider(group.roomId));
 
-    final anyInvited = group.members.any(
-      (m) => m.matrixUserId != null && invitedIds.contains(m.matrixUserId),
-    );
+    // A group is considered "selected" only when every member is invited,
+    // not merely when some members happen to overlap with the invite list.
+    final allInvited =
+        group.members.isNotEmpty &&
+        group.members.every((m) {
+          final key = m.matrixUserId ?? m.phoneNumber;
+          return key != null && invitedIds.contains(key);
+        });
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -342,7 +347,7 @@ class _GroupInviteTile extends ConsumerWidget {
               onTap: onTap,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
-                child: anyInvited
+                child: allInvited
                     ? const Icon(
                         Icons.check_circle,
                         key: ValueKey('checked'),
