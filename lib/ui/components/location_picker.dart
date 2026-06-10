@@ -97,7 +97,7 @@ class LocationPicker extends HookConsumerWidget {
                       onChanged(result);
                       showDropdown.value = false;
                       controller.text = result.displayName;
-                      // Clear the search result list once a selection is made.
+                      FocusScope.of(context).unfocus();
                       ref.read(eventLocationSearchProvider.notifier).search('');
                     },
                     child: Padding(
