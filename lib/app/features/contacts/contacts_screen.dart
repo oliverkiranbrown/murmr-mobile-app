@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/contacts/group_drawer.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
+import 'package:murmr_mobile_app/providers/event_provider.dart';
 import 'package:murmr_mobile_app/providers/friendship_provider.dart';
 import 'package:murmr_mobile_app/providers/group_provider.dart';
+import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/utils/friend_group.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
@@ -126,40 +129,20 @@ class ContactsScreen extends ConsumerWidget {
                 if (item is FriendGroup) {
                   return _GroupTile(
                     group: item,
-                    onTap: () => _openGroupDrawer(context, group: item),
+                    onTap: () => _showGroupMenu(context, ref, item),
                     onLongPress: () => _confirmDeleteGroup(context, ref, item),
                   );
                 }
 
                 // --- Contact (MurmrProfile) tile ---
                 final p = item as MurmrProfile;
-                final asyncProfilePhoto = ref.watch(
-                  profileThumbnailProvider(p.matrixUserId),
-                );
-                return ListTile(
-                  leading: asyncProfilePhoto.when(
-                    data: (image) => shadcn.Avatar(
-                      initials: p.displayName.isNotEmpty
-                          ? p.displayName[0].toUpperCase()
-                          : '?',
-                      provider: image != null ? MemoryImage(image.data) : null,
-                      size: 50,
-                    ),
-                    error: (e, _) => Text('Error $e'),
-                    loading: () => const CircularProgressIndicator(),
-                  ),
-                  title: Text(p.displayName),
-                  subtitle: Text(p.matrixUserId ?? p.phoneNumber ?? '').mono,
-                  trailing: p.matrixUserId == null
-                      ? const Icon(Icons.phone, size: 16, color: Colors.grey)
-                      : null,
+                return _ContactTile(
+                  profile: p,
                   onTap: () => GoRouter.of(context).go(
                     '/contacts/${Uri.encodeComponent(p.matrixUserId ?? p.phoneNumber ?? p.displayName)}',
                     extra: p,
                   ),
-                  onLongPress: p.matrixUserId != null
-                      ? () => _confirmUnfriend(context, ref, p)
-                      : null,
+                  onMenuTap: () => _showContactMenu(context, ref, p),
                 );
               },
             );
@@ -176,6 +159,159 @@ class ContactsScreen extends ConsumerWidget {
         onPressed: () => _openGroupDrawer(context),
       ),
     );
+  }
+
+  /// Opens a bottom-sheet menu with actions for [profile].
+  ///
+  /// Options shown depend on whether the contact is a Matrix user:
+  /// - Matrix contacts: "View profile", "View events", "Remove friend"
+  /// - Phone-only contacts: "View profile", "Hide contact"
+  void _showContactMenu(
+    BuildContext context,
+    WidgetRef ref,
+    MurmrProfile profile,
+  ) {
+    final isMatrixUser = profile.matrixUserId != null;
+
+    shadcn.openDrawer(
+      context: context,
+      builder: (ctx) => _OptionsSheet(
+        title: profile.displayName,
+        options: [
+          _MenuOption(
+            icon: Icons.person_outline,
+            label: 'View profile',
+            onTap: () {
+              shadcn.closeDrawer(ctx);
+              GoRouter.of(context).go(
+                '/contacts/${Uri.encodeComponent(profile.matrixUserId ?? profile.phoneNumber ?? profile.displayName)}',
+                extra: profile,
+              );
+            },
+          ),
+          if (isMatrixUser)
+            _MenuOption(
+              icon: Icons.event_outlined,
+              label: 'View events',
+              onTap: () {
+                shadcn.closeDrawer(ctx);
+                _navigateToFilteredEvents(context, ref, [profile]);
+              },
+            ),
+          if (isMatrixUser)
+            _MenuOption(
+              icon: Icons.person_remove_outlined,
+              label: 'Remove friend',
+              isDestructive: true,
+              onTap: () {
+                shadcn.closeDrawer(ctx);
+                _confirmUnfriend(context, ref, profile);
+              },
+            ),
+          if (!isMatrixUser)
+            _MenuOption(
+              icon: Icons.visibility_off_outlined,
+              label: 'Hide contact',
+              isDestructive: true,
+              onTap: () async {
+                shadcn.closeDrawer(ctx);
+                await ref
+                    .read(hiddenContactsProvider.notifier)
+                    .hide(profile.selectionKey);
+              },
+            ),
+        ],
+      ),
+      position: shadcn.OverlayPosition.bottom,
+    );
+  }
+
+  /// Opens a bottom-sheet menu with actions for [group].
+  ///
+  /// Options: "Edit group", "Create event", "View events", "Delete group".
+  void _showGroupMenu(
+    BuildContext context,
+    WidgetRef ref,
+    FriendGroup group,
+  ) {
+    shadcn.openDrawer(
+      context: context,
+      builder: (ctx) => _OptionsSheet(
+        title: group.name,
+        options: [
+          _MenuOption(
+            icon: Icons.edit_outlined,
+            label: 'Edit group',
+            onTap: () {
+              shadcn.closeDrawer(ctx);
+              _openGroupDrawer(context, group: group);
+            },
+          ),
+          _MenuOption(
+            icon: Icons.event_outlined,
+            label: 'Create event',
+            onTap: () {
+              shadcn.closeDrawer(ctx);
+              _openEventDrawerWithInvitees(context, ref, group.members);
+            },
+          ),
+          if (group.members.isNotEmpty)
+            _MenuOption(
+              icon: Icons.filter_list,
+              label: 'View events',
+              onTap: () {
+                shadcn.closeDrawer(ctx);
+                _navigateToFilteredEvents(context, ref, group.members);
+              },
+            ),
+          _MenuOption(
+            icon: Icons.delete_outline,
+            label: 'Delete group',
+            isDestructive: true,
+            onTap: () {
+              shadcn.closeDrawer(ctx);
+              _confirmDeleteGroup(context, ref, group);
+            },
+          ),
+        ],
+      ),
+      position: shadcn.OverlayPosition.bottom,
+    );
+  }
+
+  /// Opens the event creation drawer with [invitees] pre-populated in the draft.
+  void _openEventDrawerWithInvitees(
+    BuildContext context,
+    WidgetRef ref,
+    List<MurmrProfile> invitees,
+  ) {
+    final draft = ref.read(eventDraftProvider.notifier);
+    draft.reset();
+    for (final profile in invitees) {
+      draft.toggleInvite(profile);
+    }
+    shadcn.openDrawer(
+      context: context,
+      builder: (context) => const EventCreationDrawer(),
+      position: shadcn.OverlayPosition.bottom,
+    );
+  }
+
+  /// Navigates to the home screen filtered by events involving [profiles].
+  ///
+  /// Filters the event list to show only events where any of the given
+  /// [profiles] are invited or attending.
+  void _navigateToFilteredEvents(
+    BuildContext context,
+    WidgetRef ref,
+    List<MurmrProfile> profiles,
+  ) {
+    final userIds = profiles
+        .where((p) => p.matrixUserId != null)
+        .map((p) => p.matrixUserId!)
+        .toSet();
+    ref.read(eventFilterProvider.notifier).filterByUsers(userIds);
+    GoRouter.of(context).go('/home');
   }
 
   /// Shows a confirmation dialog and removes the friendship with [profile] on confirmation.
@@ -255,13 +391,62 @@ class ContactsScreen extends ConsumerWidget {
 }
 
 // ---------------------------------------------------------------------------
+// Contact tile widget
+// ---------------------------------------------------------------------------
+
+/// A list tile representing a single contact [MurmrProfile].
+///
+/// Shows the contact avatar, name, Matrix ID or phone number, and a
+/// trailing menu button that opens [_showContactMenu].
+class _ContactTile extends ConsumerWidget {
+  final MurmrProfile profile;
+  final VoidCallback onTap;
+  final VoidCallback onMenuTap;
+
+  const _ContactTile({
+    required this.profile,
+    required this.onTap,
+    required this.onMenuTap,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncProfilePhoto = ref.watch(
+      profileThumbnailProvider(profile.matrixUserId),
+    );
+
+    return ListTile(
+      leading: asyncProfilePhoto.when(
+        data: (image) => shadcn.Avatar(
+          initials: profile.displayName.isNotEmpty
+              ? profile.displayName[0].toUpperCase()
+              : '?',
+          provider: image != null ? MemoryImage(image.data) : null,
+          size: 50,
+        ),
+        error: (e, _) => Text('Error $e'),
+        loading: () => const CircularProgressIndicator(),
+      ),
+      title: Text(profile.displayName),
+      subtitle:
+          Text(profile.matrixUserId ?? profile.phoneNumber ?? '').mono,
+      trailing: IconButton(
+        icon: const Icon(Icons.more_vert, size: 20),
+        onPressed: onMenuTap,
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Group tile widget
 // ---------------------------------------------------------------------------
 
 /// A list tile representing a single [FriendGroup].
 ///
 /// Shows the group avatar (initials fallback), name, and member count.
-/// [onTap] opens the edit drawer; [onLongPress] triggers the delete flow.
+/// [onTap] opens the group options menu; [onLongPress] triggers the delete flow.
 class _GroupTile extends ConsumerWidget {
   final FriendGroup group;
   final VoidCallback onTap;
@@ -275,9 +460,6 @@ class _GroupTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-
-    print(group.members);
-
     final memberCount = group.members.length;
     final subtitle = memberCount == 1 ? '1 member' : '$memberCount members';
     final asyncAvatar = ref.watch(roomAvatarProvider(group.roomId));
@@ -300,6 +482,69 @@ class _GroupTile extends ConsumerWidget {
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
       onLongPress: onLongPress,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Options bottom sheet
+// ---------------------------------------------------------------------------
+
+/// A menu option displayed in [_OptionsSheet].
+class _MenuOption {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool isDestructive;
+
+  const _MenuOption({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isDestructive = false,
+  });
+}
+
+/// A bottom-sheet listing action options for a contact or group.
+///
+/// Shows a [title] at the top and a vertical list of [_MenuOption] tiles.
+/// Destructive options are displayed in red.
+class _OptionsSheet extends StatelessWidget {
+  final String title;
+  final List<_MenuOption> options;
+
+  const _OptionsSheet({required this.title, required this.options});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 8, bottom: 16),
+            child: shadcn.Text(title).h4,
+          ),
+          ...options.map(
+            (opt) => ListTile(
+              leading: Icon(
+                opt.icon,
+                color: opt.isDestructive ? Colors.red : null,
+              ),
+              title: Text(
+                opt.label,
+                style: opt.isDestructive
+                    ? const TextStyle(color: Colors.red)
+                    : null,
+              ),
+              onTap: opt.onTap,
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
     );
   }
 }
