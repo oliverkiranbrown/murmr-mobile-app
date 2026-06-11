@@ -97,6 +97,8 @@ class ConfirmEvent extends HookConsumerWidget {
                           height: 1.15,
                         ),
                         textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       if (draftEvent.description.isNotEmpty) ...[
                         const SizedBox(height: 8),
@@ -108,6 +110,8 @@ class ConfirmEvent extends HookConsumerWidget {
                             height: 1.4,
                           ),
                           textAlign: TextAlign.center,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ],
@@ -240,13 +244,15 @@ class ConfirmEvent extends HookConsumerWidget {
                       .read(murmrEventActionsProvider)
                       .sendEvent(draftEvent);
                   if (!context.mounted) return;
-                  ref.read(externalInviteDataProvider.notifier).set(
-                    ExternalInviteData(
-                      roomId: roomId,
-                      eventTitle: title,
-                      invitees: allInvitees,
-                    ),
-                  );
+                  ref
+                      .read(externalInviteDataProvider.notifier)
+                      .set(
+                        ExternalInviteData(
+                          roomId: roomId,
+                          eventTitle: title,
+                          invitees: allInvitees,
+                        ),
+                      );
                   ref
                       .read(eventCreationPageProvider.notifier)
                       .goTo(EventDrawerPage.externalInvite);
@@ -326,6 +332,7 @@ class _InviteePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: const BoxConstraints(maxWidth: 180),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: const Color(0xFFFDEDCE), // soft-peach-100
@@ -335,6 +342,8 @@ class _InviteePill extends StatelessWidget {
       child: Text(
         name,
         style: const TextStyle(color: Color(0xFF18191B), fontSize: 13),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }

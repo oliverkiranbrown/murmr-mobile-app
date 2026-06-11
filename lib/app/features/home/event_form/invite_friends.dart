@@ -64,6 +64,7 @@ class InviteFriends extends HookConsumerWidget {
             child: Row(
               children: [
                 IconButton(
+                  tooltip: 'Back',
                   icon: const Icon(
                     Icons.chevron_left,
                     color: Color(0xFF18191B),
@@ -85,6 +86,7 @@ class InviteFriends extends HookConsumerWidget {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Confirm selection',
                   icon: const Icon(
                     Icons.chevron_right,
                     color: Color(0xFF18191B),
@@ -111,11 +113,21 @@ class InviteFriends extends HookConsumerWidget {
                 ),
               ),
             ),
-            ...groups.map(
-              (group) => _GroupInviteTile(
-                group: group,
-                invitedIds: invitedIds,
-                onTap: () => notifier.toggleInviteGroup(group),
+            // Cap height so many groups don't crush the friends list.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 168),
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    ...groups.map(
+                      (group) => _GroupInviteTile(
+                        group: group,
+                        invitedIds: invitedIds,
+                        onTap: () => notifier.toggleInviteGroup(group),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -201,10 +213,13 @@ class InviteFriends extends HookConsumerWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                       ),
-                      trailing: Icon(
-                        Icons.cancel,
-                        color: Color(0xFF18191B).withValues(alpha: 0.5),
-                        size: 18,
+                      trailing: Tooltip(
+                        message: 'Remove',
+                        child: Icon(
+                          Icons.cancel,
+                          color: Color(0xFF18191B).withValues(alpha: 0.5),
+                          size: 18,
+                        ),
                       ),
                       title: Text(
                         p.displayName,

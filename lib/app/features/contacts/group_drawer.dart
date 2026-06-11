@@ -130,7 +130,12 @@ class GroupDrawer extends HookConsumerWidget {
                         .toList();
                     await ref
                         .read(groupsProvider.notifier)
-                        .createGroup(name, description, pickedAvatar.value, selected);
+                        .createGroup(
+                          name,
+                          description,
+                          pickedAvatar.value,
+                          selected,
+                        );
                   }
                   if (context.mounted) shadcn.closeDrawer(context);
                 } finally {
@@ -177,14 +182,16 @@ class GroupDrawer extends HookConsumerWidget {
       await notifier.updateAvatar(group.roomId, pickedAvatar);
     }
 
-    // Reconstruct the full MurmrProfile list for selected contacts 
+    // Reconstruct the full MurmrProfile list for selected contacts
     final selectedProfiles = allContacts
         .where((p) => newSelectedIds.contains(p.selectionKey))
         .toList();
 
     /// Update the state event with new member list
-    notifier.updateMembers(group.roomId, group.copyWith(members: selectedProfiles));
-
+    notifier.updateMembers(
+      group.roomId,
+      group.copyWith(members: selectedProfiles),
+    );
   }
 }
 
@@ -221,16 +228,22 @@ class _SelectMembersStep extends ConsumerWidget {
           title: Center(
             child: shadcn.Text(isEditing ? 'Edit Members' : 'Create Group').h4,
           ),
-          leading: shadcn.IconButton(
-            icon: const Icon(Icons.close),
-            variance: shadcn.ButtonStyle.ghost(),
-            onPressed: onClose,
+          leading: Tooltip(
+            message: 'Close',
+            child: shadcn.IconButton(
+              icon: const Icon(Icons.close),
+              variance: shadcn.ButtonStyle.ghost(),
+              onPressed: onClose,
+            ),
           ),
           actions: [
-            shadcn.IconButton(
-              icon: const Icon(Icons.chevron_right),
-              variance: shadcn.ButtonStyle.ghost(),
-              onPressed: canProceed ? onNext : null,
+            Tooltip(
+              message: 'Next',
+              child: shadcn.IconButton(
+                icon: const Icon(Icons.chevron_right),
+                variance: shadcn.ButtonStyle.ghost(),
+                onPressed: canProceed ? onNext : null,
+              ),
             ),
           ],
         ),
@@ -321,7 +334,9 @@ class _NameAvatarStep extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nameEmpty = useState(nameController.text.trim().isEmpty);
-    final descriptionEmpty = useState(descriptionController.text.trim().isEmpty);
+    final descriptionEmpty = useState(
+      descriptionController.text.trim().isEmpty,
+    );
     useEffect(() {
       void listener() {
         nameEmpty.value = nameController.text.trim().isEmpty;
@@ -355,75 +370,95 @@ class _NameAvatarStep extends HookConsumerWidget {
           title: Center(
             child: shadcn.Text(isEditing ? 'Edit Group' : 'Name Group').h4,
           ),
-          leading: shadcn.IconButton(
-            icon: const Icon(Icons.chevron_left),
-            variance: shadcn.ButtonStyle.ghost(),
-            onPressed: onBack,
+          leading: Tooltip(
+            message: 'Back',
+            child: shadcn.IconButton(
+              icon: const Icon(Icons.chevron_left),
+              variance: shadcn.ButtonStyle.ghost(),
+              onPressed: onBack,
+            ),
           ),
           actions: [
             if (onDelete != null)
-              shadcn.IconButton(
-                icon: const Icon(Icons.delete_outline),
-                variance: shadcn.ButtonStyle.ghost(),
-                onPressed: () => _confirmDelete(context),
+              Tooltip(
+                message: 'Delete group',
+                child: shadcn.IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  variance: shadcn.ButtonStyle.ghost(),
+                  onPressed: () => _confirmDelete(context),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 24),
 
-        // Avatar picker — tapping opens the image gallery.
-        Center(
-          child: GestureDetector(
-            onTap: () async {
-              final picker = ImagePicker();
-              final image = await picker.pickImage(source: ImageSource.gallery);
-              if (image != null) pickedAvatar.value = image;
-            },
-            child: Stack(
-              alignment: Alignment.bottomRight,
+        // Scrollable body — keeps text fields visible when the keyboard appears.
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              0,
+              24,
+              0,
+              MediaQuery.of(context).viewInsets.bottom + 24,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                shadcn.Avatar(
-                  initials: nameController.text.trim().isNotEmpty
-                      ? nameController.text.trim()[0].toUpperCase()
-                      : '?',
-                  provider: avatarProvider,
-                  size: 80,
-                ),
-                Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.black54,
-                    shape: BoxShape.circle,
+                // Avatar picker — tapping opens the image gallery.
+                Center(
+                  child: GestureDetector(
+                    onTap: () async {
+                      final picker = ImagePicker();
+                      final image = await picker.pickImage(
+                        source: ImageSource.gallery,
+                      );
+                      if (image != null) pickedAvatar.value = image;
+                    },
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        shadcn.Avatar(
+                          initials: nameController.text.trim().isNotEmpty
+                              ? nameController.text.trim()[0].toUpperCase()
+                              : '?',
+                          provider: avatarProvider,
+                          size: 80,
+                        ),
+                        Container(
+                          decoration: const BoxDecoration(
+                            color: Colors.black54,
+                            shape: BoxShape.circle,
+                          ),
+                          padding: const EdgeInsets.all(4),
+                          child: const Icon(
+                            Icons.camera_alt,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  padding: const EdgeInsets.all(4),
-                  child: const Icon(
-                    Icons.camera_alt,
-                    color: Colors.white,
-                    size: 16,
+                ),
+                const SizedBox(height: 24),
+
+                shadcn.ShadcnUI(
+                  child: shadcn.TextField(
+                    controller: nameController,
+                    placeholder: const Text('Group name'),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                shadcn.ShadcnUI(
+                  child: shadcn.TextField(
+                    controller: descriptionController,
+                    placeholder: const Text('Group description'),
                   ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 24),
-
-        shadcn.ShadcnUI(
-          child: shadcn.TextField(
-            controller: nameController,
-            placeholder: const Text('Group name'),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        /// Group description
-        shadcn.ShadcnUI(
-          child: shadcn.TextField(
-            controller: descriptionController,
-            placeholder: const Text('Group description'),
-          ),
-        ),
-
-        const Spacer(),
 
         shadcn.ShadcnUI(
           child: shadcn.Card(
