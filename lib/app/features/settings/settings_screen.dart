@@ -62,17 +62,25 @@ class SettingsScreen extends HookConsumerWidget {
                           loading: () => CircularProgressIndicator(),
                         ),
                         SizedBox(width: 16),
-                        Column(
-                          children: [
-                            /// Display Name
-                            Text(displayname ?? userId!).h3,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              /// Display Name
+                              Text(
+                                displayname ?? userId!,
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ).h3,
 
-                            /// Server handle
-                            Text(userId ?? 'No user id').mono,
-
-                            /// Noot-noot
-                            //Text('big-fish-melted'),
-                          ],
+                              /// Server handle
+                              Text(
+                                userId ?? 'No user id',
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ).mono,
+                            ],
+                          ),
                         ),
                       ],
                     );

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 // Toggle this to switch between dev and prod URLs.
 enum _Env { dev, prod }
 
-const _kEnv = _Env.prod;
+const _kEnv = _Env.dev;
 
 const _kEventBaseUrl = _kEnv == _Env.dev
     ? 'http://localhost:3000/e'

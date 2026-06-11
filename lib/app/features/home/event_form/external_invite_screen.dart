@@ -381,7 +381,7 @@ class _InviteeCard extends HookConsumerWidget {
                 child: Text(
                   'Hold badge to uninvite',
                   style: TextStyle(
-                    color: const Color(0xFF18191B).withValues(alpha: 0.3),
+                    color: const Color(0xFF18191B).withValues(alpha: 0.5),
                     fontSize: 11,
                   ),
                 ),
