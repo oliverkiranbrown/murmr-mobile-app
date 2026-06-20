@@ -110,6 +110,22 @@ class MurmrEvent {
   /// falls back to the `creator` field from `m.room.create`.
   final List<String> organisers;
 
+  /// Whether the organiser has opted in to a public, unauthenticated web
+  /// link for this event.
+  ///
+  /// Runtime-only — populated from the dedicated
+  /// [eventPublicLinkStateEventType] state event in [MurmrEvent.fromRoom],
+  /// never written to [toJson] or [toExternalSummaryJson]. Defaults to
+  /// `false`.
+  ///
+  /// Set in two places: at creation, via the "Create Event" draft (see
+  /// [toPublicLinkJson], written into `initialState` by
+  /// `MurmrEventActions.sendEvent`); after creation, via the standalone,
+  /// immediate-effect `MurmrEventActions.setPublicLinkEnabled` call on the
+  /// event's own screen — never through the edit-draft/"Update Event" flow,
+  /// so a cancelled edit can never misrepresent whether public sharing is on.
+  final bool isPubliclyShared;
+
   /// Creates an immutable [MurmrEvent].
   ///
   /// All fields are optional; unset fields default to empty strings, `null`,
@@ -130,6 +146,7 @@ class MurmrEvent {
     this.linkLabel = '',
     this.rsvpVisibility = true,
     this.organisers = const [],
+    this.isPubliclyShared = false,
   });
 
   /// Returns a copy of this event with the specified fields replaced.
@@ -155,6 +172,7 @@ class MurmrEvent {
     String? linkLabel,
     bool? rsvpVisibility,
     List<String>? organisers,
+    bool? isPubliclyShared,
   }) {
     return MurmrEvent(
       title: title ?? this.title,
@@ -176,6 +194,7 @@ class MurmrEvent {
       linkLabel: linkLabel ?? this.linkLabel,
       rsvpVisibility: rsvpVisibility ?? this.rsvpVisibility,
       organisers: organisers ?? this.organisers,
+      isPubliclyShared: isPubliclyShared ?? this.isPubliclyShared,
     );
   }
 
@@ -242,6 +261,17 @@ class MurmrEvent {
       "hasEndTime": hasEndTime,
       "rsvpCount": acceptedUsers.length,
     };
+  }
+
+  /// Serialises [isPubliclyShared] for the dedicated
+  /// [eventPublicLinkStateEventType] state event.
+  ///
+  /// Used by [MurmrEventActions.sendEvent] to write the organiser's
+  /// creation-time choice into `initialState`. Kept in sync manually with
+  /// the literal map built by `MurmrEventActions.setPublicLinkEnabled`,
+  /// which has no [MurmrEvent] in scope.
+  Map<String, Object?> toPublicLinkJson() {
+    return {"version": 1, "enabled": isPubliclyShared};
   }
 
   /// Get a set of identiy sources for this event, used to render the
@@ -450,6 +480,15 @@ class MurmrEvent {
     /// Custom murmr state — read first, as updateEvent only writes here.
     final murmrState = room.getState(eventRoomType, eventDetailsStateEventType);
 
+    /// Public-link opt-in flag — its own dedicated state event, see
+    /// [eventPublicLinkStateEventType].
+    final publicLinkState = room.getState(
+      eventRoomType,
+      eventPublicLinkStateEventType,
+    );
+    final isPubliclyShared =
+        publicLinkState?.content['enabled'] as bool? ?? false;
+
     Map<String, Object?> murmrJson = {};
 
     if (murmrState != null) {
@@ -595,6 +634,7 @@ class MurmrEvent {
       linkUrl: murmrJson["linkUrl"] as String? ?? '',
       linkLabel: murmrJson["linkLabel"] as String? ?? '',
       rsvpVisibility: murmrJson["rsvpVisibility"] as bool? ?? true,
+      isPubliclyShared: isPubliclyShared,
       // Read organisers from the state event; fall back to the room creator
       // for rooms written before this field was introduced.
       organisers: () {
