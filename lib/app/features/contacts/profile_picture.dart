@@ -14,6 +14,7 @@ class ProfilePicturePage extends HookConsumerWidget {
     final asyncProfile = ref.watch(profileProvider(userId));
 
     return asyncProfile.when(
+      skipLoadingOnReload: true,
       data: (profile) {
         return Scaffold(
           appBar: AppBar(title: shadcn.Text(profile.displayName ?? userId).h4),

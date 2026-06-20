@@ -43,6 +43,7 @@ class SettingsScreen extends HookConsumerWidget {
                   GoRouter.of(context).go('/settings/profile_settings');
                 },
                 child: asyncDisplayName.when(
+                  skipLoadingOnReload: true,
                   data: (displayname) {
                     return Row(
                       children: [
