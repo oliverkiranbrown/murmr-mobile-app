@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:murmr_mobile_app/providers/auth_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-final isLoginViewProvider = NotifierProvider<LoginViewProvider, bool>(LoginViewProvider.new);
+final isLoginViewProvider = NotifierProvider<LoginViewProvider, bool>(
+  LoginViewProvider.new,
+);
+
 /// [Notifier] is the base class for a provider with a mutatable state.
-/// [bool] is the type of state which this notifier changes. 
+/// [bool] is the type of state which this notifier changes.
 class LoginViewProvider extends Notifier<bool> {
   @override
   bool build() => true;
@@ -25,9 +28,7 @@ class LoginViewProvider extends Notifier<bool> {
   void setLoading() {
     state = false;
   }
-
 }
-
 
 class LoginSignupScreen extends ConsumerStatefulWidget {
   const LoginSignupScreen({super.key});
@@ -54,23 +55,36 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    //final theme = Theme.of(context);
+    final theme = shadcn.Theme.of(context);
+    final subtitleStyle = theme.typography.textMuted.copyWith(fontSize: 14);
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            shadcn.Text('Welcome to murmr').h3,
-            SizedBox(height: 4,),
-            shadcn.Text('Actually social media', style: TextStyle(fontSize: 2),).textMuted
-          ],
+        title: shadcn.Text('murmr').mono.h3,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(24),
+          child: Center(
+            child: Text.rich(
+              TextSpan(
+                style: subtitleStyle,
+                children: [
+                  const TextSpan(text: 'Actually '),
+                  const TextSpan(
+                    text: 'social',
+                    style: TextStyle(fontStyle: FontStyle.italic),
+                  ),
+                  const TextSpan(text: '  media'),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
       body: Padding(
         padding: EdgeInsetsGeometry.all(16),
         child: Center(
           child: shadcn.Card(
+            borderWidth: 0,
             child: Padding(
               padding: const EdgeInsets.all(0),
               child: ConstrainedBox(
@@ -80,13 +94,17 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-
                       /// Big logo
-                      Icon(
-                        shadcn.LucideIcons.bird,
-                        size: 240,
+                      // Icon(
+                      //   shadcn.LucideIcons.bird,
+                      //   size: 240,
+                      // ),
+                      Image(
+                        image: AssetImage(
+                          'assets/images/murmr-demo-logo-transparent.png',
+                        ),
                       ),
-                      SizedBox(height: 40,),
+                      SizedBox(height: 40),
 
                       // // QR Code login
                       // shadcn.Button.primary(
@@ -116,28 +134,23 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
                         },
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text('Sign in Manually'),
-                          ],
-                        )
+                          children: [Text('Sign in Manually')],
+                        ),
                       ),
-                      SizedBox(height: 12,),
+                      SizedBox(height: 12),
 
                       // Already have account
                       shadcn.Button(
-                        style: shadcn.ButtonVariance.ghost, 
+                        style: shadcn.ButtonVariance.ghost,
 
                         onPressed: () async {
                           /// Register an account
                           final auth = ref.read(authStateProvider.notifier);
                           await auth.signInWithOIDC(register: true);
-                          
                         },
-                        child: Center(
-                          child: Text('Create Account'),
-                        )
+                        child: Center(child: Text('Create Account')),
                         // implement user registration later
-                      )
+                      ),
                     ],
                   ),
                 ),
@@ -145,7 +158,7 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
             ),
           ),
         ),
-      )
+      ),
     );
   }
 }

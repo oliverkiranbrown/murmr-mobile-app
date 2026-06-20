@@ -44,27 +44,30 @@ class SettingsScreen extends HookConsumerWidget {
                 child: asyncDisplayName.when(
                   data: (displayname) {
                     return Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        aysncProfilePhoto.when(
-                          data: (image) {
-                            return shadcn.Avatar(
-                              initials: displayname != null
-                                  ? displayname[0].toUpperCase()
-                                  : userId![0].toUpperCase(),
-                              provider: image != null
-                                  ? MemoryImage(image.data)
-                                  : null,
-                              size: 90,
-                            );
-                          },
-                          error: (e, _) => Text('Error $e'),
-                          loading: () => CircularProgressIndicator(),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 16),
+                          child: aysncProfilePhoto.when(
+                            data: (image) {
+                              return shadcn.Avatar(
+                                initials: displayname != null
+                                    ? displayname[0].toUpperCase()
+                                    : userId![0].toUpperCase(),
+                                provider: image != null
+                                    ? MemoryImage(image.data)
+                                    : null,
+                                size: 90,
+                              );
+                            },
+                            error: (e, _) => Text('Error $e'),
+                            loading: () => CircularProgressIndicator(),
+                          ),
                         ),
                         SizedBox(width: 16),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               /// Display Name
                               Text(

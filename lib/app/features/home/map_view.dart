@@ -108,9 +108,12 @@ class _MapViewState extends ConsumerState<MapView> {
               children: [
                 TileLayer(
                   urlTemplate:
-                      'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+                      'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
                   userAgentPackageName: 'coop.murmr.mobile',
                   retinaMode: true,
+                  tileProvider: NetworkTileProvider(
+                    cachingProvider: const DisabledMapCachingProvider(),
+                  ),
                 ),
                 MarkerLayer(markers: markers),
               ],

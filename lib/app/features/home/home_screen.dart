@@ -5,6 +5,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:murmr_mobile_app/app/features/home/map_view.dart';
+import 'package:murmr_mobile_app/app/features/home/timeline_view.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
 import 'package:murmr_mobile_app/ui/components/event_card.dart';
 import 'package:murmr_mobile_app/ui/components/invitation_cycler.dart';
@@ -254,7 +255,12 @@ class HomeScreen extends HookConsumerWidget {
                     IconButton(
                       onPressed: () =>
                           ref.read(eventViewProvider.notifier).setMap(),
-                      icon: Icon(shadcn.BootstrapIcons.map),
+                      icon: Icon(
+                        shadcn.BootstrapIcons.map,
+                        color: selectedEventView == EventView.map
+                            ? const Color(0xFFE48A1B)
+                            : null,
+                      ),
                     ),
                     IconButton(
                       onPressed: () {
@@ -264,12 +270,22 @@ class HomeScreen extends HookConsumerWidget {
                             .read(dayProvider.notifier)
                             .setDate(DateTime(now.year, now.month, now.day));
                       },
-                      icon: Icon(shadcn.BootstrapIcons.list),
+                      icon: Icon(
+                        shadcn.BootstrapIcons.list,
+                        color: selectedEventView == EventView.list
+                            ? const Color(0xFFE48A1B)
+                            : null,
+                      ),
                     ),
                     IconButton(
                       onPressed: () =>
                           ref.read(eventViewProvider.notifier).setTimeline(),
-                      icon: Icon(shadcn.BootstrapIcons.clockHistory),
+                      icon: Icon(
+                        shadcn.BootstrapIcons.clockHistory,
+                        color: selectedEventView == EventView.timeline
+                            ? const Color(0xFFE48A1B)
+                            : null,
+                      ),
                     ),
                   ],
                 ),
@@ -307,6 +323,8 @@ class HomeScreen extends HookConsumerWidget {
           Expanded(
             child: selectedEventView == EventView.map
                 ? const MapView()
+                : selectedEventView == EventView.timeline
+                ? const TimelineView()
                 : Stack(
                     fit: StackFit.expand,
                     children: [
