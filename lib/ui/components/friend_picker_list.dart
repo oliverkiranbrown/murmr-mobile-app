@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
@@ -106,19 +107,12 @@ class FriendPickerList extends HookConsumerWidget {
                       final isPhoneOnly = p.matrixUserId == null;
 
                       return ListTile(
-                        leading: asyncPhoto.when(
-                          data: (image) => shadcn.Avatar(
-                            initials: p.displayName.isNotEmpty
-                                ? p.displayName[0].toUpperCase()
-                                : '?',
-                            provider: image != null
-                                ? MemoryImage(image.data)
-                                : null,
-                            size: 50,
-                          ),
-                          error: (e, _) => const Icon(Icons.person),
-                          loading: () =>
-                              const CircularProgressIndicator(strokeWidth: 2),
+                        leading: CachedAvatar(
+                          photo: asyncPhoto,
+                          initials: p.displayName.isNotEmpty
+                              ? p.displayName[0].toUpperCase()
+                              : '?',
+                          size: 50,
                         ),
                         title: Text(p.displayName),
                         subtitle: Text(

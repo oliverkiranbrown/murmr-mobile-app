@@ -5,6 +5,7 @@ import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
 import 'package:murmr_mobile_app/providers/group_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/ui/components/friend_picker_list.dart';
 import 'package:murmr_mobile_app/ui/components/frosted_card.dart';
 import 'package:murmr_mobile_app/utils/friend_group.dart';
@@ -196,22 +197,12 @@ class InviteFriends extends HookConsumerWidget {
                     );
                     return ListTile(
                       dense: true,
-                      leading: asyncPhoto.when(
-                        data: (image) => shadcn.Avatar(
-                          initials: p.displayName.isNotEmpty
-                              ? p.displayName[0].toUpperCase()
-                              : (p.userId ?? '?')[0].toUpperCase(),
-                          provider: image != null
-                              ? MemoryImage(image.data)
-                              : null,
-                          size: 36,
-                        ),
-                        error: (e, _) => const SizedBox(width: 36),
-                        loading: () => const SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
+                      leading: CachedAvatar(
+                        photo: asyncPhoto,
+                        initials: p.displayName.isNotEmpty
+                            ? p.displayName[0].toUpperCase()
+                            : (p.userId ?? '?')[0].toUpperCase(),
+                        size: 36,
                       ),
                       trailing: Tooltip(
                         message: 'Remove',
@@ -316,25 +307,12 @@ class _GroupInviteTile extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            asyncAvatar.when(
-              data: (image) => shadcn.Avatar(
-                initials: group.name.isNotEmpty
-                    ? group.name[0].toUpperCase()
-                    : '?',
-                provider: image != null ? MemoryImage(image.data) : null,
-                size: 40,
-              ),
-              error: (e, _) => shadcn.Avatar(
-                initials: group.name.isNotEmpty
-                    ? group.name[0].toUpperCase()
-                    : '?',
-                size: 40,
-              ),
-              loading: () => const SizedBox(
-                width: 40,
-                height: 40,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+            CachedAvatar(
+              photo: asyncAvatar,
+              initials: group.name.isNotEmpty
+                  ? group.name[0].toUpperCase()
+                  : '?',
+              size: 40,
             ),
             const SizedBox(width: 12),
             Expanded(

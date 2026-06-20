@@ -9,6 +9,7 @@ import 'package:murmr_mobile_app/providers/group_provider.dart';
 import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
 import 'package:murmr_mobile_app/providers/home_providers.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/utils/friend_group.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/utils/time_view.dart';
@@ -231,11 +232,7 @@ class ContactsScreen extends ConsumerWidget {
   /// Opens a bottom-sheet menu with actions for [group].
   ///
   /// Options: "Edit group", "Create event", "View events", "Delete group".
-  void _showGroupMenu(
-    BuildContext context,
-    WidgetRef ref,
-    FriendGroup group,
-  ) {
+  void _showGroupMenu(BuildContext context, WidgetRef ref, FriendGroup group) {
     shadcn.openDrawer(
       context: context,
       builder: (ctx) => _OptionsSheet(
@@ -424,20 +421,15 @@ class _ContactTile extends ConsumerWidget {
     );
 
     return ListTile(
-      leading: asyncProfilePhoto.when(
-        data: (image) => shadcn.Avatar(
-          initials: profile.displayName.isNotEmpty
-              ? profile.displayName[0].toUpperCase()
-              : '?',
-          provider: image != null ? MemoryImage(image.data) : null,
-          size: 50,
-        ),
-        error: (e, _) => Text('Error $e'),
-        loading: () => const CircularProgressIndicator(),
+      leading: CachedAvatar(
+        photo: asyncProfilePhoto,
+        initials: profile.displayName.isNotEmpty
+            ? profile.displayName[0].toUpperCase()
+            : '?',
+        size: 50,
       ),
       title: Text(profile.displayName),
-      subtitle:
-          Text(profile.matrixUserId ?? profile.phoneNumber ?? '').mono,
+      subtitle: Text(profile.matrixUserId ?? profile.phoneNumber ?? '').mono,
       trailing: IconButton(
         icon: const Icon(Icons.more_vert, size: 20),
         onPressed: onMenuTap,
@@ -473,17 +465,10 @@ class _GroupTile extends ConsumerWidget {
     final asyncAvatar = ref.watch(roomAvatarProvider(group.roomId));
 
     return ListTile(
-      leading: asyncAvatar.when(
-        data: (image) => shadcn.Avatar(
-          initials: group.name.isNotEmpty ? group.name[0].toUpperCase() : '?',
-          provider: image != null ? MemoryImage(image.data) : null,
-          size: 50,
-        ),
-        error: (e, _) => shadcn.Avatar(
-          initials: group.name.isNotEmpty ? group.name[0].toUpperCase() : '?',
-          size: 50,
-        ),
-        loading: () => const CircularProgressIndicator(strokeWidth: 2),
+      leading: CachedAvatar(
+        photo: asyncAvatar,
+        initials: group.name.isNotEmpty ? group.name[0].toUpperCase() : '?',
+        size: 50,
       ),
       title: Text(group.name),
       subtitle: Text(subtitle).mono,

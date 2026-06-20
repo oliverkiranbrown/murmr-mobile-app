@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/auth_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import './edit_profile_photo_sheet.dart';
 import 'package:flutter/services.dart';
@@ -13,19 +13,15 @@ class ProfileSettingsScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-
-    final displayname = 
-      ref.watch(userDisplayNameProvider).requireValue 
-      ?? 'No Name Set';
+    final displayname =
+        ref.watch(userDisplayNameProvider).requireValue ?? 'No Name Set';
 
     final userId = ref.watch(userIdProvider) ?? '';
 
     final userProfilePhotoAsync = ref.watch(userProfilePhotoProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: shadcn.Text('Profile').h4,
-      ),
+      appBar: AppBar(title: shadcn.Text('Profile').h4),
       body: shadcn.ShadcnUI(
         child: Padding(
           padding: EdgeInsetsGeometry.all(32),
@@ -34,54 +30,44 @@ class ProfileSettingsScreen extends HookConsumerWidget {
             children: [
               GestureDetector(
                 onTap: () async {
-                  GoRouter.of(context).go('/settings/profile_settings/profile_picture');
+                  GoRouter.of(
+                    context,
+                  ).go('/settings/profile_settings/profile_picture');
                 },
                 child: Center(
-                  child: userProfilePhotoAsync.when(
-                    data: (photo) => shadcn.Avatar(
-                      initials: displayname[0].toUpperCase(),
-                      provider: photo != null
-                        ? MemoryImage(photo.data)
-                        : null,
-                      size: 132,
-                    ),
-                    error: (e, _) { 
-                      return shadcn.Avatar(
-                        initials: displayname[0],
-                        provider: null,
-                        size: 128
-                      );
-                    },
-                    loading: () => CircularProgressIndicator(),
-                  )
-                )
+                  child: CachedAvatar(
+                    photo: userProfilePhotoAsync,
+                    initials: displayname[0].toUpperCase(),
+                    size: 132,
+                  ),
+                ),
               ),
               GestureDetector(
                 onTap: () {
                   // Popup to edit profile pic
                   shadcn.openSheet(
-                    context: context, 
+                    context: context,
                     builder: (context) {
                       // Build the bottom sheet for editing profile photo
                       return buildEditProfilePhotoSheet(context, ref);
-                    }, 
-                    position: shadcn.OverlayPosition.bottom
+                    },
+                    position: shadcn.OverlayPosition.bottom,
                   );
                 },
                 child: shadcn.Button.text(child: Text('Edit')),
               ),
-              SizedBox(height: 32,),
-              
+              SizedBox(height: 32),
+
               /// Display Name
               _inputPopup(
                 label: 'Display name',
                 data: displayname,
                 context: context,
                 ref: ref,
-                sheet: _buildDisplayNameSheet(context, ref, displayname)
+                sheet: _buildDisplayNameSheet(context, ref, displayname),
                 //data: user.displayname ?? 'No Display Name'
               ),
-              SizedBox(height: 32,),
+              SizedBox(height: 32),
 
               /// Username Display
               _inputPopup(
@@ -89,10 +75,10 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                 data: userId,
                 context: context,
                 ref: ref,
-                sheet: null
+                sheet: null,
                 //data: user.displayname ?? 'No Display Name'
               ),
-              SizedBox(height: 32,),
+              SizedBox(height: 32),
 
               /// Display Name
               _inputPopup(
@@ -100,23 +86,23 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                 data: displayname,
                 context: context,
                 ref: ref,
-                sheet: _buildDisplayNameSheet(context, ref, displayname)
+                sheet: _buildDisplayNameSheet(context, ref, displayname),
                 //data: user.displayname ?? 'No Display Name'
               ),
-              SizedBox(height: 32,),
+              SizedBox(height: 32),
             ],
           ),
-        )
-      )
+        ),
+      ),
     );
   }
 
   Widget _inputPopup({
-    required String label, 
+    required String label,
     required String data,
     required BuildContext context,
     required WidgetRef ref,
-    required Widget? sheet
+    required Widget? sheet,
   }) {
     return shadcn.ShadcnUI(
       child: Column(
@@ -124,17 +110,12 @@ class ProfileSettingsScreen extends HookConsumerWidget {
         children: [
           Row(
             children: [
-              SizedBox(width: 16,),
-              Text(
-                label,
-                style: TextStyle(
-                  color: Colors.grey
-                ),
-              ).bold.small,
+              SizedBox(width: 16),
+              Text(label, style: TextStyle(color: Colors.grey)).bold.small,
             ],
           ),
-          SizedBox(height: 8,),
-          
+          SizedBox(height: 8),
+
           // card button
           shadcn.Button(
             style: shadcn.ButtonVariance.card,
@@ -142,30 +123,22 @@ class ProfileSettingsScreen extends HookConsumerWidget {
               // open dialogue sheeet
               if (sheet == null) return;
               shadcn.openSheet(
-                context: context, 
+                context: context,
                 builder: (context) => sheet,
-                position: shadcn.OverlayPosition.bottom
+                position: shadcn.OverlayPosition.bottom,
               );
             },
             child: Row(
               children: [
-                Expanded(
-                  child: Text(
-                    data,
-                    overflow: TextOverflow.ellipsis,
-                  )
-                ),
+                Expanded(child: Text(data, overflow: TextOverflow.ellipsis)),
 
                 // Right Arrow
-                shadcn.Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                )
+                shadcn.Icon(Icons.chevron_right, size: 20),
               ],
-            ), 
-          )
+            ),
+          ),
         ],
-      )
+      ),
     );
   }
 
@@ -173,9 +146,10 @@ class ProfileSettingsScreen extends HookConsumerWidget {
   Widget _buildDisplayNameSheet(
     BuildContext context,
     WidgetRef ref,
-    String initialValue
+    String initialValue,
   ) {
     final controller = TextEditingController(text: initialValue);
+
     /// Avoid a display name that will break screen
     const int maxDisplayNameLength = 15;
     return SafeArea(
@@ -193,7 +167,7 @@ class ProfileSettingsScreen extends HookConsumerWidget {
               children: [
                 shadcn.Button.text(
                   onPressed: () => shadcn.closeSheet(context),
-                  child: Text('Cancel')
+                  child: Text('Cancel'),
                 ),
                 Spacer(),
                 Text('Name').h4,
@@ -202,48 +176,45 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                   onPressed: () async {
                     // logic for updating state based on controller value
                     final value = controller.text.trim();
-                    if (value.isEmpty || value.length > maxDisplayNameLength) return;
+                    if (value.isEmpty || value.length > maxDisplayNameLength)
+                      return;
 
                     // Update state via riverpod notifier
-                    await ref
-                      .read(userDisplayNameProvider.notifier)
-                      .set(value);
+                    await ref.read(userDisplayNameProvider.notifier).set(value);
 
                     shadcn.closeSheet(context);
                   },
+
                   /// TODO: change faded out or not based on if values diff
-                  child: Text('Save')
-                )
+                  child: Text('Save'),
+                ),
               ],
             ),
 
-            SizedBox(height: 32,),
+            SizedBox(height: 32),
 
             // --- Input ---
             shadcn.TextField(
               controller: controller,
               placeholder: Text('Enter your display name'),
               inputFormatters: [
-                LengthLimitingTextInputFormatter(maxDisplayNameLength)
+                LengthLimitingTextInputFormatter(maxDisplayNameLength),
               ],
             ),
 
-            SizedBox(height: 32,),
+            SizedBox(height: 32),
 
             // --- Background text
             Padding(
               padding: EdgeInsetsGeometry.all(16),
               child: Text(
                 'This is the name other users will see',
-                style: TextStyle(
-                  fontSize: 16
-                ),
+                style: TextStyle(fontSize: 16),
               ).muted,
-            )
+            ),
           ],
         ),
-      )
+      ),
     );
   }
 }
-

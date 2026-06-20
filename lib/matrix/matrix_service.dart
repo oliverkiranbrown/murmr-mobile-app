@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
 import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart'; // local storage (cache)
 import 'package:path/path.dart';
 
@@ -35,10 +37,9 @@ class MatrixService {
     _client = Client(
       'murmr_ess',
       database: database,
+
       /// Top-level room types defined here so SDK parses them
-      importantStateEvents: {
-        eventRoomType, relationshipRoomType
-      },
+      importantStateEvents: {eventRoomType, relationshipRoomType},
       // Delegate token refresh to the SDK's sync-lifecycle hook.
       // Called proactively before each /sync (within 1 min of expiry)
       // and reactively on M_UNKNOWN_TOKEN with soft_logout: true.
@@ -71,9 +72,23 @@ class MatrixService {
   }
 
   /// Wrapper to convert db into a MatrixSdkDatabase
+  ///
+  /// Also enables the SDK's built-in disk file cache (media bytes such as
+  /// avatars), stored under the app's support directory. Without
+  /// [fileStorageLocation] set, [Client.database].getFile/storeFile are
+  /// no-ops and every avatar/media fetch hits the server.
   Future<MatrixSdkDatabase> _createMatrixDatabase() async {
     final sqliteDb = await _openDatabase();
-    return MatrixSdkDatabase.init('murmr_matrix_db', database: sqliteDb);
+    final supportDir = await getApplicationSupportDirectory();
+    final mediaDir = Directory(join(supportDir.path, 'matrix_media'));
+    await mediaDir.create(recursive: true);
+    return MatrixSdkDatabase.init(
+      'murmr_matrix_db',
+      database: sqliteDb,
+      fileStorageLocation: mediaDir.uri,
+      deleteFilesAfterDuration: const Duration(days: 30),
+      maxFileSize: 5 * 1024 * 1024,
+    );
   }
 
   /// Check homeserver
@@ -104,6 +119,7 @@ class MatrixService {
       applicationType: OidcApplicationType.native,
       clientInformation: OidcClientInformation(
         clientName: 'murmr',
+
         /// TODO: fill this out with proper info
         clientUri: Uri.parse(clientUri),
         logoUri: Uri.parse(clientUri),
@@ -137,14 +153,16 @@ class MatrixService {
     final error = queryParameters['error'];
     if (error != null) {
       throw Exception(
-          'OIDC error: $error — ${queryParameters['error_description'] ?? 'no description'}');
+        'OIDC error: $error — ${queryParameters['error_description'] ?? 'no description'}',
+      );
     }
 
     final code = queryParameters['code'];
     final state = queryParameters['state'];
     if (code == null || state == null) {
       throw Exception(
-          'OIDC callback missing required parameters (code or state).');
+        'OIDC callback missing required parameters (code or state).',
+      );
     }
 
     /// Now we have code, can just login

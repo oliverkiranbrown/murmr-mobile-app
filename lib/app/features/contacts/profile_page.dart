@@ -4,6 +4,7 @@ import 'package:murmr_mobile_app/app/features/contacts/group_drawer.dart';
 import 'package:murmr_mobile_app/providers/friendship_provider.dart';
 import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
@@ -43,21 +44,10 @@ class ProfilePage extends ConsumerWidget {
                           context,
                         ).go('/contacts/$matrixId/profile_photo_$matrixId')
                       : null,
-                  child: asyncPhoto.when(
-                    data: (image) => shadcn.Avatar(
-                      initials: _initials(profile.displayName),
-                      provider: image != null ? MemoryImage(image.data) : null,
-                      size: 130,
-                    ),
-                    error: (_, _) => shadcn.Avatar(
-                      initials: _initials(profile.displayName),
-                      size: 130,
-                    ),
-                    loading: () => const SizedBox(
-                      width: 130,
-                      height: 130,
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
+                  child: CachedAvatar(
+                    photo: asyncPhoto,
+                    initials: _initials(profile.displayName),
+                    size: 130,
                   ),
                 ),
               ),
@@ -263,9 +253,8 @@ class _RelationshipSection extends ConsumerWidget {
   void _openGroupDrawer(BuildContext context, WidgetRef ref) {
     shadcn.openSheet(
       context: context,
-      builder: (context) => GroupDrawer(
-        initialSelectedIds: {profile.selectionKey},
-      ),
+      builder: (context) =>
+          GroupDrawer(initialSelectedIds: {profile.selectionKey}),
       position: shadcn.OverlayPosition.bottom,
     );
   }
@@ -296,10 +285,7 @@ class _RelationshipSection extends ConsumerWidget {
                     .unfriend();
                 router.pop();
               },
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
             ),
           ],
         ),
@@ -388,9 +374,8 @@ class _InviteNonMatrixContactSection extends ConsumerWidget {
   void _openGroupDrawer(BuildContext context) {
     shadcn.openSheet(
       context: context,
-      builder: (context) => GroupDrawer(
-        initialSelectedIds: {profile.selectionKey},
-      ),
+      builder: (context) =>
+          GroupDrawer(initialSelectedIds: {profile.selectionKey}),
       position: shadcn.OverlayPosition.bottom,
     );
   }
@@ -420,10 +405,7 @@ class _InviteNonMatrixContactSection extends ConsumerWidget {
                     .hide(profile.selectionKey);
                 router.pop();
               },
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
             ),
           ],
         ),

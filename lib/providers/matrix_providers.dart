@@ -42,6 +42,19 @@ final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
   yield* matrix.client.onSync.stream;
 });
 
+/// Emits [userId] whenever an `m.room.member` event for them lands during
+/// sync — i.e. their profile may have changed. Backed by the Matrix SDK's own
+/// profile-cache invalidation signal ([Client.onUserProfileUpdate]), so
+/// avatar/profile providers can refetch only when relevant instead of on
+/// every sync tick.
+final userProfileUpdateProvider = StreamProvider.autoDispose
+    .family<String, String>((ref, userId) async* {
+      final matrix = await ref.watch(matrixServiceProvider.future);
+      yield* matrix.client.onUserProfileUpdate.stream.where(
+        (id) => id == userId,
+      );
+    });
+
 /// Provides the current user's display name, rebuilding on every Matrix sync.
 final userDisplayNameProvider =
     AsyncNotifierProvider.autoDispose<UserDisplayNameNotifier, String?>(
@@ -86,10 +99,10 @@ class UserDisplayNameNotifier extends AsyncNotifier<String?> {
   }
 }
 
-/// Provides the current user's profile photo, hitting the server directly
-/// (bypasses cache) so changes are reflected immediately.
+/// Provides the current user's profile photo, served from the local file
+/// cache when available (see [fetchUserAvatarContent]).
 ///
-/// See also [profilePhotoProvider] for a cached variant keyed by user ID.
+/// See also [profilePhotoProvider] for the equivalent provider for any user.
 final userProfilePhotoProvider =
     AsyncNotifierProvider.autoDispose<UserProfilePhotoNotifier, FileResponse?>(
       UserProfilePhotoNotifier.new,
@@ -98,14 +111,16 @@ final userProfilePhotoProvider =
 class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
   @override
   FutureOr<FileResponse?> build() async {
-    ref.watch(matrixSyncProvider);
-
     final matrix = await ref.watch(matrixServiceProvider.future);
     final userId = matrix.client.userID;
 
     if (userId == null) return null;
 
-    return fetchAvatarContent(matrix.client, userId);
+    // Only refetch when this user's profile actually changes, not on every
+    // sync tick.
+    ref.watch(userProfileUpdateProvider(userId));
+
+    return fetchUserAvatarContent(matrix.client, userId);
   }
 
   /// Updates the current user's profile photo.
@@ -115,6 +130,11 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
   /// upload and profile update in a single SDK call. Updates local state
   /// immediately so the UI reflects the change without waiting for the next sync.
   ///
+  /// Also marks the local profile cache as outdated and pre-warms the file
+  /// cache with the bytes already in hand, so other screens/providers
+  /// showing this user's avatar pick up the change immediately rather than
+  /// waiting on the profile cache's 1-day TTL or a relevant sync event.
+  ///
   /// For room avatars, use [uploadAvatarFile] from `utils/avatar_upload.dart`
   /// instead — it performs the same [MatrixFile]-based upload but returns the
   /// MXC URI so the caller can set `m.room.avatar` via
@@ -123,8 +143,24 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
   /// Throws [MatrixException] if the upload or profile update fails.
   Future<void> set(XFile image) async {
     final matrix = await ref.read(matrixServiceProvider.future);
+    final userId = matrix.client.userID;
     final matrixFile = await xFileToMatrixFile(image);
     await matrix.client.setAvatar(matrixFile);
+
+    if (userId != null) {
+      /// Amazing that SDK supports this functionality - so nice. 
+      await matrix.client.database.markUserProfileAsOutdated(userId);
+      final field = await matrix.client.getProfileField(userId, 'avatar_url');
+      final newUrl = Map.fromEntries(field.entries)['avatar_url'] as String?;
+      if (newUrl != null) {
+        await matrix.client.database.storeFile(
+          Uri.parse(newUrl),
+          matrixFile.bytes,
+          DateTime.now().millisecondsSinceEpoch,
+        );
+      }
+    }
+
     state = AsyncData(
       FileResponse(contentType: image.mimeType, data: matrixFile.bytes),
     );
@@ -157,8 +193,8 @@ class DirectorySearchNotifier extends AsyncNotifier<List<Profile>> {
   }
 }
 
-/// Provides the profile photo for any [userId], served from the local Matrix
-/// cache. Use when immediate freshness is not required.
+/// Provides the profile photo for any [userId], served from the local file
+/// cache when available (see [fetchUserAvatarContent]).
 final profilePhotoProvider = AsyncNotifierProvider.autoDispose
     .family<ProfilePhotoNotifier, FileResponse?, String?>(
       ProfilePhotoNotifier.new,
@@ -170,18 +206,21 @@ class ProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
 
   @override
   FutureOr<FileResponse?> build() async {
-    ref.watch(matrixSyncProvider);
-
     final matrix = await ref.watch(matrixServiceProvider.future);
 
+    final userId = this.userId;
     if (userId == null) return null;
 
-    return fetchCachedAvatarContent(matrix.client, userId!);
+    // Only refetch when this user's profile actually changes, not on every
+    // sync tick.
+    ref.watch(userProfileUpdateProvider(userId));
+
+    return fetchUserAvatarContent(matrix.client, userId);
   }
 }
 
-/// Provides a 40×40 thumbnail of the profile photo for any [userId], hitting
-/// the server directly so changes are reflected immediately.
+/// Provides a 40×40 thumbnail of the profile photo for any [userId], served
+/// from the local file cache when available (see [fetchUserAvatarThumbnail]).
 final profileThumbnailProvider = AsyncNotifierProvider.autoDispose
     .family<ProfileThumbnailNotifier, FileResponse?, String?>(
       ProfileThumbnailNotifier.new,
@@ -193,19 +232,24 @@ class ProfileThumbnailNotifier extends AsyncNotifier<FileResponse?> {
 
   @override
   FutureOr<FileResponse?> build() async {
-    ref.watch(matrixSyncProvider);
-
     final matrix = await ref.watch(matrixServiceProvider.future);
 
+    final userId = this.userId;
     if (userId == null) return null;
 
-    return fetchAvatarThumbnail(matrix.client, userId!, 40, 40);
+    // Only refetch when this user's profile actually changes, not on every
+    // sync tick.
+    ref.watch(userProfileUpdateProvider(userId));
+
+    return fetchUserAvatarThumbnail(matrix.client, userId, 40, 40);
   }
 }
 
 /// Provides a 50×50 thumbnail of the avatar for a Matrix room [roomId],
-/// hitting the server directly so changes via [Room.setAvatar] are reflected
-/// immediately without waiting for the local cache to sync.
+/// served from the local file cache when available (see
+/// [fetchRoomAvatarThumbnail]). The avatar URL itself comes from the room's
+/// already-synced local state ([Room.avatar]), so changes via
+/// [Room.setAvatar] are reflected as soon as that state syncs.
 ///
 /// Returns null while loading or if the room has no avatar.
 ///
@@ -220,11 +264,16 @@ class RoomAvatarNotifier extends AsyncNotifier<FileResponse?> {
 
   @override
   FutureOr<FileResponse?> build() async {
+    // No cheap per-room "did the avatar change" signal exists, so this still
+    // rebuilds on every sync tick — but Room.avatar is a free local read, so
+    // that's no longer the expensive part.
     ref.watch(matrixSyncProvider);
 
     final matrix = await ref.watch(matrixServiceProvider.future);
+    final room = matrix.client.getRoomById(roomId);
+    if (room == null) return null;
 
-    return fetchRoomAvatarThumbnail(matrix.client, roomId, 50, 50);
+    return fetchRoomAvatarThumbnail(room, 50, 50);
   }
 }
 

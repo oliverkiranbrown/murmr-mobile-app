@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:murmr_mobile_app/providers/auth_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -42,25 +43,18 @@ class SettingsScreen extends HookConsumerWidget {
                   GoRouter.of(context).go('/settings/profile_settings');
                 },
                 child: asyncDisplayName.when(
+                  skipLoadingOnReload: true,
                   data: (displayname) {
                     return Row(
                       children: [
                         Padding(
                           padding: const EdgeInsets.only(left: 16),
-                          child: aysncProfilePhoto.when(
-                            data: (image) {
-                              return shadcn.Avatar(
-                                initials: displayname != null
-                                    ? displayname[0].toUpperCase()
-                                    : userId![0].toUpperCase(),
-                                provider: image != null
-                                    ? MemoryImage(image.data)
-                                    : null,
-                                size: 90,
-                              );
-                            },
-                            error: (e, _) => Text('Error $e'),
-                            loading: () => CircularProgressIndicator(),
+                          child: CachedAvatar(
+                            photo: aysncProfilePhoto,
+                            initials: displayname != null
+                                ? displayname[0].toUpperCase()
+                                : userId![0].toUpperCase(),
+                            size: 90,
                           ),
                         ),
                         SizedBox(width: 16),
