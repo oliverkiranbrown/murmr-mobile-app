@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:murmr_mobile_app/providers/friendship_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -27,22 +28,15 @@ Widget buildFriendInviteDrawer(
           mainAxisSize: MainAxisSize.min,
           children: [
             /// Profile Photo
-            /// TODO: Implement DRY!!!!!
             SizedBox(height: 8),
-            asyncProfilePhoto.when(
-              data: (image) {
-                return shadcn.Avatar(
-                  initials: profile.displayName.isNotEmpty
-                      ? profile.displayName[0].toUpperCase()
-                      : userId.isNotEmpty
-                      ? userId[0].toUpperCase()
-                      : '?',
-                  provider: image != null ? MemoryImage(image.data) : null,
-                  size: 130,
-                );
-              },
-              error: (e, _) => Center(child: Text('Error: $e')),
-              loading: () => Center(child: CircularProgressIndicator()),
+            CachedAvatar(
+              photo: asyncProfilePhoto,
+              initials: profile.displayName.isNotEmpty
+                  ? profile.displayName[0].toUpperCase()
+                  : userId.isNotEmpty
+                  ? userId[0].toUpperCase()
+                  : '?',
+              size: 130,
             ),
             SizedBox(height: 12),
 
