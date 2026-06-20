@@ -361,6 +361,15 @@ class MurmrEventActions {
           content: eventWithOrganiser.toJson(),
           stateKey: eventDetailsStateEventType,
         ),
+        // Minimal public-safe projection (title/schedule/location/RSVP count)
+        // for hookshot and the Next.js public-link page — see
+        // eventExternalSummaryStateEventType for why this is data
+        // minimisation, not a hard access boundary.
+        StateEvent(
+          type: eventRoomType,
+          content: eventWithOrganiser.toExternalSummaryJson(),
+          stateKey: eventExternalSummaryStateEventType,
+        ),
         // Grant the hookshot bot power level 50 so it can write state events.
         // state_default is 50 in Matrix defaults, so this is the minimum required.
         // All other power level defaults are preserved explicitly because
@@ -411,6 +420,10 @@ class MurmrEventActions {
   /// [roomId] — the Matrix room ID of the event to update.
   /// [event] — the updated event data to write as a state event.
   ///
+  /// Also refreshes the minimal external summary state event (see
+  /// [eventExternalSummaryStateEventType]) so hookshot/the public-link page
+  /// stay in sync without needing the full event details.
+  ///
   /// Side effect: invalidates [murmrEventsProvider] so the home feed refreshes.
   ///
   /// Throws [MatrixException] if the server rejects the state update.
@@ -423,16 +436,24 @@ class MurmrEventActions {
       eventDetailsStateEventType,
       event.toJson(),
     );
+    await matrix.client.setRoomStateWithKey(
+      roomId,
+      eventRoomType,
+      eventExternalSummaryStateEventType,
+      event.toExternalSummaryJson(),
+    );
 
     ref.invalidate(murmrEventsProvider);
   }
 
-  /// Refreshes the `coop.murmr.event` state event JSON from the current room
-  /// membership state.
+  /// Refreshes the `coop.murmr.event` state event JSON, and its minimal
+  /// external summary counterpart, from the current room membership state.
   ///
   /// Called after any operation that changes room membership (join, leave,
-  /// invite) so the state event — which is read by the Next.js website — stays
-  /// in sync with the authoritative Matrix membership.
+  /// invite) so both state events stay in sync with the authoritative Matrix
+  /// membership. The full details event is for in-app use; the summary event
+  /// is the intentionally-public subset for hookshot/the public-link page —
+  /// see [eventExternalSummaryStateEventType].
   ///
   /// [roomId] — the Matrix room ID to update.
   /// [client] — the Matrix client to use for the state write.
@@ -447,6 +468,12 @@ class MurmrEventActions {
       eventRoomType,
       eventDetailsStateEventType,
       snapshot.toJson(),
+    );
+    await client.setRoomStateWithKey(
+      roomId,
+      eventRoomType,
+      eventExternalSummaryStateEventType,
+      snapshot.toExternalSummaryJson(),
     );
   }
 
@@ -484,6 +511,12 @@ class MurmrEventActions {
       eventRoomType,
       eventDetailsStateEventType,
       snapshot.toJson(),
+    );
+    await matrix.client.setRoomStateWithKey(
+      roomId,
+      eventRoomType,
+      eventExternalSummaryStateEventType,
+      snapshot.toExternalSummaryJson(),
     );
 
     ref.invalidate(murmrEventsProvider);

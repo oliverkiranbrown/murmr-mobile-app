@@ -1,11 +1,11 @@
 # murmr Privacy Policy
 
-**Last updated:** [20/6/26]
+**Last updated:** 20/6/26
 
 If you're reading this, you care about privacy. So do we. murmr is built on [Matrix](https://matrix.org), an open protocol, and run on our own [Element Server Suite](https://element.io/en/server-suite/community) deployment at `murmr.coop` — not a third party's. We won't lock you in, surveil you, or monetise your friendships.
 
 <!-- We should get some kind of email working for the domain! -->
-Questions: **contact@murmr.coop**
+Questions: **contact@murmr.coop** or leave 
 
 ## Current status: closed beta
 
@@ -33,6 +33,12 @@ All of this is stored on our own Matrix homeserver. We don't run analytics, ad t
 **Right now, during closed beta:** group and event data (member lists, descriptions, locations, attendee lists) is stored unencrypted on our server. We can technically read it. It is not exposed to any other server — murmr isn't federated with the wider Matrix network yet.
 
 **Before public launch:** this data will be fully end-to-end encrypted, so we won't be able to read it either. This is a committed roadmap item, not a maybe. Until then, please don't put anything you'd consider sensitive in event or group descriptions.
+
+## Public event links
+
+Creating a public link for an event is opt-in, per event — off by default. If you make one, anyone with the link can see that event's title, time, location, and RSVP count. Not the guest list, not phone numbers.
+
+You have the option to self-host both your matrix backend, and external RSVP service. Self-hosting changes who's running that server, but public links are public links. 
 
 ## Third parties
 

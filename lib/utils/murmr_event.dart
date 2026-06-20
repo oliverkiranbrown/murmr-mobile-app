@@ -219,6 +219,31 @@ class MurmrEvent {
     };
   }
 
+  /// Serialises the intentionally-public subset of this event for external
+  /// (web RSVP / public-link) consumption: title, schedule, location, and an
+  /// aggregate RSVP count — never the invitee, accepted, or declined lists.
+  ///
+  /// Returns a [Map] suitable for [Client.setRoomStateWithKey] at
+  /// [eventExternalSummaryStateEventType]. See that constant's dartdoc for why
+  /// this is a data-minimisation measure rather than a hard access boundary.
+  Map<String, Object?> toExternalSummaryJson() {
+    return {
+      "version": 1,
+      "title": title,
+      "location": location?.toJson(),
+      "startDate": startDate?.millisecondsSinceEpoch,
+      "startTime": startTime == null
+          ? null
+          : {"hour": startTime?.hour, "minute": startTime?.minute},
+      "endDate": endDate?.millisecondsSinceEpoch,
+      "endTime": endTime == null
+          ? null
+          : {"hour": endTime?.hour, "minute": endTime?.minute},
+      "hasEndTime": hasEndTime,
+      "rsvpCount": acceptedUsers.length,
+    };
+  }
+
   /// Get a set of identiy sources for this event, used to render the
   /// send UI with the correct platforms
   Set<MurmrIdentitySource> get identitySources {
