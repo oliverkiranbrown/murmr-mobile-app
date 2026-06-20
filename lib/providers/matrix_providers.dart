@@ -148,6 +148,7 @@ class UserProfilePhotoNotifier extends AsyncNotifier<FileResponse?> {
     await matrix.client.setAvatar(matrixFile);
 
     if (userId != null) {
+      /// Amazing that SDK supports this functionality - so nice. 
       await matrix.client.database.markUserProfileAsOutdated(userId);
       final field = await matrix.client.getProfileField(userId, 'avatar_url');
       final newUrl = Map.fromEntries(field.entries)['avatar_url'] as String?;
