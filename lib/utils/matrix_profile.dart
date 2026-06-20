@@ -2,86 +2,114 @@ import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import 'mxc_to_http.dart';
 
-/// Fetches the avatar [FileResponse] for [userId] by hitting the server
-/// directly via `getProfileField` (bypasses local cache), so changes are
-/// reflected immediately.
-Future<FileResponse?> fetchAvatarContent(Client client, String userId) async {
-  final field = await client.getProfileField(userId, 'avatar_url');
-  final uri = Map.fromEntries(field.entries)['avatar_url'] as String?;
-  if (uri == null) return null;
-  final [serverName, mediaId] = mxcToHttp(uri);
-  return client.getContent(serverName, mediaId);
-}
-
-/// Fetches a thumbnail [FileResponse] for [userId] at [width]×[height] by
-/// hitting the server directly via `getProfileField`.
-Future<FileResponse?> fetchAvatarThumbnail(
+/// Returns cached bytes for [mxcUri] from the SDK's on-disk file cache
+/// ([Client.database].getFile) if present, otherwise downloads via
+/// [download] and writes the result to the cache before returning.
+///
+/// Requires [Client]'s underlying `MatrixSdkDatabase` to have been
+/// constructed with a `fileStorageLocation` (see `MatrixService`); otherwise
+/// every call falls through to [download].
+Future<FileResponse?> _cachedOrDownload(
   Client client,
-  String userId,
-  int width,
-  int height,
+  Uri? mxcUri,
+  Future<FileResponse> Function(String serverName, String mediaId) download,
 ) async {
-  final field = await client.getProfileField(userId, 'avatar_url');
-  final uri = Map.fromEntries(field.entries)['avatar_url'] as String?;
-  if (uri == null) return null;
-  final [serverName, mediaId] = mxcToHttp(uri);
-  return client.getContentThumbnail(serverName, mediaId, width, height);
+  if (mxcUri == null) return null;
+
+  final cached = await client.database.getFile(mxcUri);
+  if (cached != null) return FileResponse(data: cached);
+
+  final [serverName, mediaId] = mxcToHttp(mxcUri.toString());
+  final response = await download(serverName, mediaId);
+  await client.database.storeFile(
+    mxcUri,
+    response.data,
+    DateTime.now().millisecondsSinceEpoch,
+  );
+  return response;
 }
 
-/// Fetches the avatar [FileResponse] for [userId] from the local Matrix cache
-/// via `getUserProfile`. Use when immediate freshness is not required.
-Future<FileResponse?> fetchCachedAvatarContent(
+/// Tags [mxcUri] with [width]/[height] query params so a thumbnail and the
+/// full-size image for the same avatar don't collide in the file cache —
+/// the cache is keyed purely off the URI, which is otherwise identical for
+/// both.
+Uri _thumbnailCacheKey(Uri mxcUri, int width, int height) => mxcUri.replace(
+  queryParameters: {...mxcUri.queryParameters, 'w': '$width', 'h': '$height'},
+);
+
+/// Fetches the avatar [FileResponse] for [userId], serving from the local
+/// file cache when available.
+///
+/// The avatar URL itself comes from [Client.getUserProfile], which is a
+/// persisted, read-through cache (1-day TTL, invalidated immediately when an
+/// `m.room.member` event for [userId] arrives during sync) — so this is
+/// fresh enough without hitting the network on every call.
+Future<FileResponse?> fetchUserAvatarContent(
   Client client,
   String userId,
 ) async {
   final profile = await client.getUserProfile(userId);
   final avatarUrl = profile.avatarUrl;
-  if (avatarUrl == null) return null;
-  final [serverName, mediaId] = mxcToHttp(avatarUrl.toString());
-  return client.getContent(serverName, mediaId);
+  return _cachedOrDownload(
+    client,
+    avatarUrl,
+    (serverName, mediaId) => client.getContent(serverName, mediaId),
+  );
 }
 
-/// Fetches the avatar [FileResponse] for [roomId] by hitting the server
-/// directly via `getRoomStateWithKey` (bypasses local cache), so changes made
-/// via [Room.setAvatar] are reflected immediately without waiting for sync.
+/// Fetches a [width]x[height] thumbnail [FileResponse] for [userId], serving
+/// from the local file cache when available.
 ///
-/// Returns null if the room has no avatar or the state event is not found.
-Future<FileResponse?> fetchRoomAvatarContent(
+/// See [fetchUserAvatarContent] for how the avatar URL is sourced.
+Future<FileResponse?> fetchUserAvatarThumbnail(
   Client client,
-  String roomId,
-) async {
-  try {
-    final content =
-        await client.getRoomStateWithKey(roomId, 'm.room.avatar', '');
-    final uri = content['url'] as String?;
-    if (uri == null) return null;
-    final [serverName, mediaId] = mxcToHttp(uri);
-    return client.getContent(serverName, mediaId);
-  } catch (_) {
-    // M_NOT_FOUND — room has no avatar set.
-    return null;
-  }
-}
-
-/// Fetches a [width]×[height] thumbnail [FileResponse] for [roomId] by
-/// hitting the server directly via `getRoomStateWithKey`.
-///
-/// Returns null if the room has no avatar or the state event is not found.
-Future<FileResponse?> fetchRoomAvatarThumbnail(
-  Client client,
-  String roomId,
+  String userId,
   int width,
   int height,
 ) async {
-  try {
-    final content =
-        await client.getRoomStateWithKey(roomId, 'm.room.avatar', '');
-    final uri = content['url'] as String?;
-    if (uri == null) return null;
-    final [serverName, mediaId] = mxcToHttp(uri);
-    return client.getContentThumbnail(serverName, mediaId, width, height);
-  } catch (_) {
-    // M_NOT_FOUND — room has no avatar set.
-    return null;
-  }
+  final profile = await client.getUserProfile(userId);
+  final avatarUrl = profile.avatarUrl;
+  if (avatarUrl == null) return null;
+  return _cachedOrDownload(
+    client,
+    _thumbnailCacheKey(avatarUrl, width, height),
+    (serverName, mediaId) =>
+        client.getContentThumbnail(serverName, mediaId, width, height),
+  );
+}
+
+/// Fetches the avatar [FileResponse] for [room], serving from the local file
+/// cache when available.
+///
+/// [Room.avatar] reads from already-synced local room state, so this never
+/// hits the network just to find the avatar URL.
+///
+/// Returns null if the room has no avatar set.
+Future<FileResponse?> fetchRoomAvatarContent(Room room) {
+  return _cachedOrDownload(
+    room.client,
+    room.avatar,
+    (serverName, mediaId) => room.client.getContent(serverName, mediaId),
+  );
+}
+
+/// Fetches a [width]x[height] thumbnail [FileResponse] for [room]'s avatar,
+/// serving from the local file cache when available.
+///
+/// See [fetchRoomAvatarContent] for how the avatar URL is sourced.
+///
+/// Returns null if the room has no avatar set.
+Future<FileResponse?> fetchRoomAvatarThumbnail(
+  Room room,
+  int width,
+  int height,
+) {
+  final avatarUrl = room.avatar;
+  if (avatarUrl == null) return Future.value(null);
+  return _cachedOrDownload(
+    room.client,
+    _thumbnailCacheKey(avatarUrl, width, height),
+    (serverName, mediaId) =>
+        room.client.getContentThumbnail(serverName, mediaId, width, height),
+  );
 }
