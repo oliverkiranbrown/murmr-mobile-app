@@ -173,7 +173,7 @@ Non-obvious logic inside function bodies should have a brief inline comment expl
 ## Testing
 
 - Write widget tests for new screens/widgets and unit tests for providers and models.
-- Use `mockito` for mocking the Matrix client in tests.
+- Use `mocktail` for mocking the Matrix client in tests. Prefer the real `Room`/`Client` classes (see `test/mocks/fake_room.dart`'s `RoomBuilder`) over mocking `Room` directly — its getters (`getState`, `getParticipants`) compute derived values from internal state, so mocking them re-implements the SDK's own logic in stubs instead of testing against it.
 - Test files mirror the lib structure: `lib/providers/friendship_provider.dart` → `test/providers/friendship_provider_test.dart`
 
 ## Known Gotchas
