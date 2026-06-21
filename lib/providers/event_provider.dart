@@ -224,6 +224,21 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
     state = state.copyWith(rsvpVisibility: value);
   }
 
+  /// Sets whether this event will have a public, unauthenticated web link.
+  ///
+  /// Only meaningful during event creation, before [MurmrEventActions.sendEvent]
+  /// writes the draft's [MurmrEvent.isPubliclyShared] into `initialState` —
+  /// see [MurmrEvent.toPublicLinkJson]. For an existing event, this flag is
+  /// changed via the standalone `MurmrEventActions.setPublicLinkEnabled` on
+  /// the event's own screen instead, not through this draft.
+  ///
+  /// [value] — `false` (default) keeps the event link-free.
+  ///
+  /// Side effect: updates [state] and triggers a UI rebuild.
+  void setPublicLinkEnabled(bool value) {
+    state = state.copyWith(isPubliclyShared: value);
+  }
+
   /// Reset entire event form
   void reset() {
     state = const MurmrEvent();
@@ -402,6 +417,13 @@ class MurmrEventActions {
             "description":
                 "Seed event. Individual RSVPs are keyed by phone or UUID.",
           },
+        ),
+        // Persist the organiser's "Public link" choice from the creation
+        // drawer — off by default. See eventPublicLinkStateEventType.
+        StateEvent(
+          type: eventRoomType,
+          stateKey: eventPublicLinkStateEventType,
+          content: eventWithOrganiser.toPublicLinkJson(),
         ),
       ],
       invite: matrixInvitees,
@@ -593,6 +615,39 @@ class MurmrEventActions {
     }
 
     await _syncStateEvent(roomId, matrix.client);
+    ref.invalidate(murmrEventsProvider);
+  }
+
+  /// Enables or disables the public, unauthenticated web link for this event.
+  ///
+  /// Writes `{version: 1, enabled: enabled}` to the dedicated
+  /// [eventPublicLinkStateEventType] state event — kept separate from the
+  /// event details and external summary so opting in is independently
+  /// auditable. The murmr-website public event page must refuse to serve
+  /// this event at all while this flag is not `true` (see
+  /// https://github.com/oliverkiranbrown/murmr-website/issues/11).
+  ///
+  /// This is a standalone, immediate-effect write — not routed through the
+  /// edit-draft flow — so a cancelled edit can never leave the organiser
+  /// thinking they changed this when they didn't.
+  ///
+  /// [roomId] — the Matrix room ID of the event.
+  /// [enabled] — whether a public link should be servable for this event.
+  ///
+  /// Side effect: invalidates [murmrEventsProvider] so the UI reflects the
+  /// new state immediately.
+  ///
+  /// Throws [MatrixException] if the server rejects the state update.
+  Future<void> setPublicLinkEnabled(String roomId, bool enabled) async {
+    final matrix = await ref.read(matrixServiceProvider.future);
+
+    await matrix.client.setRoomStateWithKey(
+      roomId,
+      eventRoomType,
+      eventPublicLinkStateEventType,
+      {'version': 1, 'enabled': enabled},
+    );
+
     ref.invalidate(murmrEventsProvider);
   }
 

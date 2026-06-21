@@ -34,3 +34,16 @@ const eventDetailsStateEventType = 'coop.murmr.event.type';
 /// requires encrypting [eventDetailsStateEventType] (see issue #49) so
 /// hookshot lacks the key to decrypt it.
 const eventExternalSummaryStateEventType = 'coop.murmr.event.external_summary';
+
+/// Dedicated state event recording whether the organiser has opted in to a
+/// public, unauthenticated web link for this event.
+///
+/// Deliberately kept as its own state event rather than a field on
+/// [eventExternalSummaryStateEventType], so the act of opting in is
+/// independently auditable from the summary content itself. Content:
+/// `{version: 1, enabled: bool}`.
+///
+/// The murmr-website public event page must treat this flag as the sole
+/// authority for whether to serve this event at all — see
+/// https://github.com/oliverkiranbrown/murmr-website/issues/11.
+const eventPublicLinkStateEventType = 'coop.murmr.event.public_link';

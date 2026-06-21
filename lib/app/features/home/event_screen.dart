@@ -485,6 +485,11 @@ class _ViewBodyState extends State<_ViewBody> {
           const _SectionHeading("Who's Coming?"),
           const SizedBox(height: 16),
           RsvpPillStrip(event: widget.event, canEdit: widget.canEdit),
+
+          if (widget.canEdit) ...[
+            const SizedBox(height: 24),
+            _PublicLinkToggle(roomId: widget.roomId, event: widget.event),
+          ],
         ],
       ),
     );
@@ -600,6 +605,55 @@ class _ViewBodyState extends State<_ViewBody> {
 
     final launched = await canLaunchUrl(uri);
     if (launched) await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+}
+
+/// Creator-only switch controlling whether this event has a public,
+/// unauthenticated web link.
+///
+/// Writes [eventPublicLinkStateEventType] immediately via
+/// [MurmrEventActions.setPublicLinkEnabled] on toggle — a standalone,
+/// immediate-effect action independent of the edit-draft flow.
+///
+/// [roomId] — the Matrix room ID of the event.
+/// [event] — current event data; [MurmrEvent.isPubliclyShared] seeds the
+///   switch's value.
+class _PublicLinkToggle extends ConsumerWidget {
+  const _PublicLinkToggle({required this.roomId, required this.event});
+
+  final String roomId;
+  final MurmrEvent event;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text(
+                'Public link',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+              SizedBox(height: 2),
+              Text(
+                'Anyone with the link can see the title, time, location, '
+                'and RSVP count — not the guest list',
+                style: TextStyle(fontSize: 12, color: Color(0xFF797D86)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        shadcn.Switch(
+          value: event.isPubliclyShared,
+          onChanged: (enabled) => ref
+              .read(murmrEventActionsProvider)
+              .setPublicLinkEnabled(roomId, enabled),
+        ),
+      ],
+    );
   }
 }
 
@@ -792,6 +846,20 @@ class _CreatorBottomBar extends ConsumerWidget {
                   size: shadcn.ButtonSize.large,
                 ),
                 onPressed: () async {
+                  // Never construct or show the share URL while the public
+                  // link is off — see eventPublicLinkStateEventType.
+                  if (!event.isPubliclyShared) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Turn on "Public link" above to share this event.',
+                        ),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                    return;
+                  }
+
                   final url = eventShareUrl(roomId);
 
                   if (!context.mounted) return;

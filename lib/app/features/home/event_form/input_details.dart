@@ -33,6 +33,12 @@ class InputEventDetails extends HookConsumerWidget {
     final descriptionController = useTextEditingController(
       text: draftEvent.description,
     );
+    // Own controller for the "Public link" switch, seeded once from the
+    // draft. Drives the switch directly so it flips the instant it's
+    // tapped, instead of waiting on the eventDraftProvider rebuild that
+    // every other field on this screen also triggers — the notifier call in
+    // onChanged still keeps the draft in sync for sendEvent to read later.
+    final publicLinkEnabled = useState(draftEvent.isPubliclyShared);
 
     return Container(
       constraints: BoxConstraints.expand(
@@ -155,6 +161,51 @@ class InputEventDetails extends HookConsumerWidget {
               ),
             ],
           ),
+
+          // ── Public link ────────────────────────────────────────────────
+          // Create-only: once the event exists, this is changed via the
+          // standalone immediate-effect toggle on the event's own screen
+          // instead (see _PublicLinkToggle in event_screen.dart), not here.
+          if (editRoomId == null) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Public link',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Anyone with the link can see the title, time, '
+                        'location, and RSVP count — not the guest list',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF797D86),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                shadcn.Switch(
+                  value: publicLinkEnabled.value,
+                  onChanged: (value) {
+                    publicLinkEnabled.value = value;
+                    ref
+                        .read(eventDraftProvider.notifier)
+                        .setPublicLinkEnabled(value);
+                  },
+                ),
+              ],
+            ),
+          ],
 
           const SizedBox(height: 24),
 
