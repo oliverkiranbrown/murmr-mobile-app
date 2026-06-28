@@ -44,6 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# CI/CD
+.env
+
 # Claude stuff (trying out for now! Venture into the unknown!)
 #.claude/worktrees 
 #CLAUDE.md
