@@ -1,15 +1,19 @@
 import 'dart:math' as math;
 
-// Toggle this to switch between dev and prod URLs.
-enum _Env { dev, prod }
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-const _kEnv = _Env.dev;
+// Toggle this to switch between DEV and PROD URLs.
+enum _Env { DEV, PROD }
 
-const _kEventBaseUrl = _kEnv == _Env.dev
+final env = dotenv.get("ENVIRONMENT");
+
+final _kEnv = _Env.values.byName(env);
+
+final _kEventBaseUrl = _kEnv == _Env.DEV
     ? 'http://localhost:3000/e'
     : 'https://murmr.coop/e';
 
-const _kEventDisplayUrl = _kEnv == _Env.dev
+final _kEventDisplayUrl = _kEnv == _Env.DEV
     ? 'localhost:3000/e'
     : 'murmr.coop/e';
 

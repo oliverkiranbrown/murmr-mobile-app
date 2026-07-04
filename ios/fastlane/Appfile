@@ -1,0 +1,8 @@
+app_identifier("coop.murmr.app") # The bundle identifier of your app
+apple_id("oliverkiranbrown@gmail.com") # Your Apple Developer Portal username
+
+itc_team_id("129116811") # App Store Connect Team ID
+team_id("YSRCZ772S6") # Developer Portal Team ID
+
+# For more information about the Appfile, see:
+#     https://docs.fastlane.tools/advanced/#appfile

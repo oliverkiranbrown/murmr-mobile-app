@@ -5,6 +5,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
 import 'app/router/router_provider.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Ran flutter_rust_bridge_codegen integrate
 /// https://cjycode.com/flutter_rust_bridge/quickstart
@@ -14,6 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await vod.init();
+  await dotenv.load();
 
   runApp(const ProviderScope(child: MyApp()));
 }
