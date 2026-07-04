@@ -88,7 +88,7 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
             child: Padding(
               padding: const EdgeInsets.all(0),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 365),
+                constraints: const BoxConstraints(maxWidth: 365, maxHeight: 600),
                 child: shadcn.Form(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,10 +101,10 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
                       // ),
                       Image(
                         image: AssetImage(
-                          'assets/images/murmr-demo-logo-transparent.png',
+                          'assets/images/murmr-transparent-1024.png',
                         ),
                       ),
-                      SizedBox(height: 40),
+                      SizedBox(height: 50),
 
                       // // QR Code login
                       // shadcn.Button.primary(

@@ -1,0 +1,46 @@
+name: iOS Beta Release
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+
+jobs:
+  beta:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 'stable'
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Install Ruby gems
+        working-directory: ios
+        run: bundle install
+
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install
+
+      - name: Decode App Store Connect API key
+        working-directory: ios
+        run: echo "${{ secrets.APP_STORE_CONNECT_API_KEY }}" | base64 -d > AuthKey.p8
+
+      - name: Run Fastlane beta lane
+        working-directory: ios
+        run: bundle exec fastlane beta
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_PATH: ${{ github.workspace }}/ios/AuthKey.p8
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+
+      - name: Clean up API key
+        if: always()
+        working-directory: ios
+        run: rm -f AuthKey.p8
