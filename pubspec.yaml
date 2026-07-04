@@ -80,11 +80,16 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
-
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+flutter_launcher_icons:
+  ios: true
+  android: true
+  image_path: "assets/images/murmr-ios-1024.png"
+  remove_alpha_ios: true
 
   # To add assets to your application, add an assets section, like this:
   assets:
