@@ -18,9 +18,11 @@ jobs:
       - name: flutter pub get
         run: flutter pub get
 
-      - name: Install Ruby gems
-        working-directory: ios
-        run: bundle install
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: ios
 
       - name: Install CocoaPods
         working-directory: ios
