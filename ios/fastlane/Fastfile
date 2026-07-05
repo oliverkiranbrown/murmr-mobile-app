@@ -26,7 +26,13 @@ platform :ios do
       in_house: false
     )
 
-    match(type: "appstore", readonly: is_ci, api_key: api_key)
+    match(
+      type: "appstore", 
+      readonly: is_ci, 
+      api_key: api_key,
+      keychain_name: "login.keychain-db",
+      keychain_password: ""
+    )
     increment_build_number(xcodeproj: "Runner.xcodeproj")
     cocoapods(clean_install: true)
     build_app(
