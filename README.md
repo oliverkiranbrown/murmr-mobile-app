@@ -74,9 +74,6 @@ Run the following command, and select "Set the admin status", "Set Password", an
 kubectl exec -n ess -it deploy/ess-matrix-authentication-service -- mas-cli manage register-user
 ```
 
-**Username**: admin
-**Password**: uhOVYueeA9zhYgSG
-
 ## Troubleshooting
 
 You may need to reset the context and restart\
@@ -85,3 +82,18 @@ You may need to reset the context and restart\
 kubectl config get-contexts
 kubectl config use-context rancher-desktop
 ```
+
+More details can be found in [backend repo](https://github.com/oliverkiranbrown/murmr-ess-backend).
+
+## Deployment
+
+We are using `fastlane` to create our deployment pipeline. Once you're ready to push a version into beta testing via TestFlight / Google Play console, you should try to build the app locally first. This will avoid wasting precious compute time with Github actions.
+
+### iOS
+
+On a mac, 
+
+1. From root, `cd` into `ios`.
+2. Run `bundle install` so you can manage your gems (packages on MacOS) efficiently via the `Gemfile`.
+3. Run `bundle exec fastlane beta` to kick of the beta deployment pipeline locally.
+4. Once this has run successfully, commit your changes and `git push`. This will trigger an automated Github actions workflow to deploy the app as a beta release on TestFlight. 

@@ -40,4 +40,15 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
   end
+
+  # Work around a CocoaPods/Xcode bug: the generated embed-frameworks script
+  # resolves a symlinked "installed product" with plain `readlink`, which can
+  # return a relative path and break rsync during archive.
+  # https://github.com/flutter/flutter/issues/123852
+  frameworks_script = File.join(__dir__, 'Pods', 'Target Support Files', 'Pods-Runner', 'Pods-Runner-frameworks.sh')
+  if File.exist?(frameworks_script)
+    contents = File.read(frameworks_script)
+    contents.gsub!('readlink "', 'readlink -f "')
+    File.write(frameworks_script, contents)
+  end
 end

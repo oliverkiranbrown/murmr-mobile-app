@@ -48,6 +48,9 @@ app.*.map.json
 .env
 *.p8
 .appstoreconnect
+*.ipa
+*.dSYM.zip
+*.xcarchive
 
 # Claude stuff (trying out for now! Venture into the unknown!)
 #.claude/worktrees 
