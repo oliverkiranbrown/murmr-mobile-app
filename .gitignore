@@ -51,6 +51,7 @@ app.*.map.json
 *.ipa
 *.dSYM.zip
 *.xcarchive
+ios/fastlane/report.xml
 
 # Claude stuff (trying out for now! Venture into the unknown!)
 #.claude/worktrees 
