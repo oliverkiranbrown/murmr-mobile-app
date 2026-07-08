@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:murmr_mobile_app/providers/auth_provider.dart';
+import 'package:murmr_mobile_app/ui/tokens/colours.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 final isLoginViewProvider = NotifierProvider<LoginViewProvider, bool>(
@@ -58,8 +59,16 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
     final theme = shadcn.Theme.of(context);
     final subtitleStyle = theme.typography.textMuted.copyWith(fontSize: 14);
 
+    // ShadcnApp does not provide a Material Theme, so Material widgets like
+    // Scaffold and AppBar fall back to their own white defaults. Set the
+    // background explicitly so the login screen matches the rest of the app.
+    final bg = AppColours.background;
+
     return Scaffold(
+      backgroundColor: bg,
       appBar: AppBar(
+        backgroundColor: bg,
+        elevation: 0,
         title: shadcn.Text('murmr').mono.h3,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(24),
@@ -80,80 +89,51 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
           ),
         ),
       ),
-      body: Padding(
-        padding: EdgeInsetsGeometry.all(16),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Center(
-          child: shadcn.Card(
-            borderWidth: 0,
-            child: Padding(
-              padding: const EdgeInsets.all(0),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 365, maxHeight: 600),
-                child: shadcn.Form(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      /// Big logo
-                      // Icon(
-                      //   shadcn.LucideIcons.bird,
-                      //   size: 240,
-                      // ),
-                      Image(
-                        image: AssetImage(
-                          'assets/images/murmr-transparent-1024.png',
-                        ),
+          child: ConstrainedBox(
+            // maxHeight removed — SingleChildScrollView makes it unnecessary
+            // and the old 600pt cap was clipping the buttons off-screen.
+            constraints: const BoxConstraints(maxWidth: 365),
+            child: shadcn.Form(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 220,
+                    child: Image(
+                      image: const AssetImage(
+                        'assets/images/murmr-transparent-1024.png',
                       ),
-                      SizedBox(height: 50),
-
-                      // // QR Code login
-                      // shadcn.Button.primary(
-                      //   onPressed: () {
-                      //     /// Do the following (copying element)
-                      //     /// 1. Pull up a draw explaining what's happening
-                      //     /// 2. Link to camera and scan QR code
-                      //   },
-                      //   child: Row(
-                      //     mainAxisAlignment: MainAxisAlignment.center,
-                      //     children: [
-                      //       Icon(Icons.qr_code),
-                      //       SizedBox(width: 8,),
-                      //       Text('Sign in with QR code'),
-                      //     ],
-                      //   )
-                      // ),
-                      // SizedBox(height: 12,),
-
-                      /// Manual login
-                      shadcn.Button.primary(
-                        /// Deep link to MAS login
-                        onPressed: () async {
-                          ///
-                          final auth = ref.read(authStateProvider.notifier);
-                          await auth.signInWithOIDC();
-                        },
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [Text('Sign in Manually')],
-                        ),
-                      ),
-                      SizedBox(height: 12),
-
-                      // Already have account
-                      shadcn.Button(
-                        style: shadcn.ButtonVariance.ghost,
-
-                        onPressed: () async {
-                          /// Register an account
-                          final auth = ref.read(authStateProvider.notifier);
-                          await auth.signInWithOIDC(register: true);
-                        },
-                        child: Center(child: Text('Create Account')),
-                        // implement user registration later
-                      ),
-                    ],
+                      fit: BoxFit.contain,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 40),
+
+                  /// Manual login
+                  shadcn.Button.primary(
+                    onPressed: () async {
+                      final auth = ref.read(authStateProvider.notifier);
+                      await auth.signInWithOIDC();
+                    },
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [Text('Sign in Manually')],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  shadcn.Button(
+                    style: shadcn.ButtonVariance.ghost,
+                    onPressed: () async {
+                      final auth = ref.read(authStateProvider.notifier);
+                      await auth.signInWithOIDC(register: true);
+                    },
+                    child: const Center(child: Text('Create Account')),
+                  ),
+                ],
               ),
             ),
           ),
