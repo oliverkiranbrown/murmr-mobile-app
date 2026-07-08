@@ -85,12 +85,6 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-flutter_launcher_icons:
-  ios: true
-  android: true
-  image_path: "assets/images/murmr-ios-1024.png"
-  remove_alpha_ios: true
-
   # To add assets to your application, add an assets section, like this:
   assets:
     - .env
@@ -127,12 +121,18 @@ flutter_launcher_icons:
         - asset: assets/fonts/HedvigLettersSans-Regular.ttf
           weight: 400
     - family: serif
-      fonts: 
+      fonts:
         - asset: assets/fonts/HedvigLettersSerif_14pt-Regular.ttf
           weight: 400
         - asset: assets/fonts/HedvigLettersSerif_18pt-Regular.ttf
           weight: 600
     - family: monospace
-      fonts: 
+      fonts:
         - asset: assets/fonts/SpaceMono-Regular.ttf
           weight: 400
+
+flutter_launcher_icons:
+  ios: true
+  android: true
+  image_path: "assets/images/murmr-ios-1024.png"
+  remove_alpha_ios: true

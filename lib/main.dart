@@ -15,7 +15,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await vod.init();
-  await dotenv.load();
+
+  // .env is gitignored; release builds may not bundle it. A missing file
+  // must not crash the app — event_share.dart falls back to PROD URLs.
+  try {
+    await dotenv.load();
+  } catch (_) {}
 
   runApp(const ProviderScope(child: MyApp()));
 }
@@ -26,8 +31,7 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    /// Make the connection to ESS
-    final matrix = ref.read(matrixServiceProvider);
+    final matrix = ref.watch(matrixServiceProvider);
     final router = ref.watch(routerProvider);
 
     return matrix.when(

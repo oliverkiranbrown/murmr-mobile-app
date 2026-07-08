@@ -5,7 +5,8 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 // Toggle this to switch between DEV and PROD URLs.
 enum _Env { DEV, PROD }
 
-final env = dotenv.get("ENVIRONMENT");
+// Default to PROD so release builds without a .env file use the live URLs.
+final env = dotenv.get("ENVIRONMENT", fallback: "PROD");
 
 final _kEnv = _Env.values.byName(env);
 
