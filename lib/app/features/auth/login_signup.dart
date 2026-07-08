@@ -1,8 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:murmr_mobile_app/providers/auth_provider.dart';
-import 'package:murmr_mobile_app/ui/tokens/colours.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 final isLoginViewProvider = NotifierProvider<LoginViewProvider, bool>(
   LoginViewProvider.new,
@@ -43,60 +41,56 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
   void initState() {
     super.initState();
     ref.listenManual(authStateProvider, (previous, next) {
-      if (next is AsyncError) {
+      if (next is AsyncError && mounted) {
         final msg = next.error is Exception
             ? next.error.toString().replaceFirst('Exception: ', '')
             : 'Sign in failed. Please try again.';
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(msg)));
+        // Use shadcn toast — ScaffoldMessenger is not available in ShadcnApp.
+        showToast(
+          context: context,
+          builder: (context, overlay) => Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Text(msg),
+            ),
+          ),
+        );
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = shadcn.Theme.of(context);
+    final theme = Theme.of(context);
     final subtitleStyle = theme.typography.textMuted.copyWith(fontSize: 14);
 
-    // ShadcnApp does not provide a Material Theme, so Material widgets like
-    // Scaffold and AppBar fall back to their own white defaults. Set the
-    // background explicitly so the login screen matches the rest of the app.
-    final bg = AppColours.background;
-
+    // shadcn Scaffold + AppBar inherit the ShadcnApp theme automatically,
+    // so the background and header colour match the rest of the app.
     return Scaffold(
-      backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: bg,
-        elevation: 0,
-        title: shadcn.Text('murmr').mono.h3,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(24),
-          child: Center(
-            child: Text.rich(
-              TextSpan(
-                style: subtitleStyle,
-                children: [
-                  const TextSpan(text: 'Actually '),
-                  const TextSpan(
-                    text: 'social',
-                    style: TextStyle(fontStyle: FontStyle.italic),
-                  ),
-                  const TextSpan(text: '  media'),
-                ],
-              ),
+      headers: [
+        AppBar(
+          title: Text('murmr').mono.h3,
+          subtitle: Text.rich(
+            TextSpan(
+              style: subtitleStyle,
+              children: [
+                const TextSpan(text: 'Actually '),
+                const TextSpan(
+                  text: 'social',
+                  style: TextStyle(fontStyle: FontStyle.italic),
+                ),
+                const TextSpan(text: '  media'),
+              ],
             ),
           ),
         ),
-      ),
-      body: SingleChildScrollView(
+      ],
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Center(
           child: ConstrainedBox(
-            // maxHeight removed — SingleChildScrollView makes it unnecessary
-            // and the old 600pt cap was clipping the buttons off-screen.
             constraints: const BoxConstraints(maxWidth: 365),
-            child: shadcn.Form(
+            child: Form(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -111,9 +105,7 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
                     ),
                   ),
                   const SizedBox(height: 40),
-
-                  /// Manual login
-                  shadcn.Button.primary(
+                  Button.primary(
                     onPressed: () async {
                       final auth = ref.read(authStateProvider.notifier);
                       await auth.signInWithOIDC();
@@ -124,9 +116,8 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-
-                  shadcn.Button(
-                    style: shadcn.ButtonVariance.ghost,
+                  Button(
+                    style: ButtonVariance.ghost,
                     onPressed: () async {
                       final auth = ref.read(authStateProvider.notifier);
                       await auth.signInWithOIDC(register: true);
