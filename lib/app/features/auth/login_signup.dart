@@ -64,12 +64,20 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
     final theme = Theme.of(context);
     final subtitleStyle = theme.typography.textMuted.copyWith(fontSize: 14);
 
+    // The router redirects here while authStateProvider is still resolving
+    // (initial app boot, or an in-flight OIDC sign-in), so this is also the
+    // app's de facto splash screen. Show a spinner instead of the full form
+    // so it reads as "loading" rather than a frozen login screen.
+    if (ref.watch(authStateProvider).isLoading) {
+      return const Scaffold(child: Center(child: CircularProgressIndicator()));
+    }
+
     // shadcn Scaffold + AppBar inherit the ShadcnApp theme automatically,
     // so the background and header colour match the rest of the app.
     return Scaffold(
       headers: [
         AppBar(
-          title: Text('murmr').mono.h3,
+          title: Text('murmr').mono.h3.center(),
           subtitle: Text.rich(
             TextSpan(
               style: subtitleStyle,
@@ -82,53 +90,83 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> {
                 const TextSpan(text: '  media'),
               ],
             ),
-          ),
+          ).center(),
         ),
       ],
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 365),
-            child: Form(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: 220,
-                    child: Image(
-                      image: const AssetImage(
-                        'assets/images/murmr-transparent-1024.png',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: ConstrainedBox(
+              // Forces the column below to fill the viewport so the Spacer can
+              // push the buttons toward the bottom, like a typical login screen,
+              // while still allowing the content to scroll on very small screens.
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 365),
+                    child: Form(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Spacer(flex: 2),
+                          SizedBox(
+                            height: 220,
+                            child: Image(
+                              image: const AssetImage(
+                                'assets/images/murmr-transparent-1024.png',
+                              ),
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                          const Spacer(flex: 3),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 32,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Button.primary(
+                                  onPressed: () async {
+                                    final auth = ref.read(
+                                      authStateProvider.notifier,
+                                    );
+                                    await auth.signInWithOIDC();
+                                  },
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [Text('Sign in Manually')],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Button(
+                                  style: ButtonVariance.ghost,
+                                  onPressed: () async {
+                                    final auth = ref.read(
+                                      authStateProvider.notifier,
+                                    );
+                                    await auth.signInWithOIDC(register: true);
+                                  },
+                                  child: const Center(
+                                    child: Text('Create Account'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                       ),
-                      fit: BoxFit.contain,
                     ),
                   ),
-                  const SizedBox(height: 40),
-                  Button.primary(
-                    onPressed: () async {
-                      final auth = ref.read(authStateProvider.notifier);
-                      await auth.signInWithOIDC();
-                    },
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [Text('Sign in Manually')],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Button(
-                    style: ButtonVariance.ghost,
-                    onPressed: () async {
-                      final auth = ref.read(authStateProvider.notifier);
-                      await auth.signInWithOIDC(register: true);
-                    },
-                    child: const Center(child: Text('Create Account')),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
