@@ -59,7 +59,7 @@ class InviteFriends extends HookConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Header ─────────────────────────────────────────────────
+          // ── Header ────────────────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Row(
@@ -100,7 +100,7 @@ class InviteFriends extends HookConsumerWidget {
             ),
           ),
 
-          // ── Groups section ──────────────────────────────────────────
+          // ── Groups section ────────────────────────────────────────────────────────
           if (groups.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 0, 6),
@@ -134,7 +134,7 @@ class InviteFriends extends HookConsumerWidget {
             const SizedBox(height: 12),
           ],
 
-          // ── Friends section ─────────────────────────────────────────
+          // ── Friends section ────────────────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 0, 6),
             child: Text(
@@ -157,9 +157,23 @@ class InviteFriends extends HookConsumerWidget {
                   onToggle: notifier.toggleInvite,
                 ),
                 error: (e, _) => Center(
-                  child: Text(
-                    'Error: $e',
-                    style: const TextStyle(color: Color(0xFF18191B)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.people_outline,
+                        size: 40,
+                        color: Color(0xFF18191B).withValues(alpha: 0.3),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Could not load contacts',
+                        style: TextStyle(
+                          color: Color(0xFF18191B).withValues(alpha: 0.6),
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -171,10 +185,10 @@ class InviteFriends extends HookConsumerWidget {
           Divider(color: Color(0xFF18191B).withValues(alpha: 0.2)),
           const SizedBox(height: 12),
 
-          // ── Invitees summary ────────────────────────────────────────
+          // ── Invitees summary ───────────────────────────────────────────────────────
           Center(
             child: Text(
-              'Invitees (${invitedUsers.length})',
+              'Invitees (\${invitedUsers.length})',
               style: TextStyle(
                 color: Color(0xFF18191B).withValues(alpha: 0.7),
                 fontSize: 13,
@@ -228,7 +242,7 @@ class InviteFriends extends HookConsumerWidget {
 
           const SizedBox(height: 16),
 
-          // ── Confirm button ──────────────────────────────────────────
+          // ── Confirm button ───────────────────────────────────────────────────────
           SafeArea(
             top: false,
             child: SizedBox(

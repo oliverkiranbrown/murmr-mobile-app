@@ -69,6 +69,9 @@ class LocationPicker extends HookConsumerWidget {
               child: shadcn.TextField(
                 controller: controller,
                 placeholder: const Text('Event location'),
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.search,
                 onChanged: (query) {
                   showDropdown.value = query.isNotEmpty;
                   ref.read(eventLocationSearchProvider.notifier).search(query);

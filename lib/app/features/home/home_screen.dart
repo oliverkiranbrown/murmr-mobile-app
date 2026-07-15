@@ -1,5 +1,6 @@
 // Need material here because shadcn port doesn't support floating buttons.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -16,7 +17,7 @@ import '../../../utils/murmr_event.dart';
 import '../../../utils/time_view.dart';
 import '../../../providers/home_providers.dart';
 
-// ── Flat-list item types ──────────────────────────────────────────────────────
+// ── Flat-list item types ────────────────────────────────────────────────────────────────────────────────
 
 /// Base type for items in the home feed flat list.
 sealed class _HomeItem {}
@@ -42,7 +43,7 @@ final class _EventCardItem extends _HomeItem {
   final bool hasAccepted;
 }
 
-// ── Period filter helpers ─────────────────────────────────────────────────────
+// ── Period filter helpers ────────────────────────────────────────────────────────────────────────────
 
 /// Returns true if [event]'s startDate falls within the period defined by
 /// [selected] and [view].
@@ -96,7 +97,7 @@ bool _isPastPeriod(DateTime selected, TimeView view) {
   }
 }
 
-// ── Grouping helper ───────────────────────────────────────────────────────────
+// ── Grouping helper ────────────────────────────────────────────────────────────────────────────────
 
 /// Builds a flat list of [_HomeItem]s filtered to the selected period and
 /// grouped by calendar day.
@@ -148,7 +149,7 @@ List<_HomeItem> _buildFlatList(
   return result;
 }
 
-// ── HomeScreen ────────────────────────────────────────────────────────────────
+// ── HomeScreen ─────────────────────────────────────────────────────────────────────────────────
 
 /// The main feed screen showing murmr events for the selected time period.
 ///
@@ -173,7 +174,7 @@ class HomeScreen extends HookConsumerWidget {
     final scrollController = useScrollController();
     final isPastPeriod = _isPastPeriod(selectedDate, selectedTimeView);
 
-    // ── Navigation ────────────────────────────────────────────────────────────
+    // ── Navigation ────────────────────────────────────────────────────────────────────────────────
 
     /// Advances [selectedDate] by one period and scrolls the list back to top.
     void scrollToNext() {
@@ -199,7 +200,7 @@ class HomeScreen extends HookConsumerWidget {
       if (scrollController.hasClients) scrollController.jumpTo(0);
     }
 
-    // ── Scaffold ──────────────────────────────────────────────────────────────
+    // ── Scaffold ────────────────────────────────────────────────────────────────────────────────
 
     return Scaffold(
       appBar: AppBar(
@@ -296,7 +297,7 @@ class HomeScreen extends HookConsumerWidget {
         ),
       ),
 
-      // ── Body ────────────────────────────────────────────────────────────────
+      // ── Body ────────────────────────────────────────────────────────────────────────────
       body: Column(
         children: [
           // Filter banner — shown when navigating from contacts/groups.
@@ -353,66 +354,125 @@ class HomeScreen extends HookConsumerWidget {
                           );
 
                           if (flatList.isEmpty) {
-                            return InvitationCycler(
-                              key: ValueKey(selectedDate),
-                              phrases:
-                                  invitationPhrases[(
-                                    selectedTimeView,
-                                    isPastPeriod,
-                                  )] ??
-                                  [],
-                              quotes: communityQuotes,
+                            return RefreshIndicator(
+                              onRefresh: () async =>
+                                  ref.invalidate(murmrEventsProvider),
+                              child: SingleChildScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                child: SizedBox(
+                                  height: 300,
+                                  child: InvitationCycler(
+                                    key: ValueKey(selectedDate),
+                                    phrases:
+                                        invitationPhrases[(
+                                          selectedTimeView,
+                                          isPastPeriod,
+                                        )] ??
+                                        [],
+                                    quotes: communityQuotes,
+                                  ),
+                                ),
+                              ),
                             );
                           }
 
-                          return ListView.builder(
-                            controller: scrollController,
-                            itemCount: flatList.length,
-                            itemBuilder: (context, index) {
-                              final item = flatList[index];
-                              return switch (item) {
-                                _SectionHeaderItem() => _SectionDivider(
-                                  key: sectionKeys[item.bucketDate],
-                                  label: item.label,
-                                ),
-                                _EventCardItem() => Opacity(
-                                  opacity: isPastPeriod ? 0.5 : 1.0,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(6),
-                                      onTap: () => context.push(
-                                        '/event',
-                                        extra: (
-                                          roomId: item.roomId,
+                          return RefreshIndicator(
+                            onRefresh: () async =>
+                                ref.invalidate(murmrEventsProvider),
+                            child: ListView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              controller: scrollController,
+                              itemCount: flatList.length,
+                              itemBuilder: (context, index) {
+                                final item = flatList[index];
+                                return switch (item) {
+                                  _SectionHeaderItem() => _SectionDivider(
+                                    key: sectionKeys[item.bucketDate],
+                                    label: item.label,
+                                  ),
+                                  _EventCardItem() => Opacity(
+                                    opacity: isPastPeriod ? 0.5 : 1.0,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(6),
+                                        onTap: () => context.push(
+                                          '/event',
+                                          extra: (
+                                            roomId: item.roomId,
+                                            event: item.event,
+                                            canEdit: item.canEdit,
+                                            hasAccepted: item.hasAccepted,
+                                          ),
+                                        ),
+                                        child: MurmrEventCard(
                                           event: item.event,
                                           canEdit: item.canEdit,
                                           hasAccepted: item.hasAccepted,
+                                          selectedDate: selectedDate,
+                                          onAccept: () {
+                                            HapticFeedback.mediumImpact();
+                                            ref
+                                                .read(murmrEventActionsProvider)
+                                                .acceptEvent(item.roomId);
+                                          },
+                                          onDecline: () {
+                                            HapticFeedback.lightImpact();
+                                            ref
+                                                .read(murmrEventActionsProvider)
+                                                .declineEvent(item.roomId);
+                                          },
                                         ),
-                                      ),
-                                      child: MurmrEventCard(
-                                        event: item.event,
-                                        canEdit: item.canEdit,
-                                        hasAccepted: item.hasAccepted,
-                                        selectedDate: selectedDate,
-                                        onAccept: () => ref
-                                            .read(murmrEventActionsProvider)
-                                            .acceptEvent(item.roomId),
-                                        onDecline: () => ref
-                                            .read(murmrEventActionsProvider)
-                                            .declineEvent(item.roomId),
                                       ),
                                     ),
                                   ),
-                                ),
-                              };
-                            },
+                                };
+                              },
+                            ),
                           );
                         },
-                        error: (e, st) => Center(child: Text('Error: $e')),
+                        error: (e, st) => RefreshIndicator(
+                          onRefresh: () async =>
+                              ref.invalidate(murmrEventsProvider),
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: SizedBox(
+                              height: 300,
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.cloud_off_outlined,
+                                      size: 48,
+                                      color: Colors.grey[400],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Could not load events',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey[600],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Pull down to try again',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.grey[400],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                         loading: () =>
                             const Center(child: CircularProgressIndicator()),
                       ),
@@ -443,7 +503,7 @@ class HomeScreen extends HookConsumerWidget {
   }
 }
 
-// ── Section divider widget ────────────────────────────────────────────────────
+// ── Section divider widget ────────────────────────────────────────────────────────────────────────────
 
 /// A subtle horizontal rule with a centred label used to separate event groups.
 ///
@@ -482,7 +542,7 @@ class _SectionDivider extends StatelessWidget {
   }
 }
 
-// ── Past-period stripe overlay ────────────────────────────────────────────────
+// ── Past-period stripe overlay ─────────────────────────────────────────────────────────────────────
 
 /// Paints 45-degree diagonal grey stripes across the full canvas area.
 ///
