@@ -308,9 +308,6 @@ class _ViewBodyState extends State<_ViewBody> {
 
   @override
   Widget build(BuildContext context) {
-    print(
-      'Rendering view body for event with ${widget.event.invitedUsers.length} invitees',
-    );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 40, 24, 48),
       child: Column(
@@ -701,6 +698,8 @@ class _EditBody extends HookConsumerWidget {
             placeholder: const Text('Event title'),
             controller: titleController,
             onChanged: notifier.setTitle,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
           ),
 
           const SizedBox(height: 12),

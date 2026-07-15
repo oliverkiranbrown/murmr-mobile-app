@@ -40,7 +40,10 @@ class InputEventDetails extends HookConsumerWidget {
     // onChanged still keeps the draft in sync for sendEvent to read later.
     final publicLinkEnabled = useState(draftEvent.isPubliclyShared);
 
-    return Container(
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: Container(
       constraints: BoxConstraints.expand(
         height: MediaQuery.sizeOf(context).height,
       ),
@@ -77,6 +80,7 @@ class InputEventDetails extends HookConsumerWidget {
                 ref.read(eventDraftProvider.notifier).setTitle(value),
             textAlign: TextAlign.center,
             textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
             style: const TextStyle(
               color: Color(0xFF18191B),
               fontSize: 26,
@@ -251,6 +255,7 @@ class InputEventDetails extends HookConsumerWidget {
             ),
         ],
       ),
+    ),
     );
   }
 }
