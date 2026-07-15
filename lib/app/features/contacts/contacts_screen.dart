@@ -112,45 +112,123 @@ class ContactsScreen extends ConsumerWidget {
             }
 
             if (items.isEmpty) {
-              return const Center(child: Text('No contacts yet.'));
+              return RefreshIndicator(
+                onRefresh: () async => ref.invalidate(contactsProvider),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: 400,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.people_outline,
+                            size: 56,
+                            color: Colors.grey[300],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No contacts yet',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Search for friends to add them',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[400],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
             }
 
-            return ListView.builder(
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final item = items[index];
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(contactsProvider),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final item = items[index];
 
-                // --- Section header ---
-                if (item is String) {
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: shadcn.Text(item).muted.small.mono,
+                  // --- Section header ---
+                  if (item is String) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                      child: shadcn.Text(item).muted.small.mono,
+                    );
+                  }
+
+                  // --- Group tile ---
+                  if (item is FriendGroup) {
+                    return _GroupTile(
+                      group: item,
+                      onTap: () => _showGroupMenu(context, ref, item),
+                      onLongPress: () => _confirmDeleteGroup(context, ref, item),
+                    );
+                  }
+
+                  // --- Contact (MurmrProfile) tile ---
+                  final p = item as MurmrProfile;
+                  return _ContactTile(
+                    profile: p,
+                    onTap: () => GoRouter.of(context).go(
+                      '/contacts/\${Uri.encodeComponent(p.matrixUserId ?? p.phoneNumber ?? p.displayName)}',
+                      extra: p,
+                    ),
+                    onMenuTap: () => _showContactMenu(context, ref, p),
                   );
-                }
-
-                // --- Group tile ---
-                if (item is FriendGroup) {
-                  return _GroupTile(
-                    group: item,
-                    onTap: () => _showGroupMenu(context, ref, item),
-                    onLongPress: () => _confirmDeleteGroup(context, ref, item),
-                  );
-                }
-
-                // --- Contact (MurmrProfile) tile ---
-                final p = item as MurmrProfile;
-                return _ContactTile(
-                  profile: p,
-                  onTap: () => GoRouter.of(context).go(
-                    '/contacts/${Uri.encodeComponent(p.matrixUserId ?? p.phoneNumber ?? p.displayName)}',
-                    extra: p,
-                  ),
-                  onMenuTap: () => _showContactMenu(context, ref, p),
-                );
-              },
+                },
+              ),
             );
           },
-          error: (err, stack) => Center(child: Text('Error: $err')),
+          error: (err, stack) => RefreshIndicator(
+            onRefresh: () async => ref.invalidate(contactsProvider),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: 400,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.cloud_off_outlined,
+                        size: 48,
+                        color: Colors.grey[400],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Could not load contacts',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Pull down to try again',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey[400],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           loading: () => const Center(child: CircularProgressIndicator()),
         ),
       ),
@@ -187,7 +265,7 @@ class ContactsScreen extends ConsumerWidget {
             onTap: () {
               shadcn.closeDrawer(ctx);
               GoRouter.of(context).go(
-                '/contacts/${Uri.encodeComponent(profile.matrixUserId ?? profile.phoneNumber ?? profile.displayName)}',
+                '/contacts/\${Uri.encodeComponent(profile.matrixUserId ?? profile.phoneNumber ?? profile.displayName)}',
                 extra: profile,
               );
             },
@@ -329,7 +407,7 @@ class ContactsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => shadcn.ShadcnUI(
         child: shadcn.AlertDialog(
-          title: Text('Remove ${profile.displayName}?'),
+          title: Text('Remove \${profile.displayName}?'),
           content: const Text('This will end your friendship.'),
           actions: [
             TextButton(
@@ -370,7 +448,7 @@ class ContactsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => shadcn.ShadcnUI(
         child: shadcn.AlertDialog(
-          title: Text('Delete "${group.name}"?'),
+          title: Text('Delete "\${group.name}"?'),
           content: const Text(
             'This will remove the group. Your friendships are not affected.',
           ),

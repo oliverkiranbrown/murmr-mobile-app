@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/contacts/requests_screen.dart';
@@ -63,37 +64,40 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/search',
-                builder: (context, state) => SearchScreen(),
+                pageBuilder: (context, state) =>
+                    CupertinoPage(child: SearchScreen()),
                 routes: [
                   // profiles under search screen
                   GoRoute(
                     path: '/:userId',
-                    builder: (context, state) {
+                    pageBuilder: (context, state) {
                       final extra = state.extra;
-                      if (extra is MurmrProfile) {
-                        return ProfilePage(profile: extra);
-                      }
-                      final userId = state.pathParameters['userId']!;
-                      return ProfilePage(
-                        profile: MurmrProfile(
-                          identities: [
-                            MurmrIdentity(
-                              source: MurmrIdentitySource.matrix,
-                              matrixUserId: userId,
-                              displayName: userId,
-                              rsvpStatus: RsvpStatus.pending,
-                            ),
-                          ],
-                        ),
-                      );
+                      final page = extra is MurmrProfile
+                          ? ProfilePage(profile: extra)
+                          : ProfilePage(
+                              profile: MurmrProfile(
+                                identities: [
+                                  MurmrIdentity(
+                                    source: MurmrIdentitySource.matrix,
+                                    matrixUserId:
+                                        state.pathParameters['userId']!,
+                                    displayName:
+                                        state.pathParameters['userId']!,
+                                    rsvpStatus: RsvpStatus.pending,
+                                  ),
+                                ],
+                              ),
+                            );
+                      return CupertinoPage(child: page);
                     },
                     routes: [
                       GoRoute(
                         path: '/profile_photo_:userId',
-                        builder: (context, state) {
-                          final userId = state.pathParameters['userId']!;
-                          return ProfilePicturePage(userId: userId);
-                        },
+                        pageBuilder: (context, state) => CupertinoPage(
+                          child: ProfilePicturePage(
+                            userId: state.pathParameters['userId']!,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -101,71 +105,74 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/requests',
-                builder: (context, state) => RequestsScreen(),
+                pageBuilder: (context, state) =>
+                    CupertinoPage(child: RequestsScreen()),
                 routes: [
                   // Profile screen from requests
                   GoRoute(
                     path: '/:userId',
-                    builder: (context, state) {
+                    pageBuilder: (context, state) {
                       final extra = state.extra;
-                      if (extra is MurmrProfile) {
-                        return ProfilePage(profile: extra);
-                      }
-                      final userId = state.pathParameters['userId']!;
-                      return ProfilePage(
-                        profile: MurmrProfile(
-                          identities: [
-                            MurmrIdentity(
-                              source: MurmrIdentitySource.matrix,
-                              matrixUserId: userId,
-                              displayName: userId,
-                              rsvpStatus: RsvpStatus.pending,
-                            ),
-                          ],
-                        ),
-                      );
+                      final page = extra is MurmrProfile
+                          ? ProfilePage(profile: extra)
+                          : ProfilePage(
+                              profile: MurmrProfile(
+                                identities: [
+                                  MurmrIdentity(
+                                    source: MurmrIdentitySource.matrix,
+                                    matrixUserId:
+                                        state.pathParameters['userId']!,
+                                    displayName:
+                                        state.pathParameters['userId']!,
+                                    rsvpStatus: RsvpStatus.pending,
+                                  ),
+                                ],
+                              ),
+                            );
+                      return CupertinoPage(child: page);
                     },
                     routes: [
                       GoRoute(
                         path: '/profile_photo_:userId',
-                        builder: (context, state) {
-                          final userId = state.pathParameters['userId']!;
-                          return ProfilePicturePage(userId: userId);
-                        },
+                        pageBuilder: (context, state) => CupertinoPage(
+                          child: ProfilePicturePage(
+                            userId: state.pathParameters['userId']!,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
-              // Clicking on a user profile
+              // Clicking on a user profile from contacts list
               GoRoute(
                 path: '/:userId',
-                builder: (context, state) {
+                pageBuilder: (context, state) {
                   final extra = state.extra;
-                  if (extra is MurmrProfile) {
-                    return ProfilePage(profile: extra);
-                  }
-                  final userId = state.pathParameters['userId']!;
-                  return ProfilePage(
-                    profile: MurmrProfile(
-                      identities: [
-                        MurmrIdentity(
-                          source: MurmrIdentitySource.matrix,
-                          matrixUserId: userId,
-                          displayName: userId,
-                          rsvpStatus: RsvpStatus.pending,
-                        ),
-                      ],
-                    ),
-                  );
+                  final page = extra is MurmrProfile
+                      ? ProfilePage(profile: extra)
+                      : ProfilePage(
+                          profile: MurmrProfile(
+                            identities: [
+                              MurmrIdentity(
+                                source: MurmrIdentitySource.matrix,
+                                matrixUserId: state.pathParameters['userId']!,
+                                displayName: state.pathParameters['userId']!,
+                                rsvpStatus: RsvpStatus.pending,
+                              ),
+                            ],
+                          ),
+                        );
+                  return CupertinoPage(child: page);
                 },
                 routes: [
                   GoRoute(
                     path: '/profile_photo_:userId',
-                    builder: (context, state) {
-                      final userId = state.pathParameters['userId']!;
-                      return ProfilePicturePage(userId: userId);
-                    },
+                    pageBuilder: (context, state) => CupertinoPage(
+                      child: ProfilePicturePage(
+                        userId: state.pathParameters['userId']!,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -178,25 +185,30 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/profile_settings',
-                builder: (context, state) => ProfileSettingsScreen(),
+                pageBuilder: (context, state) =>
+                    CupertinoPage(child: ProfileSettingsScreen()),
                 routes: [
                   GoRoute(
                     path: '/profile_picture',
-                    builder: (context, state) => ProfilePictureScreen(),
+                    pageBuilder: (context, state) =>
+                        CupertinoPage(child: ProfilePictureScreen()),
                   ),
                 ],
               ),
               GoRoute(
                 path: '/account_settings',
-                builder: (context, state) => AccountSettingsScreen(),
+                pageBuilder: (context, state) =>
+                    CupertinoPage(child: AccountSettingsScreen()),
               ),
               GoRoute(
                 path: '/notifications_config_settings',
-                builder: (context, state) => NotificationsSettingsScreen(),
+                pageBuilder: (context, state) =>
+                    CupertinoPage(child: NotificationsSettingsScreen()),
               ),
               GoRoute(
                 path: '/location_settings',
-                builder: (context, state) => LocationSettingsScreen(),
+                pageBuilder: (context, state) =>
+                    CupertinoPage(child: LocationSettingsScreen()),
               ),
             ],
           ),
@@ -208,7 +220,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: '/event',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final args =
               state.extra!
                   as ({
@@ -217,11 +229,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     bool canEdit,
                     bool hasAccepted,
                   });
-          return EventScreen(
-            roomId: args.roomId,
-            event: args.event,
-            canEdit: args.canEdit,
-            hasAccepted: args.hasAccepted,
+          return CupertinoPage(
+            child: EventScreen(
+              roomId: args.roomId,
+              event: args.event,
+              canEdit: args.canEdit,
+              hasAccepted: args.hasAccepted,
+            ),
           );
         },
       ),
@@ -233,7 +247,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       GoRoute(
         path: '/onboarding',
-        builder: (context, state) => OnboardingFlow(),
+        pageBuilder: (context, state) =>
+            CupertinoPage(child: OnboardingFlow()),
       ),
     ],
   );

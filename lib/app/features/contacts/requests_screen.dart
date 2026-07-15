@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
@@ -22,21 +23,71 @@ class RequestsScreen extends ConsumerWidget {
 
     return shadcn.ShadcnUI(
       child: Scaffold(
-        appBar: AppBar(title: SafeArea(top: true, child: Text('Requests').h4)),
+        appBar: AppBar(title: SafeArea(top: true, child: const Text('Requests').h4)),
         body: () {
           if (isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
           if (hasError) {
-            final err = asyncIncoming.error ?? asyncOutgoing.error;
-            return Center(child: Text('Error: $err'));
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.cloud_off_outlined,
+                      size: 48, color: Colors.grey[400]),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Could not load requests',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      ref.invalidate(incomingRequestsProvider);
+                      ref.invalidate(outgoingRequestsProvider);
+                    },
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            );
           }
 
           final incoming = asyncIncoming.value ?? [];
           final outgoing = asyncOutgoing.value ?? [];
 
           if (incoming.isEmpty && outgoing.isEmpty) {
-            return const Center(child: Text('No pending requests'));
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.people_outline,
+                    size: 56,
+                    color: Colors.grey[300],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No pending requests',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Friend requests you send and receive\nwill appear here',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                  ),
+                ],
+              ),
+            );
           }
 
           return ListView(
@@ -55,6 +106,7 @@ class RequestsScreen extends ConsumerWidget {
                       children: [
                         TextButton(
                           onPressed: () async {
+                            HapticFeedback.mediumImpact();
                             await ref
                                 .read(incomingRequestsProvider.notifier)
                                 .acceptRequest(req);
@@ -63,6 +115,7 @@ class RequestsScreen extends ConsumerWidget {
                         ),
                         TextButton(
                           onPressed: () async {
+                            HapticFeedback.lightImpact();
                             await ref
                                 .read(incomingRequestsProvider.notifier)
                                 .declineRequest(req);
@@ -73,7 +126,7 @@ class RequestsScreen extends ConsumerWidget {
                     ),
                     onTap: () => GoRouter.of(
                       context,
-                    ).go('/contacts/requests/${req.other.id}'),
+                    ).go('/contacts/requests/\${req.other.id}'),
                   ),
                 ),
               ],
@@ -88,6 +141,7 @@ class RequestsScreen extends ConsumerWidget {
                     subtitle: Text(req.other.id).muted.mono,
                     trailing: TextButton(
                       onPressed: () async {
+                        HapticFeedback.lightImpact();
                         await ref
                             .read(outgoingRequestsProvider.notifier)
                             .cancelRequest(req);
@@ -96,7 +150,7 @@ class RequestsScreen extends ConsumerWidget {
                     ),
                     onTap: () => GoRouter.of(
                       context,
-                    ).go('/contacts/requests/${req.other.id}'),
+                    ).go('/contacts/requests/\${req.other.id}'),
                   ),
                 ),
               ],
