@@ -7,6 +7,7 @@ import 'package:murmr_mobile_app/providers/contact_providers.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
+import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import '../../../ui/components/search_bar.dart';
 
@@ -280,9 +281,7 @@ class _SearchResultTile extends ConsumerWidget {
         size: 46,
       ),
       title: Text(profile.displayName),
-      subtitle: Text(
-        profile.matrixUserId ?? profile.phoneNumber ?? '',
-      ).mono,
+      subtitle: Text(profile.matrixUserId ?? profile.phoneNumber ?? '').mono,
       trailing: isPhoneOnly
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

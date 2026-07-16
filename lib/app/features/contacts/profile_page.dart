@@ -112,7 +112,7 @@ class ProfilePage extends ConsumerWidget {
             rows.add(
               _IdentityRow(
                 icon: Icons.chat_bubble_outline,
-                label: '\${identity.phoneNumber!} (WhatsApp)',
+                label: '${identity.phoneNumber!} (WhatsApp)',
               ),
             );
           }
@@ -120,7 +120,7 @@ class ProfilePage extends ConsumerWidget {
           rows.add(
             _IdentityRow(
               icon: Icons.grid_view_outlined,
-              label: '\${identity.displayName} (Instagram)',
+              label: '${identity.displayName} (Instagram)',
             ),
           );
         case MurmrIdentitySource.webRsvp:
@@ -234,7 +234,7 @@ class _RelationshipSection extends ConsumerWidget {
                     const Icon(Icons.group_add_outlined),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text('Create a group with \${profile.firstName}'),
+                      child: Text('Create a group with ${profile.firstName}'),
                     ),
                   ],
                 ),
@@ -275,7 +275,7 @@ class _RelationshipSection extends ConsumerWidget {
         child: shadcn.AlertDialog(
           title: const Text('Delete contact'),
           content: Text(
-            'Remove \${profile.firstName} from your contacts? This will end your friendship.',
+            'Remove ${profile.firstName} from your contacts? This will end your friendship.',
           ),
           actions: [
             TextButton(
@@ -326,7 +326,7 @@ class _InviteNonMatrixContactSection extends ConsumerWidget {
               children: [
                 const Icon(Icons.person_add_alt_1_outlined),
                 const SizedBox(width: 8),
-                Flexible(child: Text('Invite \${profile.firstName} to murmr')),
+                Flexible(child: Text('Invite ${profile.firstName} to murmr')),
               ],
             ),
           ),
@@ -349,7 +349,7 @@ class _InviteNonMatrixContactSection extends ConsumerWidget {
                 const Icon(Icons.group_add_outlined),
                 const SizedBox(width: 8),
                 Flexible(
-                  child: Text('Create a group with \${profile.firstName}'),
+                  child: Text('Create a group with ${profile.firstName}'),
                 ),
               ],
             ),
@@ -369,8 +369,8 @@ class _InviteNonMatrixContactSection extends ConsumerWidget {
       context,
       url: 'https://murmr.coop',
       message:
-          "Hey \${profile.firstName}! I'm offa insta, but you can catch me here - https://murmr.coop. It'd be rad if you joined 🕊️",
-      title: 'Invite \${profile.firstName}',
+          "Hey ${profile.firstName}! I'm offa insta, but you can catch me here - https://murmr.coop. It'd be rad if you joined 🕊️",
+      title: 'Invite ${profile.firstName}',
       displayUrl: 'murmr.coop',
     );
   }
@@ -394,7 +394,7 @@ class _InviteNonMatrixContactSection extends ConsumerWidget {
         child: shadcn.AlertDialog(
           title: const Text('Delete contact'),
           content: Text(
-            'Hide \${profile.firstName} from your contacts? '
+            'Hide ${profile.firstName} from your contacts? '
             'They will not be notified and your device contacts are unchanged.',
           ),
           actions: [
