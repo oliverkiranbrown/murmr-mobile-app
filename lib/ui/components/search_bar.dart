@@ -32,10 +32,11 @@ class ContactSearchBar extends StatelessWidget {
             child: shadcn.TextField(
               controller: controller,
               onChanged: onChanged,
-              decoration: BoxDecoration(
-                color: Colors.white
-              ),
-              
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.search,
+              keyboardType: TextInputType.text,
+              placeholder: Text(hintText),
             ),
           ),
         ],

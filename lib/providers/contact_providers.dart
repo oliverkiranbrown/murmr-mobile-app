@@ -35,6 +35,14 @@ class ContactsNotifier extends AsyncNotifier<List<MurmrProfile>> {
     ]).where((p) => !hidden.contains(p.selectionKey)).toList();
   }
 
+  /// Returns the raw list of phone contacts as [MurmrIdentity] objects,
+  /// or an empty list if permission has not been granted.
+  ///
+  /// Public so that [phoneContactsProvider] can reuse this logic without
+  /// constructing a full [ContactsNotifier].
+  Future<List<MurmrIdentity>> loadPhoneContactsPublic() =>
+      _loadPhoneContacts();
+
   /// Returns one [MurmrIdentity] per confirmed Matrix friend.
   ///
   /// Scans all rooms for `coop.murmr.relationship` rooms where both the
@@ -67,27 +75,51 @@ class ContactsNotifier extends AsyncNotifier<List<MurmrProfile>> {
     return identities;
   }
 
-  /// Requests phone contact permission and returns one [MurmrIdentity] per
-  /// device contact.
+  /// Requests read-only phone contact permission and returns one [MurmrIdentity]
+  /// per device contact.
   ///
-  /// Fetches with [withProperties: true] so that phone numbers and display
-  /// names are fully populated.
+  /// Fetches name and phone number for each contact so they can be merged with
+  /// Matrix identities sharing the same phone number.
   ///
-  /// Throws [Exception] if the user denies permission.
+  /// Returns an empty list (instead of throwing) if the user denies permission,
+  /// so the contacts list degrades gracefully to Matrix-only contacts.
   Future<List<MurmrIdentity>> _loadPhoneContacts() async {
     final status = await phone_contacts.FlutterContacts.permissions.request(
-      phone_contacts.PermissionType.readWrite,
+      phone_contacts.PermissionType.read,
     );
     if (status != phone_contacts.PermissionStatus.granted) {
-      throw Exception('Phone Contacts Permission Denied');
+      // Permission denied — fall back to Matrix-only contacts, no crash.
+      return [];
     }
     final contacts = await phone_contacts.FlutterContacts.getAll(
       properties: {
         ContactProperty.name,
         ContactProperty.phone,
       },
-      //withProperties: true,
     );
     return contacts.map(MurmrIdentity.fromPhoneContact).toList();
   }
 }
+
+/// Provides the raw device phone contacts as [MurmrProfile] objects.
+///
+/// Used by the search screen to show phone-only contacts alongside Matrix
+/// directory results. Returns an empty list when permission is denied rather
+/// than throwing, so callers degrade gracefully.
+///
+/// Not autoDispose so the list survives navigation within the contacts tab and
+/// does not require re-fetching every time the search screen is visited.
+final phoneContactsProvider =
+    FutureProvider<List<MurmrProfile>>((ref) async {
+  final status = await phone_contacts.FlutterContacts.permissions.request(
+    phone_contacts.PermissionType.read,
+  );
+  if (status != phone_contacts.PermissionStatus.granted) {
+    return [];
+  }
+  final contacts = await phone_contacts.FlutterContacts.getAll(
+    properties: {ContactProperty.name, ContactProperty.phone},
+  );
+  final identities = contacts.map(MurmrIdentity.fromPhoneContact).toList();
+  return MurmrProfile.mergeIdentities(identities);
+});
