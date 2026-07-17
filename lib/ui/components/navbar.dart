@@ -1,39 +1,48 @@
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
-/// UI for Bottom Navigation Bar
+/// Shell scaffold that hosts the bottom navigation bar and the swipeable
+/// [TabPageView] for the Settings, Home, and Contacts branches.
+///
+/// [navigationShell] is provided by go_router's [StatefulShellRoute.builder]
+/// and drives both the selected nav-bar item and the [PageView] page.
 class ScaffoldWithNavBar extends StatelessWidget {
-  /// Construct a [ScaffoldWithNavBar].
-  const ScaffoldWithNavBar({required this.child, super.key});
+  /// Constructs a [ScaffoldWithNavBar].
+  const ScaffoldWithNavBar({required this.navigationShell, super.key});
 
-  /// The widget to display in the body of the Scaffold.
-  final Widget child;
+  /// The stateful navigation shell from [StatefulShellRoute].
+  final StatefulNavigationShell navigationShell;
 
-  // These can be constants since they don't change
-  static const NavigationBarAlignment alignment = NavigationBarAlignment.spaceAround;
-  static const NavigationLabelType labelType = NavigationLabelType.none;
-  static const bool customButtonStyle = true;
-  static const bool expanded = true;
+  static const NavigationBarAlignment _alignment =
+      NavigationBarAlignment.spaceAround;
+  static const NavigationLabelType _labelType = NavigationLabelType.none;
+  static const bool _expanded = true;
+
+  /// Maps branch index (0 = Settings, 1 = Home, 2 = Contacts) to a [ValueKey].
+  static const List<ValueKey<String>> _itemKeys = [
+    ValueKey('settings'),
+    ValueKey('home'),
+    ValueKey('contacts'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    // Calculate the selected key based on current route
-    final selectedKey = _calculateSelectedKey(context);
+    final selectedKey = _itemKeys[navigationShell.currentIndex];
 
     return Scaffold(
       footers: [
         const Divider(),
         NavigationBar(
-          alignment: alignment,
-          labelType: labelType,
-          expanded: expanded,
+          alignment: _alignment,
+          labelType: _labelType,
+          expanded: _expanded,
           selectedKey: selectedKey,
-          onSelected: (key) => _onItemSelected(key, context),
+          onSelected: (key) => _onItemSelected(key),
           children: [
             NavigationItem(
-              key: const ValueKey('contacts'),
-              label: const Text('Contacts'),
-              child: const Icon(BootstrapIcons.people),
+              key: const ValueKey('settings'),
+              label: const Text('Settings'),
+              child: const Icon(LucideIcons.settings),
             ),
             NavigationItem(
               key: const ValueKey('home'),
@@ -41,73 +50,28 @@ class ScaffoldWithNavBar extends StatelessWidget {
               child: const Icon(BootstrapIcons.listNested),
             ),
             NavigationItem(
-              key: const ValueKey('settings'),
-              label: const Text('Settings'),
-              child: const Icon(LucideIcons.settings),
+              key: const ValueKey('contacts'),
+              label: const Text('Contacts'),
+              child: const Icon(BootstrapIcons.people),
             ),
           ],
         ),
       ],
-      child: child,
+      // go_router renders the navigatorContainerBuilder output (TabPageView)
+      // here when StatefulShellRoute's navigatorContainerBuilder is set.
+      child: navigationShell,
     );
   }
 
-  // Helper method to build navigation items with custom styling
-  // NavigationItem _buildNavigationItem({
-  //   required Key key,
-  //   required String label,
-  //   required IconData icon,
-  // }) {
-  //   return NavigationItem(
-  //     key: key,
-  //     style: customButtonStyle
-  //         ? const ButtonStyle.muted(density: ButtonDensity.icon)
-  //         : null,
-  //     selectedStyle: customButtonStyle
-  //         ? const ButtonStyle.fixed(density: ButtonDensity.icon)
-  //         : null,
-  //     label: Text(label),
-  //     child: Icon(icon),
-  //   );
-  // }
-
-  // Calculate which key should be selected based on the current route
-  static Key _calculateSelectedKey(BuildContext context) {
-    final String location = GoRouterState.of(context).uri.path;
-    
-    if (location.startsWith('/contacts')) {
-      return const ValueKey('contacts');
-    }
-    if (location.startsWith('/home')) {
-      return const ValueKey('home');
-    }
-    if (location.startsWith('/settings')) {
-      return const ValueKey('settings');
-    }
-    
-    // Default to home
-    return const ValueKey('home');
-  }
-
-  // Handle navigation when an item is selected
-  void _onItemSelected(Key? key, BuildContext context) {
-    if (key == null) return;
-    
-    // Convert the key to a string path for navigation
-    // Since we're using ValueKey with string values
-    if (key is ValueKey<String>) {
-      final String route = key.value;
-      switch (route) {
-        case 'contacts':
-          GoRouter.of(context).go('/contacts');
-          break;
-        case 'home':
-          GoRouter.of(context).go('/home');
-          break;
-        case 'settings':
-          GoRouter.of(context).go('/settings');
-          break;
-      }
+  void _onItemSelected(Key? key) {
+    if (key is! ValueKey<String>) return;
+    final index = _itemKeys.indexWhere((k) => k.value == key.value);
+    if (index != -1) {
+      navigationShell.goBranch(
+        index,
+        // Return to root of branch if already on it (Instagram-style tap behaviour).
+        initialLocation: index == navigationShell.currentIndex,
+      );
     }
   }
 }

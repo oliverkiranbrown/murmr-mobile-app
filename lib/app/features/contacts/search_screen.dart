@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/contact_providers.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
+import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -219,15 +220,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         return _SearchResultTile(
           profile: profileItem.profile,
           isPhoneOnly: profileItem.isPhoneOnly,
-          onTap: profileItem.isPhoneOnly
-              ? null // Phone-only: no profile page
-              : () {
+          onTap: () {
+            FocusScope.of(context).unfocus();
+            GoRouter.of(context).go(
+              '/contacts/search/${Uri.encodeComponent(profileItem.profile.selectionKey)}',
+              extra: profileItem.profile,
+            );
+          },
+          onInviteTap: profileItem.isPhoneOnly
+              ? () {
                   FocusScope.of(context).unfocus();
-                  GoRouter.of(context).go(
-                    '/contacts/search/\${Uri.encodeComponent(profileItem.profile.matrixUserId!)}',
-                    extra: profileItem.profile,
+                  final profile = profileItem.profile;
+                  showShareSheet(
+                    context,
+                    url: 'https://murmr.coop',
+                    message:
+                        "Hey ${profile.firstName}! I'm offa insta, but you can catch me here - https://murmr.coop. It'd be rad if you joined 🕊️",
+                    title: 'Invite ${profile.firstName}',
+                    displayUrl: 'murmr.coop',
                   );
-                },
+                }
+              : null,
         );
       },
     );
@@ -260,11 +273,13 @@ class _SearchResultTile extends ConsumerWidget {
     required this.profile,
     required this.isPhoneOnly,
     this.onTap,
+    this.onInviteTap,
   });
 
   final MurmrProfile profile;
   final bool isPhoneOnly;
   final VoidCallback? onTap;
+  final VoidCallback? onInviteTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -283,15 +298,18 @@ class _SearchResultTile extends ConsumerWidget {
       title: Text(profile.displayName),
       subtitle: Text(profile.matrixUserId ?? profile.phoneNumber ?? '').mono,
       trailing: isPhoneOnly
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: Colors.grey[200],
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                'Invite',
-                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+          ? GestureDetector(
+              onTap: onInviteTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.grey[200],
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'Invite',
+                  style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                ),
               ),
             )
           : null,
