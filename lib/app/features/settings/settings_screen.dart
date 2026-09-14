@@ -130,12 +130,13 @@ class SettingsScreen extends HookConsumerWidget {
                       }
                     },
                   ),
-                  _BasicSettingsRow(
-                    label: 'How to',
-                    onTap: () {
-                      context.go('/onboarding');
-                    },
-                  ),
+                  // TODO: implement an onboarding flow
+                  // _BasicSettingsRow(
+                  //   label: 'How to',
+                  //   onTap: () {
+                  //     context.go('/onboarding');
+                  //   },
+                  // ),
                   _BasicSettingsRow(
                     label: 'Share',
                     onTap: () => showShareAppSheet(context),

@@ -445,6 +445,8 @@ class _NameAvatarStep extends HookConsumerWidget {
                   child: shadcn.TextField(
                     controller: nameController,
                     placeholder: const Text('Group name'),
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -453,6 +455,8 @@ class _NameAvatarStep extends HookConsumerWidget {
                   child: shadcn.TextField(
                     controller: descriptionController,
                     placeholder: const Text('Group description'),
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.done,
                   ),
                 ),
               ],

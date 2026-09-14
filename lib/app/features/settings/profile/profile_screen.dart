@@ -152,7 +152,10 @@ class ProfileSettingsScreen extends HookConsumerWidget {
 
     /// Avoid a display name that will break screen
     const int maxDisplayNameLength = 15;
-    return SafeArea(
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsetsGeometry.all(16),
@@ -197,6 +200,9 @@ class ProfileSettingsScreen extends HookConsumerWidget {
             shadcn.TextField(
               controller: controller,
               placeholder: Text('Enter your display name'),
+              textInputAction: TextInputAction.done,
+              textCapitalization: TextCapitalization.words,
+              autocorrect: false,
               inputFormatters: [
                 LengthLimitingTextInputFormatter(maxDisplayNameLength),
               ],
@@ -215,6 +221,7 @@ class ProfileSettingsScreen extends HookConsumerWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

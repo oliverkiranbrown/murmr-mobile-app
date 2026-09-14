@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
@@ -26,19 +27,24 @@ class MatrixService {
   //late final Stream<SyncUpdate> _client.onSync.stream;
   Stream<SyncUpdate> get onSync => _client.onSync.stream;
 
-  /// Initalise the matrix client.
+  /// Initialises the Matrix client and restores any stored session.
   ///
-  /// Prepares the client instance.
-  /// No login or sync here.
+  /// Creates the SQLite-backed SDK database, constructs the [Client],
+  /// registers the sync listener, then calls [Client.init] to load any
+  /// previously stored session from the local database. If the user is
+  /// already logged in, [Client.init] starts background sync automatically.
+  ///
+  /// Does NOT call [_prepareHomeserver] here. The homeserver URI is
+  /// persisted by the SDK after the first login and restored by [Client.init],
+  /// so returning users never need a network round-trip at startup.
+  /// For new users, [_prepareHomeserver] is called from [loginWithOIDC] only.
+  ///
+  /// Throws if the database cannot be opened or [Client.init] fails.
   Future<void> init() async {
-    // Build the local cache
-    var database = await _createMatrixDatabase();
-    // Create the connection
+    final database = await _createMatrixDatabase();
     _client = Client(
       'murmr_ess',
       database: database,
-
-      /// Top-level room types defined here so SDK parses them
       importantStateEvents: {eventRoomType, relationshipRoomType},
       // Delegate token refresh to the SDK's sync-lifecycle hook.
       // Called proactively before each /sync (within 1 min of expiry)
@@ -46,19 +52,15 @@ class MatrixService {
       // If this throws (e.g. refresh token expired), the SDK calls
       // client.logout() and the user must sign in again.
       onSoftLogout: (client) => client.refreshAccessToken(),
-      // TODO: add encryption later...
     );
 
-    // _client.onSyncStatus.stream.listen((status) {
-    // });
-
-    /// Check the homeserver. Needed for [login]
-    /// TODO: Add support for alternative homeservers (so you can have full control of your own data)
-    await _prepareHomeserver();
-
-    // start streaming the state of rooms and updating local cache
-    /// TODO: NOTE This starts erroring if the user is not logged in yet
+    // Register before client.init() so no early sync events are missed.
     _listenToSync();
+
+    // Restore any stored session from the local database. waitForFirstSync: false
+    // means this returns as soon as local state is loaded — network sync runs
+    // in the background, keeping startup fast and offline-resilient.
+    await _client.init(waitForFirstSync: false);
   }
 
   /// Utility to open local cache for local storage
@@ -91,23 +93,43 @@ class MatrixService {
     );
   }
 
-  /// Check homeserver
+  /// Discovers the homeserver and fetches OIDC auth metadata.
+  ///
+  /// Wraps [Client.checkHomeserver] with a 15-second timeout so a slow or
+  /// unreachable server cannot stall the app indefinitely. Only called from
+  /// [loginWithOIDC] — never from [init].
+  ///
+  /// Throws [TimeoutException] if the homeserver does not respond within 15 s.
+  /// Throws [MatrixException] if the server rejects the request.
   Future<void> _prepareHomeserver() async {
-    await _client.checkHomeserver(
-      Uri.parse('https://murmr.coop').stripTrailingSlash(),
-      fetchAuthMetadata: true,
-    );
+    await _client
+        .checkHomeserver(
+          Uri.parse('https://murmr.coop').stripTrailingSlash(),
+          fetchAuthMetadata: true,
+        )
+        .timeout(
+          const Duration(seconds: 15),
+          onTimeout: () => throw TimeoutException(
+            'Cannot reach murmr.coop — check your internet connection and try again.',
+          ),
+        );
   }
 
-  /// Defer login / account registration to MAS
+  /// Defers login / account registration to MAS via OIDC.
+  ///
+  /// Calls [_prepareHomeserver] (with a 15-second timeout) to discover the
+  /// homeserver and fetch auth metadata, then opens the OIDC flow in the
+  /// system browser via [FlutterWebAuth2]. On successful callback, exchanges
+  /// the authorisation code for tokens and logs the client in.
+  ///
+  /// [register] — when true, passes `prompt=create` to MAS so the browser
+  /// lands on the registration page instead of the sign-in page.
+  ///
+  /// Throws [TimeoutException] if the homeserver is unreachable within 15 s.
+  /// Throws [Exception] if the OIDC callback contains an error or is missing
+  /// required parameters.
   Future<void> loginWithOIDC({bool register = false}) async {
-    // Could use in-built function here
     await _prepareHomeserver();
-
-    final (_, _, _, _) = await _client.checkHomeserver(
-      Uri.https('murmr.coop'),
-      fetchAuthMetadata: true,
-    );
 
     const clientUri = 'https://murmr.coop';
     const redirectUri = 'coop.murmr:/auth';

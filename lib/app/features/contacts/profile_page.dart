@@ -174,7 +174,12 @@ class _RelationshipSection extends ConsumerWidget {
     return SizedBox(
       width: double.infinity,
       child: asyncRelationship.when(
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => const Center(
+          child: Text(
+            'Could not load status',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ),
         loading: () => const Center(child: CircularProgressIndicator()),
         data: (relationship) => _buildButton(context, ref, relationship),
       ),
