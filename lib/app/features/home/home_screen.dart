@@ -120,7 +120,18 @@ List<_HomeItem> _buildFlatList(
   // Filter to the selected period; drop null-date (TBD) events.
   final filtered =
       events.where((e) => _isInPeriod(e.$1, selectedDate, timeView)).toList()
-        ..sort((a, b) => a.$1.startDate!.compareTo(b.$1.startDate!));
+        ..sort((a, b) {
+          // Combine startDate + startTime into a single DateTime for comparison
+          // so that events on the same day are ordered by time of day.
+          DateTime toDateTime(MurmrEvent event) {
+            final d = event.startDate!;
+            final t = event.startTime;
+            if (t == null) return d;
+            return DateTime(d.year, d.month, d.day, t.hour, t.minute);
+          }
+
+          return toDateTime(a.$1).compareTo(toDateTime(b.$1));
+        });
 
   // Always group by calendar day, even in week/month view.
   final groups = <DateTime, List<(MurmrEvent, String, bool, bool)>>{};
