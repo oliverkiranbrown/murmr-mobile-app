@@ -4,14 +4,14 @@
 #
 # Format: <path> <max-lines>
 lib/app/features/home/event_screen.dart 1055
-lib/app/features/home/pickers/compact_time_picker.dart 951
+lib/app/features/home/pickers/compact_time_picker.dart 206
 lib/shared/providers/event_provider.dart 658
 lib/shared/models/murmr_event.dart 653
 lib/app/features/contacts/contacts_screen.dart 621
 lib/app/features/home/home_screen.dart 575
 lib/app/features/home/event_overlay.dart 574
 lib/shared/models/murmr_profile.dart 560
-lib/app/features/home/pickers/compact_date_picker.dart 560
+lib/app/features/home/pickers/compact_date_picker.dart 243
 lib/app/features/contacts/group_drawer.dart 517
 lib/app/matrix/matrix_providers.dart 465
 lib/app/features/home/event_form/external_invite_screen.dart 447
@@ -19,7 +19,7 @@ lib/app/features/contacts/profile_page.dart 420
 lib/app/features/home/event_form/invite_friends.dart 375
 lib/app/features/home/event_card.dart 367
 lib/app/features/home/event_form/confirm_event.dart 359
-lib/app/features/home/date_time_summary_row.dart 324
+lib/app/features/home/date_time_summary_row.dart 311
 lib/app/features/contacts/search_screen.dart 319
 lib/app/features/home/event_form/input_details.dart 312
 lib/app/router/router_provider.dart 292

@@ -3,11 +3,11 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/pickers/compact_date_picker.dart';
 import 'package:murmr_mobile_app/app/features/home/pickers/compact_time_picker.dart';
+import 'package:murmr_mobile_app/app/features/home/summary_row.dart';
 import 'package:murmr_mobile_app/shared/datetime_formatter.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_event.dart';
 import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
 import 'package:murmr_mobile_app/shared/ui/date_time_row.dart';
-import 'package:murmr_mobile_app/shared/ui/frosted_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// A compact, tappable frosted-glass row that summarises the event's start
@@ -33,45 +33,32 @@ class DateTimeSummaryRow extends ConsumerWidget {
         ? formatDateTime(draft.endDate, draft.endTime)
         : null;
 
-    return GestureDetector(
+    return SummaryRow(
+      icon: Icons.calendar_today,
       onTap: () => _openDialog(context, draft, notifier),
-      child: FrostedCard(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Row(
-          children: [
-            Icon(Icons.calendar_today, size: 18, color: Color(0xFF797D86)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    draft.startDate == null
-                        ? 'Add date & time'
-                        : 'Start: $startText',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: draft.startDate == null
-                          ? const Color(0xFF797D86)
-                          : const Color(0xFF18191B),
-                    ),
-                  ),
-                  if (endText != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      'End: $endText',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF18191B),
-                      ),
-                    ),
-                  ],
-                ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            draft.startDate == null ? 'Add date & time' : 'Start: $startText',
+            style: TextStyle(
+              fontSize: 14,
+              color: draft.startDate == null
+                  ? const Color(0xFF797D86)
+                  : const Color(0xFF18191B),
+            ),
+          ),
+          if (endText != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              'End: $endText',
+              style: const TextStyle(
+                fontSize: 14,
+                color: Color(0xFF18191B),
               ),
             ),
-            Icon(Icons.chevron_right, size: 18, color: Color(0xFF797D86)),
           ],
-        ),
+        ],
       ),
     );
   }

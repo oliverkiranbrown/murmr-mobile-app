@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/features/home/summary_row.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_location.dart';
 import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
-import 'package:murmr_mobile_app/shared/ui/frosted_card.dart';
 import 'package:murmr_mobile_app/shared/ui/location_picker.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
@@ -31,30 +31,19 @@ class LocationSummaryRow extends ConsumerWidget {
 
     final shortName = location?.shortName;
 
-    return GestureDetector(
+    return SummaryRow(
+      icon: Icons.location_on,
       onTap: () => _openDialog(context, location, notifier.setLocation),
-      child: FrostedCard(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Row(
-          children: [
-            Icon(Icons.location_on, size: 18, color: Color(0xFF797D86)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                shortName ?? 'Add location',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: shortName == null
-                      ? const Color(0xFF797D86)
-                      : const Color(0xFF18191B),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Icon(Icons.chevron_right, size: 18, color: Color(0xFF797D86)),
-          ],
+      child: Text(
+        shortName ?? 'Add location',
+        style: TextStyle(
+          fontSize: 14,
+          color: shortName == null
+              ? const Color(0xFF797D86)
+              : const Color(0xFF18191B),
         ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }

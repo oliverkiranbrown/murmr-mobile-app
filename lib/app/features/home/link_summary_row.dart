@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/features/home/summary_row.dart';
 import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
-import 'package:murmr_mobile_app/shared/ui/frosted_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// A compact, tappable row that summarises the event's optional external link.
@@ -26,31 +26,20 @@ class LinkSummaryRow extends ConsumerWidget {
         ? draft.linkLabel
         : draft.linkUrl;
 
-    return GestureDetector(
+    return SummaryRow(
+      icon: Icons.link,
       onTap: () =>
           _openDialog(context, draft.linkUrl, draft.linkLabel, notifier),
-      child: FrostedCard(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Row(
-          children: [
-            const Icon(Icons.link, size: 18, color: Color(0xFF797D86)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                hasLink ? display : 'Add link (optional)',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: hasLink
-                      ? const Color(0xFF18191B)
-                      : const Color(0xFF797D86),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const Icon(Icons.chevron_right, size: 18, color: Color(0xFF797D86)),
-          ],
+      child: Text(
+        hasLink ? display : 'Add link (optional)',
+        style: TextStyle(
+          fontSize: 14,
+          color: hasLink
+              ? const Color(0xFF18191B)
+              : const Color(0xFF797D86),
         ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
