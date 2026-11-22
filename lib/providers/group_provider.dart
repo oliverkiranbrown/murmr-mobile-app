@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:matrix/matrix.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/utils/avatar_upload.dart';
 import 'package:murmr_mobile_app/utils/friend_group.dart';
 import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:matrix/matrix.dart';
 
 enum GroupType {
   personal,

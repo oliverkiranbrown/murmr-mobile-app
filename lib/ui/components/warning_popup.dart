@@ -1,5 +1,5 @@
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:flutter/material.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Shows a confirmation dialog with a title, description, and confirm/cancel
 /// buttons.

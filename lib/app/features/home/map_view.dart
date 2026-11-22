@@ -8,8 +8,8 @@ import 'package:murmr_mobile_app/ui/components/event_card.dart';
 import 'package:murmr_mobile_app/utils/murmr_event.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-import '../../../utils/time_view.dart';
 import '../../../providers/home_providers.dart';
+import '../../../utils/time_view.dart';
 
 /// Interactive map view for the home screen showing event locations as pins.
 ///

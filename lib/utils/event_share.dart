@@ -3,18 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Toggle this to switch between DEV and PROD URLs.
-enum _Env { DEV, PROD }
+enum _Env { dev, prod }
 
 // Default to PROD so release builds without a .env file use the live URLs.
-final env = dotenv.get("ENVIRONMENT", fallback: "PROD");
+final env = dotenv.get('ENVIRONMENT', fallback: 'PROD');
 
-final _kEnv = _Env.values.byName(env);
+final _kEnv = _Env.values.byName(env.toLowerCase());
 
-final _kEventBaseUrl = _kEnv == _Env.DEV
+final _kEventBaseUrl = _kEnv == _Env.dev
     ? 'http://localhost:3000/e'
     : 'https://murmr.coop/e';
 
-final _kEventDisplayUrl = _kEnv == _Env.DEV
+final _kEventDisplayUrl = _kEnv == _Env.dev
     ? 'localhost:3000/e'
     : 'murmr.coop/e';
 
@@ -70,7 +70,7 @@ String randomMessageForInvitee(String eventTitle, String name) {
 ///   to `'an event'` when empty.
 String eventShareMessage(String url, String eventTitle) {
   final name = eventTitle.trim().isEmpty ? 'an event' : eventTitle.trim();
-  return "Come down to $name if you can make it <3 $url";
+  return 'Come down to $name if you can make it <3 $url';
 }
 
 /// Extracts the local part from a Matrix room ID.

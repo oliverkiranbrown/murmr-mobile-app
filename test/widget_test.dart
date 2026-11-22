@@ -9,11 +9,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
-
 import 'package:murmr_mobile_app/main.dart';
 import 'package:murmr_mobile_app/matrix/matrix_service.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 void main() {
   testWidgets('shows the loading screen while the Matrix client initialises', (

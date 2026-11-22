@@ -1,0 +1,41 @@
+name: CI
+
+# Quality gate for every change that targets `main`: analyze (fatal on warnings
+# and infos), the test suite, and the 200-line file-length ceiling. This is the
+# analyze/test half of #55.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      # .env is gitignored but declared as an asset in pubspec.yaml.
+      - name: create .env
+        run: echo 'ENVIRONMENT=CI' > .env
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: flutter analyze
+        run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: flutter test
+        run: flutter test
+
+      - name: file-length ceiling
+        run: tool/check_file_length.sh
+
+      - name: file-length gate self-test
+        run: tool/test_check_file_length.sh

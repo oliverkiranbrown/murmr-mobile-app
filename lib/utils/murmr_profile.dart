@@ -1,5 +1,5 @@
-import 'package:matrix/matrix.dart';
 import 'package:flutter_contacts/flutter_contacts.dart' as phone_contacts;
+import 'package:matrix/matrix.dart';
 
 /// The platform / channel through which a participant was invited to or
 /// discovered a murmr event.

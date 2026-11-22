@@ -1,12 +1,14 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:matrix/matrix.dart';
+import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import 'package:murmr_mobile_app/providers/auth_provider.dart';
 import 'package:murmr_mobile_app/utils/avatar_upload.dart';
 import 'package:murmr_mobile_app/utils/matrix_profile.dart';
-import 'package:matrix/matrix.dart';
-import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
+
 import '../matrix/matrix_service.dart';
-import 'package:image_picker/image_picker.dart';
 
 /// Provide a single instance of MatrixService
 final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
@@ -420,7 +422,7 @@ class IncomingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
       // returns, keeping this function pure.
       if (other.membership == Membership.leave) {
         final staleRoom = room;
-        Future.microtask(() async {
+        unawaited(Future.microtask(() async {
           try {
             await staleRoom.leave();
           } catch (_) {
@@ -432,7 +434,7 @@ class IncomingRequestsNotifier extends AsyncNotifier<List<PendingRequest>> {
             // Already forgotten — safe to ignore.
           }
           ref.invalidateSelf(asReload: true);
-        });
+        }));
         continue;
       }
 

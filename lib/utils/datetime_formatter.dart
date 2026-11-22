@@ -1,5 +1,6 @@
-import 'time_view.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart' as shadcn;
+
+import 'time_view.dart';
 
 /// Utility class to print out dates.
 class DateFormatter {
@@ -9,7 +10,7 @@ class DateFormatter {
     final day = date.day;
     final month = _monthName(date.month);
 
-    return "$weekday $day${_ordinalSuffix(day)} $month";
+    return '$weekday $day${_ordinalSuffix(day)} $month';
   }
 
   /// Example: "Sunday 22nd Nov"
@@ -18,9 +19,9 @@ class DateFormatter {
     final day = date.day;
     final month = _shortMonthName(date.month);
     if (monthOn) {
-      return "$weekday $day${_ordinalSuffix(day)} $month";
+      return '$weekday $day${_ordinalSuffix(day)} $month';
     } else {
-      return "$weekday $day${_ordinalSuffix(day)}";
+      return '$weekday $day${_ordinalSuffix(day)}';
     }
   }
 
@@ -162,17 +163,17 @@ class DateFormatter {
   }
 
   static String _ordinalSuffix(int day) {
-    if (day >= 11 && day <= 13) return "th"; // special case
+    if (day >= 11 && day <= 13) return 'th'; // special case
 
     switch (day % 10) {
       case 1:
-        return "st";
+        return 'st';
       case 2:
-        return "nd";
+        return 'nd';
       case 3:
-        return "rd";
+        return 'rd';
       default:
-        return "th";
+        return 'th';
     }
   }
 
@@ -183,14 +184,14 @@ class DateFormatter {
 
 /// --- Formatting helper
 String formatDateTime(DateTime? date, shadcn.TimeOfDay? time) {
-  if (date == null) return "TBD";
+  if (date == null) return 'TBD';
 
-  final dateStr = "${date.day}/${date.month}/${date.year}";
+  final dateStr = '${date.day}/${date.month}/${date.year}';
 
   if (time == null) return dateStr;
 
   final timeStr =
       "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
 
-  return "$dateStr • $timeStr";
+  return '$dateStr • $timeStr';
 }

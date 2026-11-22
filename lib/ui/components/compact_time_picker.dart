@@ -325,9 +325,9 @@ class CompactTimePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
+    final ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
     final compTheme = ComponentTheme.maybeOf<TimePickerTheme>(context);
-    bool use24HourFormat =
+    final bool use24HourFormat =
         this.use24HourFormat ??
         compTheme?.use24HourFormat ??
         MediaQuery.of(context).alwaysUse24HourFormat;
@@ -492,8 +492,8 @@ class _TimePickerDialogState extends State<TimePickerDialog> {
     super.initState();
     _pm = (widget.initialValue?.hour ?? 0) >= 12;
     int initialHour = widget.initialValue?.hour ?? 0;
-    int initialMinute = widget.initialValue?.minute ?? 0;
-    int initialSecond = widget.initialValue?.second ?? 0;
+    final int initialMinute = widget.initialValue?.minute ?? 0;
+    final int initialSecond = widget.initialValue?.second ?? 0;
     if (!widget.use24HourFormat && initialHour > 12 && initialHour <= 23) {
       initialHour -= 12;
       _pm = true;
@@ -608,7 +608,7 @@ class _TimeFormatter extends TextInputFormatter {
       substringCount = newText.length - 2;
       newText = newText.substring(substringCount);
     }
-    int padLength = 2 - newText.length;
+    final int padLength = 2 - newText.length;
     var baseOffset2 = newValue.selection.baseOffset;
     var extentOffset2 = newValue.selection.extentOffset;
     if (padLength > 0) {
@@ -709,7 +709,7 @@ class DurationPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
+    final ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
     return ObjectFormField(
       value: value,
       placeholder: placeholder ?? Text(localizations.placeholderDurationPicker),
@@ -826,10 +826,10 @@ class _DurationPickerDialogState extends State<DurationPickerDialog> {
   @override
   void initState() {
     super.initState();
-    int initialDay = widget.initialValue?.inDays ?? 0;
-    int initialHour = widget.initialValue?.inHours ?? 0;
-    int initialMinute = widget.initialValue?.inMinutes ?? 0;
-    int initialSecond = widget.initialValue?.inSeconds ?? 0;
+    final int initialDay = widget.initialValue?.inDays ?? 0;
+    final int initialHour = widget.initialValue?.inHours ?? 0;
+    final int initialMinute = widget.initialValue?.inMinutes ?? 0;
+    final int initialSecond = widget.initialValue?.inSeconds ?? 0;
     _dayController = TextEditingController(text: _formatDigits(initialDay));
     _hourController = TextEditingController(
       text: _formatDigits(initialHour % Duration.hoursPerDay),

@@ -9,20 +9,20 @@ import 'package:murmr_mobile_app/providers/auth_provider.dart';
 import 'package:murmr_mobile_app/providers/router_refresh_provider.dart';
 import 'package:murmr_mobile_app/utils/murmr_event.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
+
 import '../../ui/components/navbar.dart';
 import '../../ui/components/tab_page_view.dart';
-import '../features/home/home_screen.dart';
-import '../features/settings/settings_screen.dart';
-import '../features/contacts/contacts_screen.dart';
 import '../features/auth/login_signup.dart';
-import '../features/settings/profile/profile_screen.dart';
-import '../features/settings/account/account_screen.dart';
-import '../features/settings/notifications/notifications_config_screen.dart';
-import '../features/settings/location/location_screen.dart';
+import '../features/contacts/contacts_screen.dart';
 import '../features/contacts/profile_page.dart';
-import '../features/contacts/search_screen.dart';
 import '../features/contacts/profile_picture.dart';
+import '../features/contacts/search_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/settings/account/account_screen.dart';
+import '../features/settings/location/location_screen.dart';
+import '../features/settings/notifications/notifications_config_screen.dart';
+import '../features/settings/profile/profile_screen.dart';
+import '../features/settings/settings_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/auth_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+
 import '../../../ui/components/warning_popup.dart';
 
 /// Screen for Settings

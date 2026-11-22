@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:matrix/matrix.dart';
 import 'package:murmr_mobile_app/providers/contact_providers.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
-import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+
 import '../../../ui/components/search_bar.dart';
 
 /// Unified search screen that merges Matrix user-directory results with the

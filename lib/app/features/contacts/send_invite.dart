@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/friendship_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/utils/user_status.dart';

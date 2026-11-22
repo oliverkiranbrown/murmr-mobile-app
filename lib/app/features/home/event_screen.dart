@@ -7,10 +7,10 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/contact_providers.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
 import 'package:murmr_mobile_app/ui/components/date_time_summary_row.dart';
-import 'package:murmr_mobile_app/ui/components/location_summary_row.dart';
 import 'package:murmr_mobile_app/ui/components/friend_picker_list.dart';
-import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
+import 'package:murmr_mobile_app/ui/components/location_summary_row.dart';
 import 'package:murmr_mobile_app/ui/components/rsvp_pill_strip.dart';
+import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:murmr_mobile_app/ui/components/static_map_tile.dart';
 import 'package:murmr_mobile_app/ui/components/warning_popup.dart';
 import 'package:murmr_mobile_app/utils/calendar_store.dart';
@@ -862,7 +862,7 @@ class _CreatorBottomBar extends ConsumerWidget {
                   final url = eventShareUrl(roomId);
 
                   if (!context.mounted) return;
-                  showShareSheet(
+                  await showShareSheet(
                     context,
                     url: url,
                     message: eventShareMessage(url, eventTitle),

@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
 import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
+import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart'; // local storage (cache)
-import 'package:path/path.dart';
 
 class MatrixService {
   // create this once, never replace
@@ -164,7 +165,7 @@ class MatrixService {
 
       /// Must match the scheme of redirectUri exactly — MAS v1.17.0+ enforces
       /// strict redirect URI matching and returns code as query params (RFC 6749).
-      callbackUrlScheme: "coop.murmr",
+      callbackUrlScheme: 'coop.murmr',
     );
 
     final returnUrl = Uri.parse(returnUrlString);

@@ -1,7 +1,7 @@
+import 'package:matrix/matrix.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:murmr_mobile_app/utils/murmr_location.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
-import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
-import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
 /// Sentinel value used by [MurmrEvent.copyWith] to distinguish "keep current
@@ -215,26 +215,26 @@ class MurmrEvent {
   /// [Client.createRoom]'s `initialState`.
   Map<String, Object?> toJson() {
     return {
-      "version": 1,
-      "title": title,
-      "description": description,
-      "location": location?.toJson(),
-      "startDate": startDate?.millisecondsSinceEpoch,
-      "startTime": startTime == null
+      'version': 1,
+      'title': title,
+      'description': description,
+      'location': location?.toJson(),
+      'startDate': startDate?.millisecondsSinceEpoch,
+      'startTime': startTime == null
           ? null
-          : {"hour": startTime?.hour, "minute": startTime?.minute},
-      "endDate": endDate?.millisecondsSinceEpoch,
-      "endTime": endTime == null
+          : {'hour': startTime?.hour, 'minute': startTime?.minute},
+      'endDate': endDate?.millisecondsSinceEpoch,
+      'endTime': endTime == null
           ? null
-          : {"hour": endTime?.hour, "minute": endTime?.minute},
-      "hasEndTime": hasEndTime,
-      "invitedUsers": murmrProfilesToJson(invitedUsers),
-      "acceptedUsers": murmrProfilesToJson(acceptedUsers),
-      "declinedUsers": murmrProfilesToJson(declinedUsers),
-      "linkUrl": linkUrl,
-      "linkLabel": linkLabel,
-      "rsvpVisibility": rsvpVisibility,
-      "organisers": organisers,
+          : {'hour': endTime?.hour, 'minute': endTime?.minute},
+      'hasEndTime': hasEndTime,
+      'invitedUsers': murmrProfilesToJson(invitedUsers),
+      'acceptedUsers': murmrProfilesToJson(acceptedUsers),
+      'declinedUsers': murmrProfilesToJson(declinedUsers),
+      'linkUrl': linkUrl,
+      'linkLabel': linkLabel,
+      'rsvpVisibility': rsvpVisibility,
+      'organisers': organisers,
     };
   }
 
@@ -247,19 +247,19 @@ class MurmrEvent {
   /// this is a data-minimisation measure rather than a hard access boundary.
   Map<String, Object?> toExternalSummaryJson() {
     return {
-      "version": 1,
-      "title": title,
-      "location": location?.toJson(),
-      "startDate": startDate?.millisecondsSinceEpoch,
-      "startTime": startTime == null
+      'version': 1,
+      'title': title,
+      'location': location?.toJson(),
+      'startDate': startDate?.millisecondsSinceEpoch,
+      'startTime': startTime == null
           ? null
-          : {"hour": startTime?.hour, "minute": startTime?.minute},
-      "endDate": endDate?.millisecondsSinceEpoch,
-      "endTime": endTime == null
+          : {'hour': startTime?.hour, 'minute': startTime?.minute},
+      'endDate': endDate?.millisecondsSinceEpoch,
+      'endTime': endTime == null
           ? null
-          : {"hour": endTime?.hour, "minute": endTime?.minute},
-      "hasEndTime": hasEndTime,
-      "rsvpCount": acceptedUsers.length,
+          : {'hour': endTime?.hour, 'minute': endTime?.minute},
+      'hasEndTime': hasEndTime,
+      'rsvpCount': acceptedUsers.length,
     };
   }
 
@@ -271,7 +271,7 @@ class MurmrEvent {
   /// the literal map built by `MurmrEventActions.setPublicLinkEnabled`,
   /// which has no [MurmrEvent] in scope.
   Map<String, Object?> toPublicLinkJson() {
-    return {"version": 1, "enabled": isPubliclyShared};
+    return {'version': 1, 'enabled': isPubliclyShared};
   }
 
   /// Get a set of identiy sources for this event, used to render the
@@ -304,44 +304,44 @@ class MurmrEvent {
   ///
   /// Returns a [MurmrEvent] populated from [json].
   factory MurmrEvent.fromJson(Map<String, Object?> json) {
-    final startTimeJson = json["startTime"] as Map<String, Object?>?;
-    final endTimeJson = json["endTime"] as Map<String, Object?>?;
+    final startTimeJson = json['startTime'] as Map<String, Object?>?;
+    final endTimeJson = json['endTime'] as Map<String, Object?>?;
 
     return MurmrEvent(
-      title: json["title"] as String? ?? '',
-      description: json["description"] as String? ?? '',
-      location: json["location"] is Map
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      location: json['location'] is Map
           ? MurmrLocation.fromJson(
-              Map<String, Object?>.from(json["location"] as Map),
+              Map<String, Object?>.from(json['location'] as Map),
             )
           : null,
-      startDate: json["startDate"] != null
-          ? DateTime.fromMillisecondsSinceEpoch(json["startDate"] as int)
+      startDate: json['startDate'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(json['startDate'] as int)
           : null,
       startTime: startTimeJson != null
           ? TimeOfDay(
-              hour: startTimeJson["hour"] as int,
-              minute: startTimeJson["minute"] as int,
+              hour: startTimeJson['hour'] as int,
+              minute: startTimeJson['minute'] as int,
             )
           : null,
-      endDate: json["endDate"] != null
-          ? DateTime.fromMillisecondsSinceEpoch(json["endDate"] as int)
+      endDate: json['endDate'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(json['endDate'] as int)
           : null,
       endTime: endTimeJson != null
           ? TimeOfDay(
-              hour: endTimeJson["hour"] as int,
-              minute: endTimeJson["minute"] as int,
+              hour: endTimeJson['hour'] as int,
+              minute: endTimeJson['minute'] as int,
             )
           : null,
-      hasEndTime: json["hasEndTime"] as bool? ?? false,
-      invitedUsers: murmrProfilesFromJson(json["invitedUsers"]),
-      acceptedUsers: murmrProfilesFromJson(json["acceptedUsers"]),
-      declinedUsers: murmrProfilesFromJson(json["declinedUsers"]),
-      linkUrl: json["linkUrl"] as String? ?? '',
-      linkLabel: json["linkLabel"] as String? ?? '',
-      rsvpVisibility: json["rsvpVisibility"] as bool? ?? true,
+      hasEndTime: json['hasEndTime'] as bool? ?? false,
+      invitedUsers: murmrProfilesFromJson(json['invitedUsers']),
+      acceptedUsers: murmrProfilesFromJson(json['acceptedUsers']),
+      declinedUsers: murmrProfilesFromJson(json['declinedUsers']),
+      linkUrl: json['linkUrl'] as String? ?? '',
+      linkLabel: json['linkLabel'] as String? ?? '',
+      rsvpVisibility: json['rsvpVisibility'] as bool? ?? true,
       organisers:
-          (json["organisers"] as List<Object?>?)
+          (json['organisers'] as List<Object?>?)
               ?.whereType<String>()
               .toList() ??
           [],
@@ -498,22 +498,22 @@ class MurmrEvent {
     /// Prefer title/description from the murmr state event (updated by
     /// updateEvent). Fall back to room.name / room.topic for rooms that
     /// pre-date this field being written, or where the state hasn't synced yet.
-    final title = murmrJson["title"] as String? ?? room.name;
-    final description = murmrJson["description"] as String? ?? room.topic;
+    final title = murmrJson['title'] as String? ?? room.name;
+    final description = murmrJson['description'] as String? ?? room.topic;
 
     /// --- Parse dates
     DateTime? startDate;
     DateTime? endDate;
 
-    if (murmrJson["startDate"] != null) {
+    if (murmrJson['startDate'] != null) {
       startDate = DateTime.fromMillisecondsSinceEpoch(
-        murmrJson["startDate"] as int,
+        murmrJson['startDate'] as int,
       );
     }
 
-    if (murmrJson["endDate"] != null) {
+    if (murmrJson['endDate'] != null) {
       endDate = DateTime.fromMillisecondsSinceEpoch(
-        murmrJson["endDate"] as int,
+        murmrJson['endDate'] as int,
       );
     }
 
@@ -521,27 +521,27 @@ class MurmrEvent {
     TimeOfDay? startTime;
     TimeOfDay? endTime;
 
-    final startTimeJson = murmrJson["startTime"] as Map<String, Object?>?;
-    final endTimeJson = murmrJson["endTime"] as Map<String, Object?>?;
+    final startTimeJson = murmrJson['startTime'] as Map<String, Object?>?;
+    final endTimeJson = murmrJson['endTime'] as Map<String, Object?>?;
 
     if (startTimeJson != null) {
       startTime = TimeOfDay(
-        hour: startTimeJson["hour"] as int,
-        minute: startTimeJson["minute"] as int,
+        hour: startTimeJson['hour'] as int,
+        minute: startTimeJson['minute'] as int,
       );
     }
 
     if (endTimeJson != null) {
       endTime = TimeOfDay(
-        hour: endTimeJson["hour"] as int,
-        minute: endTimeJson["minute"] as int,
+        hour: endTimeJson['hour'] as int,
+        minute: endTimeJson['minute'] as int,
       );
     }
 
     /// --- Parse location
-    final MurmrLocation? location = murmrJson["location"] is Map
+    final MurmrLocation? location = murmrJson['location'] is Map
         ? MurmrLocation.fromJson(
-            Map<String, Object?>.from(murmrJson["location"] as Map),
+            Map<String, Object?>.from(murmrJson['location'] as Map),
           )
         : null;
 
@@ -592,9 +592,9 @@ class MurmrEvent {
         .toSet();
 
     final storedLists = [
-      ...murmrProfilesFromJson(murmrJson["invitedUsers"]),
-      ...murmrProfilesFromJson(murmrJson["acceptedUsers"]),
-      ...murmrProfilesFromJson(murmrJson["declinedUsers"]),
+      ...murmrProfilesFromJson(murmrJson['invitedUsers']),
+      ...murmrProfilesFromJson(murmrJson['acceptedUsers']),
+      ...murmrProfilesFromJson(murmrJson['declinedUsers']),
     ];
     for (final profile in storedLists) {
       for (final identity in profile.identities) {
@@ -627,23 +627,23 @@ class MurmrEvent {
       startTime: startTime,
       endDate: endDate,
       endTime: endTime,
-      hasEndTime: murmrJson["hasEndTime"] as bool? ?? false,
+      hasEndTime: murmrJson['hasEndTime'] as bool? ?? false,
       invitedUsers: invitedUsers,
       acceptedUsers: acceptedUsers,
       declinedUsers: declinedUsers,
-      linkUrl: murmrJson["linkUrl"] as String? ?? '',
-      linkLabel: murmrJson["linkLabel"] as String? ?? '',
-      rsvpVisibility: murmrJson["rsvpVisibility"] as bool? ?? true,
+      linkUrl: murmrJson['linkUrl'] as String? ?? '',
+      linkLabel: murmrJson['linkLabel'] as String? ?? '',
+      rsvpVisibility: murmrJson['rsvpVisibility'] as bool? ?? true,
       isPubliclyShared: isPubliclyShared,
       // Read organisers from the state event; fall back to the room creator
       // for rooms written before this field was introduced.
       organisers: () {
-        final raw = murmrJson["organisers"] as List<Object?>?;
+        final raw = murmrJson['organisers'] as List<Object?>?;
         if (raw != null && raw.isNotEmpty) {
           return raw.whereType<String>().toList();
         }
         final creator =
-            room.getState("m.room.create")?.content["creator"] as String?;
+            room.getState('m.room.create')?.content['creator'] as String?;
         return creator != null && creator != externalInviteBotId
             ? [creator]
             : <String>[];

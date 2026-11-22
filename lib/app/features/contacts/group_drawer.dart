@@ -3,14 +3,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
 import 'package:murmr_mobile_app/providers/contact_providers.dart';
 import 'package:murmr_mobile_app/providers/group_provider.dart';
-import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/ui/components/friend_picker_list.dart';
 import 'package:murmr_mobile_app/utils/friend_group.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Two-step drawer for creating or editing a friend group.
@@ -98,7 +98,9 @@ class GroupDrawer extends HookConsumerWidget {
                         await ref
                             .read(groupsProvider.notifier)
                             .deleteGroup(existingGroup!.roomId);
-                        if (context.mounted) shadcn.closeDrawer(context);
+                        if (context.mounted) {
+                          await shadcn.closeDrawer(context);
+                        }
                       } finally {
                         isLoading.value = false;
                       }
@@ -137,7 +139,9 @@ class GroupDrawer extends HookConsumerWidget {
                           selected,
                         );
                   }
-                  if (context.mounted) shadcn.closeDrawer(context);
+                  if (context.mounted) {
+                    await shadcn.closeDrawer(context);
+                  }
                 } finally {
                   isLoading.value = false;
                 }
@@ -188,7 +192,7 @@ class GroupDrawer extends HookConsumerWidget {
         .toList();
 
     /// Update the state event with new member list
-    notifier.updateMembers(
+    await notifier.updateMembers(
       group.roomId,
       group.copyWith(members: selectedProfiles),
     );

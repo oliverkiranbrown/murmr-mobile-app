@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_contacts/flutter_contacts.dart' as phone_contacts;
+import 'package:flutter_contacts/models/contact/contact_property.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:matrix/matrix.dart';
 import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
-import 'package:matrix/matrix.dart';
-import 'package:flutter_contacts/models/contact/contact_property.dart';
 
 /// Provider that merges Matrix friends, WhatsApp bridge ghosts, and device
 /// phone contacts into a unified list of [MurmrProfile] objects.

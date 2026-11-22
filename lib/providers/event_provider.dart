@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:matrix/matrix.dart';
 import 'package:murmr_mobile_app/providers/home_providers.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:murmr_mobile_app/utils/friend_group.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:murmr_mobile_app/utils/murmr_event.dart';
 import 'package:murmr_mobile_app/utils/murmr_location.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/utils/profile_id_map.dart';
-import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
-import 'package:matrix/matrix.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
 // Re-exported from murmr_event.dart — defined there so MurmrEvent.fromRoom
@@ -268,8 +268,8 @@ class MurmrEventsNotifier
     final rooms = matrix.client.rooms;
 
     for (final room in rooms) {
-      final eventState = room.getState("m.room.create");
-      final type = eventState?.content["type"];
+      final eventState = room.getState('m.room.create');
+      final type = eventState?.content['type'];
 
       if (type != eventRoomType) continue;
 
@@ -278,7 +278,7 @@ class MurmrEventsNotifier
       // invitee's feed.
       if (room.membership == Membership.leave) continue;
 
-      final canEdit = eventState?.content["creator"] == matrix.client.userID;
+      final canEdit = eventState?.content['creator'] == matrix.client.userID;
       final hasAccepted = room.membership == Membership.join;
 
       final event = MurmrEvent.fromRoom(room);
@@ -357,7 +357,7 @@ class MurmrEventActions {
     );
 
     final roomId = await matrix.client.createRoom(
-      creationContent: {"type": eventRoomType},
+      creationContent: {'type': eventRoomType},
       initialState: [
         StateEvent(
           type: eventRoomType,
@@ -378,17 +378,17 @@ class MurmrEventActions {
         // All other power level defaults are preserved explicitly because
         // including m.room.power_levels in initialState replaces the server default.
         StateEvent(
-          type: "m.room.power_levels",
-          stateKey: "",
+          type: 'm.room.power_levels',
+          stateKey: '',
           content: {
-            "users": {matrix.client.userID!: 100, externalInviteBotId: 50},
-            "users_default": 0,
-            "events_default": 0,
-            "state_default": 50,
-            "ban": 50,
-            "kick": 50,
-            "redact": 50,
-            "invite": 0,
+            'users': {matrix.client.userID!: 100, externalInviteBotId: 50},
+            'users_default': 0,
+            'events_default': 0,
+            'state_default': 50,
+            'ban': 50,
+            'kick': 50,
+            'redact': 50,
+            'invite': 0,
           },
         ),
         // Seed the external-RSVP state event type so the Next.js site can
@@ -399,11 +399,11 @@ class MurmrEventActions {
         // MurmrEvent.fromRoom().
         StateEvent(
           type: rsvpStateEventType,
-          stateKey: "",
+          stateKey: '',
           content: {
-            "version": 1,
-            "description":
-                "Seed event. Individual RSVPs are keyed by phone or UUID.",
+            'version': 1,
+            'description':
+                'Seed event. Individual RSVPs are keyed by phone or UUID.',
           },
         ),
         // Persist the organiser's "Public link" choice from the creation

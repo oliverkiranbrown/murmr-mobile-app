@@ -1,9 +1,10 @@
 import 'dart:async';
+
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:murmr_mobile_app/providers/matrix_providers.dart';
-import 'package:murmr_mobile_app/utils/user_status.dart';
-import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:matrix/matrix.dart';
+import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
+import 'package:murmr_mobile_app/utils/user_status.dart';
 
 final matrixRoomStateProvider = StreamProvider<void>((ref) async* {
   final matrix = await ref.watch(matrixServiceProvider.future);
@@ -65,7 +66,7 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     // its value, keeping the build function pure.
     if (other.membership == Membership.leave) {
       final deadRoom = room;
-      Future.microtask(() async {
+      unawaited(Future.microtask(() async {
         try {
           await deadRoom.leave();
         } catch (_) {
@@ -77,7 +78,7 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
           // Already forgotten — safe to ignore.
         }
         ref.invalidateSelf();
-      });
+      }));
       return FriendshipStatus.noRelationship;
     }
 
@@ -224,9 +225,9 @@ class RelationshipNotifier extends AsyncNotifier<FriendshipStatus> {
     final rooms = matrix.client.rooms;
 
     for (final room in rooms) {
-      final create = room.getState("m.room.create");
+      final create = room.getState('m.room.create');
 
-      final type = create?.content["type"];
+      final type = create?.content['type'];
 
       if (type != relationshipRoomType) {
         continue;

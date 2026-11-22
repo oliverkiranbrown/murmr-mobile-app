@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-import 'package:image_picker/image_picker.dart';
 
 Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
   return shadcn.ShadcnUI(
@@ -27,7 +27,8 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
 
                 await ref.read(userProfilePhotoProvider.notifier).set(image);
 
-                shadcn.closeSheet(context);
+                if (!context.mounted) return;
+                await shadcn.closeSheet(context);
               },
               child: Text('Choose Photo'),
             ),
@@ -44,9 +45,11 @@ Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {
 
                 await ref.read(userProfilePhotoProvider.notifier).set(image);
 
-                shadcn.closeSheet(context);
+                if (!context.mounted) return;
+                final router = GoRouter.of(context);
+                await shadcn.closeSheet(context);
                 // Navigate back to profile screen
-                GoRouter.of(context).go('/settings/profile_settings');
+                router.go('/settings/profile_settings');
               },
               child: Text('Take Photo'),
             ),

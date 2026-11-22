@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import 'package:murmr_mobile_app/ui/components/rsvp_pill_strip.dart';
 import 'package:murmr_mobile_app/utils/datetime_formatter.dart';
 import 'package:murmr_mobile_app/utils/murmr_event.dart';
-import 'package:murmr_mobile_app/ui/components/rsvp_pill_strip.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Card widget that displays a summary of a murmr event in the home feed.

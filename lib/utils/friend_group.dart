@@ -1,6 +1,6 @@
-import 'package:murmr_mobile_app/utils/murmr_profile.dart';
-import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
 import 'package:matrix/matrix.dart';
+import 'package:murmr_mobile_app/utils/matrix_room_types.dart';
+import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 
 
 /// Represents a named group of friends, backed by a `coop.murmr.relationship.group` Matrix room.

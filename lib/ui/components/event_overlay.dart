@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
@@ -10,7 +11,6 @@ import 'package:murmr_mobile_app/ui/components/warning_popup.dart';
 import 'package:murmr_mobile_app/utils/datetime_formatter.dart';
 import 'package:murmr_mobile_app/utils/maps_launcher.dart';
 import 'package:murmr_mobile_app/utils/murmr_event.dart';
-import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// The full-screen overlay card shown when a user taps an event.
@@ -101,9 +101,9 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = canEdit
-        ? "Edit Event"
+        ? 'Edit Event'
         : hasAccepted
-        ? "Event Details"
+        ? 'Event Details'
         : "You're Invited";
 
     return Padding(
@@ -191,7 +191,7 @@ class _EditBody extends HookConsumerWidget {
         children: [
           // --- Title
           shadcn.TextField(
-            placeholder: const Text("Event title"),
+            placeholder: const Text('Event title'),
             controller: titleController,
             onChanged: (v) => ref.read(eventDraftProvider.notifier).setTitle(v),
           ),
@@ -203,7 +203,7 @@ class _EditBody extends HookConsumerWidget {
             controller: descriptionController,
             expandableHeight: true,
             initialHeight: 100,
-            placeholder: const Text("Add description (optional)"),
+            placeholder: const Text('Add description (optional)'),
             onChanged: (v) =>
                 ref.read(eventDraftProvider.notifier).setDescription(v),
           ),
@@ -218,7 +218,7 @@ class _EditBody extends HookConsumerWidget {
               children: [
                 // Start
                 DateTimeRow(
-                  label: "Start",
+                  label: 'Start',
                   datePicker: CompactDatePicker(
                     value: draft.startDate,
                     mode: shadcn.PromptMode.dialog,
@@ -235,7 +235,7 @@ class _EditBody extends HookConsumerWidget {
                     mode: shadcn.PromptMode.dialog,
                     onChanged: (v) =>
                         ref.read(eventDraftProvider.notifier).setStartTime(v!),
-                    placeholder: const Text("Time"),
+                    placeholder: const Text('Time'),
                     enabled: true,
                   ),
                 ),
@@ -250,7 +250,7 @@ class _EditBody extends HookConsumerWidget {
                       ? Column(
                           children: [
                             DateTimeRow(
-                              label: "End",
+                              label: 'End',
                               datePicker: CompactDatePicker(
                                 value: draft.endDate,
                                 mode: shadcn.PromptMode.dialog,
@@ -270,7 +270,7 @@ class _EditBody extends HookConsumerWidget {
                                 onChanged: (v) => ref
                                     .read(eventDraftProvider.notifier)
                                     .setEndTime(v!),
-                                placeholder: const Text("Time"),
+                                placeholder: const Text('Time'),
                                 enabled: true,
                               ),
                             ),
@@ -285,7 +285,7 @@ class _EditBody extends HookConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        draft.hasEndTime ? "Remove end time" : "Add end time",
+                        draft.hasEndTime ? 'Remove end time' : 'Add end time',
                         style: const TextStyle(fontSize: 14),
                       ),
                     ),
@@ -328,7 +328,7 @@ class _EditBody extends HookConsumerWidget {
                       .updateEvent(roomId, draft);
                   Navigator.pop(context);
                 },
-                child: const Center(child: Text("Update Event")),
+                child: const Center(child: Text('Update Event')),
               ),
             ),
           ),
@@ -371,7 +371,7 @@ class _ViewBody extends ConsumerWidget {
                 // Title
                 Center(
                   child: Text(
-                    event.title.isEmpty ? "Untitled Event" : event.title,
+                    event.title.isEmpty ? 'Untitled Event' : event.title,
                   ).h3,
                 ),
 
@@ -391,7 +391,7 @@ class _ViewBody extends ConsumerWidget {
                       // Start
                       _DetailRow(
                         icon: Icons.play_arrow,
-                        label: "Start",
+                        label: 'Start',
                         value: formatDateTime(event.startDate, event.startTime),
                       ),
 
@@ -399,7 +399,7 @@ class _ViewBody extends ConsumerWidget {
                         const SizedBox(height: 12),
                         _DetailRow(
                           icon: Icons.stop,
-                          label: "End",
+                          label: 'End',
                           value: formatDateTime(event.endDate, event.endTime),
                         ),
                       ],
@@ -408,7 +408,7 @@ class _ViewBody extends ConsumerWidget {
                         const Divider(height: 24),
                         _DetailRow(
                           icon: Icons.location_on,
-                          label: "Location",
+                          label: 'Location',
                           value: event.location!.displayName,
                         ),
                         const SizedBox(height: 8),
@@ -437,14 +437,14 @@ class _ViewBody extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  "Invited (${event.invitedUsers.length})",
+                                  'Invited (${event.invitedUsers.length})',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ).mono,
                                 const SizedBox(height: 8),
                                 if (event.invitedUsers.isEmpty)
-                                  const Text("No one else invited").muted,
+                                  const Text('No one else invited').muted,
                                 if (event.invitedUsers.isNotEmpty)
                                   Wrap(
                                     spacing: 6,
@@ -488,7 +488,7 @@ class _ViewBody extends ConsumerWidget {
                         actions.declineEvent(roomId);
                       },
                       child: Text(
-                        "Withdraw RSVP",
+                        'Withdraw RSVP',
                         style: TextStyle(color: Colors.red.shade700),
                       ).h4.center(),
                     ),
@@ -546,7 +546,7 @@ class _DetailRow extends StatelessWidget {
       children: [
         Icon(icon, size: 18),
         const SizedBox(width: 8),
-        Text("$label:", style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text('$label:', style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(width: 8),
         Expanded(child: Text(value).mono),
       ],

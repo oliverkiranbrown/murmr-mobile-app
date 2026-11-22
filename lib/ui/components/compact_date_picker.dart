@@ -303,7 +303,7 @@ class CompactDatePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
+    final ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
     final compTheme = ComponentTheme.maybeOf<DatePickerTheme>(context);
     final resolvedMode = styleValue(
       widgetValue: mode,
@@ -512,7 +512,7 @@ class DateRangePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
+    final ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
     return ObjectFormField(
       popoverAlignment: popoverAlignment,
       popoverAnchorAlignment: popoverAnchorAlignment,
@@ -529,7 +529,7 @@ class DateRangePicker extends StatelessWidget {
         );
       },
       editorBuilder: (context, handler) {
-        DateTimeRange? value = handler.value;
+        final DateTimeRange? value = handler.value;
         return LayoutBuilder(
           builder: (context, constraints) {
             return DatePickerDialog(

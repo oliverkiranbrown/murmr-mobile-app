@@ -295,7 +295,7 @@ class ContactsScreen extends ConsumerWidget {
               label: 'Hide contact',
               isDestructive: true,
               onTap: () async {
-                shadcn.closeDrawer(ctx);
+                await shadcn.closeDrawer(ctx);
                 await ref
                     .read(hiddenContactsProvider.notifier)
                     .hide(profile.selectionKey);
