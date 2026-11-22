@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:murmr_mobile_app/providers/auth_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/auth_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 final isLoginViewProvider = NotifierProvider<LoginViewProvider, bool>(

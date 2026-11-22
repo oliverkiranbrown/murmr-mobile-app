@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 Widget buildEditProfilePhotoSheet(BuildContext context, WidgetRef ref) {

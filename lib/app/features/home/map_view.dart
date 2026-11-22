@@ -3,11 +3,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:murmr_mobile_app/providers/event_provider.dart';
-import 'package:murmr_mobile_app/providers/home_providers.dart';
-import 'package:murmr_mobile_app/ui/components/event_card.dart';
-import 'package:murmr_mobile_app/utils/murmr_event.dart';
-import 'package:murmr_mobile_app/utils/time_view.dart';
+import 'package:murmr_mobile_app/app/features/home/event_card.dart';
+import 'package:murmr_mobile_app/shared/models/murmr_event.dart';
+import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/home_providers.dart';
+import 'package:murmr_mobile_app/shared/time_view.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Interactive map view for the home screen showing event locations as pins.

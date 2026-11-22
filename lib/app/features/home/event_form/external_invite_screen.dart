@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:murmr_mobile_app/providers/event_drawer_provider.dart';
-import 'package:murmr_mobile_app/providers/matrix_providers.dart';
-import 'package:murmr_mobile_app/ui/components/frosted_card.dart';
-import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
-import 'package:murmr_mobile_app/ui/components/warning_popup.dart';
-import 'package:murmr_mobile_app/utils/event_share.dart';
-import 'package:murmr_mobile_app/utils/murmr_profile.dart';
-import 'package:murmr_mobile_app/utils/mxc_to_http.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
+import 'package:murmr_mobile_app/shared/event_share.dart';
+import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
+import 'package:murmr_mobile_app/shared/mxc_to_http.dart';
+import 'package:murmr_mobile_app/shared/providers/event_drawer_provider.dart';
+import 'package:murmr_mobile_app/shared/ui/frosted_card.dart';
+import 'package:murmr_mobile_app/shared/ui/share_app_sheet.dart';
+import 'package:murmr_mobile_app/shared/ui/warning_popup.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:url_launcher/url_launcher.dart';
 

@@ -16,12 +16,12 @@ import 'package:murmr_mobile_app/app/features/settings/notifications/notificatio
 import 'package:murmr_mobile_app/app/features/settings/profile/profile_picture_screen.dart';
 import 'package:murmr_mobile_app/app/features/settings/profile/profile_screen.dart';
 import 'package:murmr_mobile_app/app/features/settings/settings_screen.dart';
-import 'package:murmr_mobile_app/providers/auth_provider.dart';
-import 'package:murmr_mobile_app/providers/router_refresh_provider.dart';
-import 'package:murmr_mobile_app/ui/components/navbar.dart';
-import 'package:murmr_mobile_app/ui/components/tab_page_view.dart';
-import 'package:murmr_mobile_app/utils/murmr_event.dart';
-import 'package:murmr_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/shared/models/murmr_event.dart';
+import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
+import 'package:murmr_mobile_app/shared/providers/auth_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/router_refresh_provider.dart';
+import 'package:murmr_mobile_app/shared/ui/navbar.dart';
+import 'package:murmr_mobile_app/shared/ui/tab_page_view.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',

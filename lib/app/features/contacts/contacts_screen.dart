@@ -3,17 +3,17 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/contacts/group_drawer.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
-import 'package:murmr_mobile_app/providers/contact_providers.dart';
-import 'package:murmr_mobile_app/providers/event_provider.dart';
-import 'package:murmr_mobile_app/providers/friendship_provider.dart';
-import 'package:murmr_mobile_app/providers/group_provider.dart';
-import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
-import 'package:murmr_mobile_app/providers/home_providers.dart';
-import 'package:murmr_mobile_app/providers/matrix_providers.dart';
-import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
-import 'package:murmr_mobile_app/utils/friend_group.dart';
-import 'package:murmr_mobile_app/utils/murmr_profile.dart';
-import 'package:murmr_mobile_app/utils/time_view.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
+import 'package:murmr_mobile_app/shared/models/friend_group.dart';
+import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
+import 'package:murmr_mobile_app/shared/providers/contact_providers.dart';
+import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/friendship_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/group_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/hidden_contacts_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/home_providers.dart';
+import 'package:murmr_mobile_app/shared/time_view.dart';
+import 'package:murmr_mobile_app/shared/ui/cached_avatar.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Screen for contacts page.

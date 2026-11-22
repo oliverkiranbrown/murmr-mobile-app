@@ -5,12 +5,12 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
-import 'package:murmr_mobile_app/providers/contact_providers.dart';
-import 'package:murmr_mobile_app/providers/group_provider.dart';
-import 'package:murmr_mobile_app/providers/matrix_providers.dart';
-import 'package:murmr_mobile_app/ui/components/friend_picker_list.dart';
-import 'package:murmr_mobile_app/utils/friend_group.dart';
-import 'package:murmr_mobile_app/utils/murmr_profile.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
+import 'package:murmr_mobile_app/shared/models/friend_group.dart';
+import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
+import 'package:murmr_mobile_app/shared/providers/contact_providers.dart';
+import 'package:murmr_mobile_app/shared/providers/group_provider.dart';
+import 'package:murmr_mobile_app/shared/ui/friend_picker_list.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Two-step drawer for creating or editing a friend group.

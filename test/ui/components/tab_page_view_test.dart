@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:murmr_mobile_app/ui/components/tab_page_view.dart';
+import 'package:murmr_mobile_app/shared/ui/tab_page_view.dart';
 
 void main() {
   group('isBranchRootPath', () {

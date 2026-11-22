@@ -8,7 +8,7 @@ import 'package:murmr_mobile_app/app/features/onboarding/pages/onboarding.dart';
 import 'package:murmr_mobile_app/app/features/onboarding/pages/otp.dart';
 import 'package:murmr_mobile_app/app/features/onboarding/pages/sign_up.dart';
 import 'package:murmr_mobile_app/app/features/onboarding/pages/welcome.dart';
-import 'package:murmr_mobile_app/providers/onboarding_flow_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/onboarding_flow_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
 class OnboardingFlow extends ConsumerWidget {

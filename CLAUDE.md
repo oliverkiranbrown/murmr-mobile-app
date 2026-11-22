@@ -73,25 +73,30 @@ When adding a new state event, pick the tuple once and use it consistently acros
 
 ## Project Structure
 
+The codebase is **feature-first**. A file lives with the feature that owns it;
+it moves to `shared/` only when three or more features use it (the same 3-uses
+rule as "What NOT To Do"). There are no layer-first buckets — no top-level
+`utils/`, `providers/` or `ui/`.
+
 ```
 lib/
   main.dart                    — App entry point, ProviderScope, MatrixService init
   app/
-    features/                  — Screen-level code organised by feature
+    features/                  — Screen-level code, organised by feature
       auth/                    — Login/signup screen
-      home/                    — Home feed + multi-step event creation drawer
+      home/                    — Home feed, event detail, event creation
+        event_form/            — The event-creation drawer steps
+        pickers/               — Compact date/time pickers used by the event form
       contacts/                — Contacts list, search, profile pages, friend requests
       settings/                — Settings, profile, account, notifications, location
       onboarding/              — Onboarding flow (welcome, sign-up, OTP, permissions)
+    matrix/                    — The Matrix boundary: matrix_service.dart + matrix_providers.dart
     router/                    — GoRouter configuration and route definitions
-  matrix/
-    matrix_service.dart        — MatrixService wrapper (client init, OIDC login, sync listener)
-  providers/                   — Riverpod providers, one file per domain concept
-  ui/
-    atoms/                     — Smallest UI primitives (e.g. form_row)
-    components/                — Composed reusable components (navbar, event card, date pickers)
-    tokens/                    — Design tokens (colours)
-  utils/                       — Data models, helpers, extensions
+  shared/
+    models/                    — Domain models (murmr_event, murmr_profile, murmr_location, friend_group)
+    providers/                 — Riverpod providers, one file per domain concept
+    ui/                        — Reusable widgets used by 3+ features, plus tokens/
+  vendor/                      — Vendored third-party copies (do not edit; see each file's header)
 ```
 
 ## Commands

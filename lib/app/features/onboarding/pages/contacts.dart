@@ -1,6 +1,6 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:murmr_mobile_app/providers/onboarding_flow_provider.dart';
-import 'package:murmr_mobile_app/ui/screens/onboarding.dart';
+import 'package:murmr_mobile_app/app/features/onboarding/base_onboarding_screen.dart';
+import 'package:murmr_mobile_app/shared/providers/onboarding_flow_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 class ContactPermissionScreen extends ConsumerWidget {

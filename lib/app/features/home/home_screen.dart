@@ -4,17 +4,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/features/home/empty_state_phrases.dart';
+import 'package:murmr_mobile_app/app/features/home/event_card.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:murmr_mobile_app/app/features/home/map_view.dart';
 import 'package:murmr_mobile_app/app/features/home/timeline_view.dart';
-import 'package:murmr_mobile_app/providers/event_provider.dart';
-import 'package:murmr_mobile_app/providers/home_providers.dart';
-import 'package:murmr_mobile_app/ui/components/event_card.dart';
-import 'package:murmr_mobile_app/ui/components/invitation_cycler.dart';
-import 'package:murmr_mobile_app/utils/datetime_formatter.dart';
-import 'package:murmr_mobile_app/utils/empty_state_phrases.dart';
-import 'package:murmr_mobile_app/utils/murmr_event.dart';
-import 'package:murmr_mobile_app/utils/time_view.dart';
+import 'package:murmr_mobile_app/shared/datetime_formatter.dart';
+import 'package:murmr_mobile_app/shared/models/murmr_event.dart';
+import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/home_providers.dart';
+import 'package:murmr_mobile_app/shared/time_view.dart';
+import 'package:murmr_mobile_app/shared/ui/invitation_cycler.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 // ── Flat-list item types ────────────────────────────────────────────────────────────────────────────────
