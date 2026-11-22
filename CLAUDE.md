@@ -42,7 +42,7 @@ Both 1-on-1 friendship rooms and friend group rooms share this room type. They a
 - Also use `creationContent: {"type": "coop.murmr.relationship"}` (same outer room type)
 - Distinguished from friendship rooms by the presence of a `(relationshipRoomType, groupStateEventType)` state event — i.e. `room.getState("coop.murmr.relationship", "coop.murmr.relationship.group") != null`
 - Members (including phone-only contacts) are stored as `MurmrProfile` JSON in that state event's `"members"` field
-- `FriendGroup.fromRoom` in `lib/utils/friend_group.dart` handles construction from a room
+- `FriendGroup.fromRoom` in `lib/shared/models/friend_group.dart` handles construction from a room
 
 **2. Event rooms** (`coop.murmr.event`)
 - Each murmr event is a Matrix room
@@ -51,7 +51,7 @@ Both 1-on-1 friendship rooms and friend group rooms share this room type. They a
 - Room `name` = event title, room `topic` = event description
 - Invitees are Matrix room invites
 - Read with: `room.getState("coop.murmr.event", "coop.murmr.event.type")`
-- `MurmrEvent` model in `lib/utils/murmr_event.dart` handles serialisation to/from JSON and construction from a `Room`
+- `MurmrEvent` model in `lib/shared/models/murmr_event.dart` handles serialisation to/from JSON and construction from a `Room`
 
 ### Key Constraint: Stripped State Events
 
@@ -180,7 +180,7 @@ Non-obvious logic inside function bodies should have a brief inline comment expl
 
 - Write widget tests for new screens/widgets and unit tests for providers and models.
 - Use `mockito` for mocking the Matrix client in tests.
-- Test files mirror the lib structure: `lib/providers/friendship_provider.dart` → `test/providers/friendship_provider_test.dart`
+- Test files mirror the lib structure: `lib/shared/providers/friendship_provider.dart` → `test/shared/providers/friendship_provider_test.dart`
 
 ## Known Gotchas
 
