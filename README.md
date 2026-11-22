@@ -85,6 +85,18 @@ kubectl config use-context rancher-desktop
 
 More details can be found in [backend repo](https://github.com/oliverkiranbrown/murmr-ess-backend).
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the coding and documentation
+conventions, and [CLAUDE.md](CLAUDE.md) for the architecture (Matrix room types,
+state-event tuples and the constraints around them).
+
+All work happens on a `feature/<issue-number>-<short-description>` branch created
+from `main` and lands via Pull Request — **never commit or merge directly to
+`main`**. Every PR must pass CI (`flutter analyze --fatal-infos --fatal-warnings`,
+`flutter test`, and the file-length check). Pushing to the `release` branch
+triggers the iOS beta deployment.
+
 ## Deployment
 
 We are using `fastlane` to create our deployment pipeline. Once you're ready to push a version into beta testing via TestFlight / Google Play console, you should try to build the app locally first. This will avoid wasting precious compute time with Github actions.

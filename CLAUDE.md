@@ -9,13 +9,13 @@ A Flutter/Dart mobile application built on the Matrix protocol. Users create eve
 ## Tech Stack
 
 - **Language**: Dart / Flutter
-- **State management**: Riverpod 3.0 (manual provider definitions — `@riverpod` codegen is NOT used despite the generator being in `pubspec.yaml`)
+- **State management**: Riverpod 3.0 (manual provider definitions — `@riverpod` codegen is deliberately NOT used; the `riverpod_generator`/`riverpod_annotation` packages are not dependencies of this project)
 - **Navigation**: GoRouter
 - **UI components**: shadcn_flutter (NOT Material — avoid Material widgets unless shadcn has no equivalent)
 - **Backend protocol**: Matrix (spec: https://spec.matrix.org/v1.17/)
 - **Backend server**: Synapse via Element Server Suite (ESS), running locally for dev at `murmr.localhost`
 - **Auth**: Matrix Authentication Service (MAS) via OIDC, using `flutter_web_auth_2` to open a browser session
-- **SDK**: `matrix` package from pub.dev (Matrix Dart SDK) — this is how Flutter talks to Synapse. Use SDK methods, do NOT make raw HTTP calls to the Matrix API unless the SDK genuinely lacks the functionality
+- **SDK**: `matrix` package from pub.dev (Matrix Dart SDK, currently `matrix: ^7.2.2`) — this is how Flutter talks to Synapse. Use SDK methods, do NOT make raw HTTP calls to the Matrix API unless the SDK genuinely lacks the functionality
 - **Website**: Next.js (separate repo, used for public event invite links with RSVP)
 
 ## Architecture
@@ -109,8 +109,8 @@ flutter test
 # Analyze code
 flutter analyze
 
-# Generate Riverpod code (only needed if @riverpod annotations are introduced)
-dart run build_runner build --delete-conflicting-outputs
+# Run the lints as strictly as CI does (warnings and infos fail the build)
+flutter analyze --fatal-infos --fatal-warnings
 ```
 
 ## Dev Setup
@@ -166,6 +166,7 @@ Non-obvious logic inside function bodies should have a brief inline comment expl
 
 - NEVER commit directly to `main`. Always create a feature branch: `feature/<issue-number>-<short-description>`
 - One feature per branch. One PR per feature. Keep PRs small and focused.
+- Pushing to the `release` branch triggers the iOS beta deployment (`.github/workflows/beta.yaml`); only merge into `release` when shipping a beta.
 - Commit messages: `feat:`, `fix:`, `refactor:`, `test:`, `docs:` prefix, then a concise description.
 - Every PR must include tests for any new provider, model, or non-trivial utility.
 - Run `flutter analyze` and `flutter test` before marking a PR as ready. Both must pass with zero errors.
