@@ -4,7 +4,6 @@
 #
 # Format: <path> <max-lines>
 lib/shared/models/murmr_event.dart 653
-lib/app/features/home/event_overlay.dart 575
 lib/shared/models/murmr_profile.dart 560
 lib/app/features/home/home_screen.dart 513
 lib/app/features/contacts/contacts_screen.dart 490
