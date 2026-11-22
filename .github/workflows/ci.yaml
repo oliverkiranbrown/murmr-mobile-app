@@ -17,9 +17,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Pin the SDK rather than tracking `stable`. `stable` is a moving target:
+      # as of Flutter 3.49+, `package:flutter/material.dart` and
+      # `package:flutter/cupertino.dart` are deprecated in favour of the new
+      # `package:material_ui` / `package:cupertino_ui` packages, which turns this
+      # gate red with `deprecated_member_use` infos on a toolchain the app was
+      # never built against. The app targets the Dart ^3.10.1 / Flutter 3.41.x
+      # toolchain, so CI is pinned to the same version as local dev. Bump this
+      # only together with a vetted `material_ui` migration (see #82).
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          flutter-version: '3.41.2'
 
       # .env is gitignored but declared as an asset in pubspec.yaml.
       - name: create .env
