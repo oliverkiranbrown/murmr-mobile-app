@@ -115,18 +115,13 @@ class AuthController extends AsyncNotifier<AuthState> {
     /// 2. Logout of server session
     await matrix.client.logout();
 
-    /// 3. Clear the local db
-    /// Removed for now because it performs a new sync
-    ///m await matrix.client.clearCache();
-
-    /// 4. Dispose client
+    /// 3. Dispose client
     await matrix.client.dispose();
 
-    /// 5. refresh provider on signout to force a new client instance next time
+    /// 4. refresh provider on signout to force a new client instance next time
     ref.invalidate(matrixServiceProvider);
-    // Getting a CircularDependencyError: Circular dependency detected.
-    //This happens when a provider somehow depends on itself.
-    //ref.invalidate(matrixSyncProvider);
+    // Do NOT invalidate matrixSyncProvider here: that triggers a
+    // CircularDependencyError (a provider ends up depending on itself).
 
     /// 6. Forget user existed on this device
     ref.read(userIdProvider.notifier).clear();

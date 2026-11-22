@@ -15,18 +15,6 @@ class LoginViewProvider extends Notifier<bool> {
   void toggle() {
     state = !state;
   }
-
-  void setLogin() {
-    state = true;
-  }
-
-  void setSignup() {
-    state = false;
-  }
-
-  void setLoading() {
-    state = false;
-  }
 }
 
 class LoginSignupScreen extends ConsumerStatefulWidget {

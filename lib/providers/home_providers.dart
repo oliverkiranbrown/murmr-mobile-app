@@ -20,46 +20,12 @@ class DayNotifier extends Notifier<DateTime> {
     return DateTime.now();
   }
 
-  /// Helper to move forward a day.
-  void nextDay() {
-    state = state.add(const Duration(days: 1));
-  }
-
-  /// Helper to move backwards a day.
-  void previousDay() {
-    state = state.subtract(const Duration(days: 1));
-  }
-
   /// Sets [state] directly to [date].
   ///
   /// Used by the home screen's scroll tracker to keep [dayProvider] in sync
   /// with whichever section header is currently visible at the top of the list.
   void setDate(DateTime date) {
     state = date;
-  }
-
-  /// Helper to move forward a day.
-  void nextWeek() {
-    /// TODO: check for sensible values / implement better logic
-    state = state.add(const Duration(days: 7));
-  }
-
-  /// Helper to move backwards a day.
-  void previousWeek() {
-    /// TODO: check for sensible values / implement better logic
-    state = state.subtract(const Duration(days: 7));
-  }
-
-  /// Helper to move forward a day.
-  void nextMonth() {
-    /// TODO: check for sensible values / implement better logic
-    state = state.add(const Duration(days: 29));
-  }
-
-  /// Helper to move backwards a day.
-  void previousMonth() {
-    /// TODO: check for sensible values / implement better logic
-    state = state.subtract(const Duration(days: 29));
   }
 }
 

@@ -9,28 +9,20 @@ import '../matrix/matrix_service.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Provide a single instance of MatrixService
-//final matrixServiceProvider = FutureProvider.autoDispose<MatrixService>((ref) async {
 final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {
   final service = MatrixService();
   await service.init();
   return service;
 });
 
-// could use this all over the place instead.
+/// The raw Matrix [Client] from the initialised [MatrixService].
 final matrixClientProvider = Provider<Client>((ref) {
   final matrix = ref.watch(matrixServiceProvider).value!;
   return matrix.client;
 });
 
-// the init tools require an async so doubt this can be direct?
-// final matrixServiceProvider = Provider<MatrixService>((ref) {
-//   final service = MatrixService();
-//   service.init();
-// });
-
 /// Listen to the stream to catch any updates, reflect this in state.
 /// Every time Matrix syncs, notify riverpod
-//final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
 final matrixSyncProvider = StreamProvider.autoDispose<SyncUpdate>((ref) async* {
   final authState = await ref.watch(authStateProvider.future);
 

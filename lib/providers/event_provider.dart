@@ -63,13 +63,6 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
   }
 
   // -----------------------
-  // Build from event
-  // -----------------------
-  void fromEvent(MurmrEvent event) {
-    state = event.copyWith();
-  }
-
-  // -----------------------
   // Metadata
   // -----------------------
 
@@ -207,11 +200,6 @@ class EventDraftNotifier extends Notifier<MurmrEvent> {
         return p.matrixUserId != id && p.phoneNumber != id;
       }).toList(),
     );
-  }
-
-  /// Remove all invites
-  void clearInvites() {
-    state = state.copyWith(invitedUsers: []);
   }
 
   /// Sets whether attendees can see the full RSVP breakdown.

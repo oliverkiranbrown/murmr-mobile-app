@@ -50,7 +50,6 @@ class ContactsNotifier extends AsyncNotifier<List<MurmrProfile>> {
   ///
   /// Throws nothing — rooms that do not match the expected shape are skipped.
   Future<List<MurmrIdentity>> _loadMatrixMates() async {
-    //ref.watch(matrixRoomStateProvider.future);
     final matrix = await ref.watch(matrixServiceProvider.future);
     final rooms = matrix.client.rooms;
     final identities = <MurmrIdentity>[];

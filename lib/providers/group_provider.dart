@@ -199,17 +199,6 @@ class GroupsNotifier extends AsyncNotifier<List<FriendGroup>> {
     ref.invalidateSelf();
   }
 
-  /// Update description of the group [roomId] to [description].
-  Future<void> updateDescription(String roomId, String description) async {
-    final matrix = await ref.read(matrixServiceProvider.future);
-    final room = matrix.client.getRoomById(roomId);
-    if (room == null) throw StateError('Group room $roomId not found');
-
-    await room.setDescription(description);
-
-    ref.invalidateSelf();
-  }
-
   /// Uploads [avatarImage] and sets it as the avatar for group [roomId].
   ///
   /// Uploads the image bytes to the Matrix media repository and writes the
