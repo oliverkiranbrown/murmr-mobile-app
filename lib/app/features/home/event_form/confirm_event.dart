@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/shared/providers/event_actions_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/event_draft_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_drawer_provider.dart';
-import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
 import 'package:murmr_mobile_app/shared/ui/frosted_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 

@@ -4,8 +4,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/date_time_summary_row.dart';
 import 'package:murmr_mobile_app/app/features/home/link_summary_row.dart';
 import 'package:murmr_mobile_app/app/features/home/location_summary_row.dart';
+import 'package:murmr_mobile_app/shared/providers/event_actions_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/event_draft_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_drawer_provider.dart';
-import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Step 1 of the event creation/edit flow: title, description, date/time,

@@ -3,7 +3,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/summary_row.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_location.dart';
-import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/event_draft_provider.dart';
 import 'package:murmr_mobile_app/shared/ui/location_picker.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 

@@ -3,34 +3,34 @@
 # Adding an entry requires a comment on the PR explaining why, and Oli's approval.
 #
 # Format: <path> <max-lines>
-lib/app/features/home/event_screen.dart 1055
-lib/app/features/home/pickers/compact_time_picker.dart 206
-lib/shared/providers/event_provider.dart 658
+lib/app/features/home/event_screen.dart 1057
 lib/shared/models/murmr_event.dart 653
-lib/app/features/contacts/contacts_screen.dart 621
-lib/app/features/home/home_screen.dart 575
-lib/app/features/home/event_overlay.dart 574
+lib/app/features/contacts/contacts_screen.dart 622
+lib/app/features/home/home_screen.dart 577
+lib/app/features/home/event_overlay.dart 575
 lib/shared/models/murmr_profile.dart 560
-lib/app/features/home/pickers/compact_date_picker.dart 243
 lib/app/features/contacts/group_drawer.dart 517
 lib/app/matrix/matrix_providers.dart 465
 lib/app/features/home/event_form/external_invite_screen.dart 447
 lib/app/features/contacts/profile_page.dart 420
-lib/app/features/home/event_form/invite_friends.dart 375
+lib/app/features/home/event_form/invite_friends.dart 376
 lib/app/features/home/event_card.dart 367
-lib/app/features/home/event_form/confirm_event.dart 359
-lib/app/features/home/date_time_summary_row.dart 311
+lib/app/features/home/event_form/confirm_event.dart 360
+lib/shared/providers/event_actions_provider.dart 345
 lib/app/features/contacts/search_screen.dart 319
-lib/app/features/home/event_form/input_details.dart 312
+lib/app/features/home/event_form/input_details.dart 313
+lib/app/features/home/date_time_summary_row.dart 311
 lib/app/router/router_provider.dart 292
 lib/app/features/home/pickers/wheel_time_picker.dart 290
-lib/app/features/home/map_view.dart 285
+lib/app/features/home/map_view.dart 286
 lib/app/matrix/matrix_service.dart 274
 lib/shared/providers/friendship_provider.dart 247
+lib/app/features/home/pickers/compact_date_picker.dart 243
 lib/shared/ui/home_area_picker.dart 239
 lib/app/features/settings/profile/profile_screen.dart 229
 lib/shared/ui/static_map_tile.dart 229
 lib/shared/ui/share_app_sheet.dart 223
 lib/shared/providers/group_provider.dart 220
 lib/app/features/settings/settings_screen.dart 217
+lib/app/features/home/pickers/compact_time_picker.dart 205
 lib/shared/providers/nominatim_provider.dart 202

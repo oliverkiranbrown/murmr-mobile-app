@@ -6,7 +6,8 @@ import 'package:murmr_mobile_app/app/features/home/pickers/compact_time_picker.d
 import 'package:murmr_mobile_app/shared/datetime_formatter.dart';
 import 'package:murmr_mobile_app/shared/maps_launcher.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_event.dart';
-import 'package:murmr_mobile_app/shared/providers/event_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/event_actions_provider.dart';
+import 'package:murmr_mobile_app/shared/providers/event_draft_provider.dart';
 import 'package:murmr_mobile_app/shared/ui/date_time_row.dart';
 import 'package:murmr_mobile_app/shared/ui/location_picker.dart';
 import 'package:murmr_mobile_app/shared/ui/static_map_tile.dart';
