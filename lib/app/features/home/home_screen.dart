@@ -8,15 +8,14 @@ import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart'
 import 'package:murmr_mobile_app/app/features/home/map_view.dart';
 import 'package:murmr_mobile_app/app/features/home/timeline_view.dart';
 import 'package:murmr_mobile_app/providers/event_provider.dart';
+import 'package:murmr_mobile_app/providers/home_providers.dart';
 import 'package:murmr_mobile_app/ui/components/event_card.dart';
 import 'package:murmr_mobile_app/ui/components/invitation_cycler.dart';
+import 'package:murmr_mobile_app/utils/datetime_formatter.dart';
 import 'package:murmr_mobile_app/utils/empty_state_phrases.dart';
+import 'package:murmr_mobile_app/utils/murmr_event.dart';
+import 'package:murmr_mobile_app/utils/time_view.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-
-import '../../../providers/home_providers.dart';
-import '../../../utils/datetime_formatter.dart';
-import '../../../utils/murmr_event.dart';
-import '../../../utils/time_view.dart';
 
 // ── Flat-list item types ────────────────────────────────────────────────────────────────────────────────
 

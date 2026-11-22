@@ -1,6 +1,6 @@
 import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
-import 'mxc_to_http.dart';
+import 'package:murmr_mobile_app/utils/mxc_to_http.dart';
 
 /// Returns cached bytes for [mxcUri] from the SDK's on-disk file cache
 /// ([Client.database].getFile) if present, otherwise downloads via

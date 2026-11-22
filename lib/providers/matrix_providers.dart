@@ -4,11 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
+import 'package:murmr_mobile_app/matrix/matrix_service.dart';
 import 'package:murmr_mobile_app/providers/auth_provider.dart';
 import 'package:murmr_mobile_app/utils/avatar_upload.dart';
 import 'package:murmr_mobile_app/utils/matrix_profile.dart';
-
-import '../matrix/matrix_service.dart';
 
 /// Provide a single instance of MatrixService
 final matrixServiceProvider = FutureProvider<MatrixService>((ref) async {

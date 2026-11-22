@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 //import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:matrix/matrix.dart';
 
-import 'matrix_providers.dart';
+import 'package:murmr_mobile_app/providers/matrix_providers.dart';
 
 /// All the possible login states
 enum AuthState { unknown, unauthenticated, authenticated }

@@ -1,6 +1,6 @@
 // chosen state mamangement solution - no more StatefulWidget or setState()
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../utils/time_view.dart';
+import 'package:murmr_mobile_app/utils/time_view.dart';
 
 /// Declare a provider to manage selected day on home page.
 ///

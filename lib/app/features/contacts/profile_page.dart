@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/contacts/group_drawer.dart';
+import 'package:murmr_mobile_app/app/features/contacts/send_invite.dart';
 import 'package:murmr_mobile_app/providers/friendship_provider.dart';
 import 'package:murmr_mobile_app/providers/hidden_contacts_provider.dart';
 import 'package:murmr_mobile_app/providers/matrix_providers.dart';
@@ -10,8 +11,6 @@ import 'package:murmr_mobile_app/ui/components/share_app_sheet.dart';
 import 'package:murmr_mobile_app/utils/murmr_profile.dart';
 import 'package:murmr_mobile_app/utils/user_status.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-
-import 'send_invite.dart';
 
 /// Profile page for any [MurmrProfile], regardless of identity type.
 ///

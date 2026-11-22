@@ -1,6 +1,5 @@
+import 'package:murmr_mobile_app/utils/time_view.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart' as shadcn;
-
-import 'time_view.dart';
 
 /// Utility class to print out dates.
 class DateFormatter {
