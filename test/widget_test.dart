@@ -1,30 +1,54 @@
-// This is a basic Flutter widget test.
+// Boot smoke tests for [MyApp].
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// These replace the old stock Flutter counter test, which referenced widgets
+// that never existed in this app and could therefore never pass. They assert
+// only the two startup branches driven by [matrixServiceProvider], so they
+// need no plugins, no network and no Matrix client instance.
 
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_service.dart';
 import 'package:murmr_mobile_app/main.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('shows the loading screen while the Matrix client initialises', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          // A future that never completes keeps the app on its loading branch.
+          matrixServiceProvider.overrideWith(
+            (ref) => Completer<MatrixService>().future,
+          ),
+        ],
+        child: const MyApp(),
+      ),
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.textContaining('Initialisation Error'), findsNothing);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('shows the error screen when the Matrix client fails', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          matrixServiceProvider.overrideWith(
+            (ref) async => throw StateError('boom'),
+          ),
+        ],
+        child: const MyApp(),
+      ),
+    );
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.textContaining('Initialisation Error'), findsOneWidget);
   });
 }

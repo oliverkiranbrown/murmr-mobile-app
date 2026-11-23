@@ -1,8 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:murmr_mobile_app/providers/matrix_providers.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Displays all pending friendship requests in two sections:
@@ -106,7 +108,7 @@ class RequestsScreen extends ConsumerWidget {
                       children: [
                         TextButton(
                           onPressed: () async {
-                            HapticFeedback.mediumImpact();
+                            unawaited(HapticFeedback.mediumImpact());
                             await ref
                                 .read(incomingRequestsProvider.notifier)
                                 .acceptRequest(req);
@@ -115,7 +117,7 @@ class RequestsScreen extends ConsumerWidget {
                         ),
                         TextButton(
                           onPressed: () async {
-                            HapticFeedback.lightImpact();
+                            unawaited(HapticFeedback.lightImpact());
                             await ref
                                 .read(incomingRequestsProvider.notifier)
                                 .declineRequest(req);
@@ -141,7 +143,7 @@ class RequestsScreen extends ConsumerWidget {
                     subtitle: Text(req.other.id).muted.mono,
                     trailing: TextButton(
                       onPressed: () async {
-                        HapticFeedback.lightImpact();
+                        unawaited(HapticFeedback.lightImpact());
                         await ref
                             .read(outgoingRequestsProvider.notifier)
                             .cancelRequest(req);

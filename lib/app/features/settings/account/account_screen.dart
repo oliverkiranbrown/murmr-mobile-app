@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-import '../../../../providers/matrix_providers.dart';
 
 /// Account settings screen — delegates all sensitive account actions to the
 /// MAS web UI, opened via flutter_web_auth_2 (ASWebAuthenticationSession on

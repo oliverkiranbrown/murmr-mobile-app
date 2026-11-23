@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:murmr_mobile_app/ui/screens/onboarding.dart';
+import 'package:murmr_mobile_app/app/features/onboarding/base_onboarding_screen.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 class LocationPermissionScreen extends ConsumerWidget {

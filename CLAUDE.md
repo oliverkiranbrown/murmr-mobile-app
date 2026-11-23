@@ -9,13 +9,13 @@ A Flutter/Dart mobile application built on the Matrix protocol. Users create eve
 ## Tech Stack
 
 - **Language**: Dart / Flutter
-- **State management**: Riverpod 3.0 (manual provider definitions — `@riverpod` codegen is NOT used despite the generator being in `pubspec.yaml`)
+- **State management**: Riverpod 3.0 (manual provider definitions — `@riverpod` codegen is deliberately NOT used; the `riverpod_generator`/`riverpod_annotation` packages are not dependencies of this project)
 - **Navigation**: GoRouter
 - **UI components**: shadcn_flutter (NOT Material — avoid Material widgets unless shadcn has no equivalent)
 - **Backend protocol**: Matrix (spec: https://spec.matrix.org/v1.17/)
 - **Backend server**: Synapse via Element Server Suite (ESS), running locally for dev at `murmr.localhost`
 - **Auth**: Matrix Authentication Service (MAS) via OIDC, using `flutter_web_auth_2` to open a browser session
-- **SDK**: `matrix` package from pub.dev (Matrix Dart SDK) — this is how Flutter talks to Synapse. Use SDK methods, do NOT make raw HTTP calls to the Matrix API unless the SDK genuinely lacks the functionality
+- **SDK**: `matrix` package from pub.dev (Matrix Dart SDK, currently `matrix: ^7.2.2`) — this is how Flutter talks to Synapse. Use SDK methods, do NOT make raw HTTP calls to the Matrix API unless the SDK genuinely lacks the functionality
 - **Website**: Next.js (separate repo, used for public event invite links with RSVP)
 
 ## Architecture
@@ -42,7 +42,7 @@ Both 1-on-1 friendship rooms and friend group rooms share this room type. They a
 - Also use `creationContent: {"type": "coop.murmr.relationship"}` (same outer room type)
 - Distinguished from friendship rooms by the presence of a `(relationshipRoomType, groupStateEventType)` state event — i.e. `room.getState("coop.murmr.relationship", "coop.murmr.relationship.group") != null`
 - Members (including phone-only contacts) are stored as `MurmrProfile` JSON in that state event's `"members"` field
-- `FriendGroup.fromRoom` in `lib/utils/friend_group.dart` handles construction from a room
+- `FriendGroup.fromRoom` in `lib/shared/models/friend_group.dart` handles construction from a room
 
 **2. Event rooms** (`coop.murmr.event`)
 - Each murmr event is a Matrix room
@@ -51,7 +51,7 @@ Both 1-on-1 friendship rooms and friend group rooms share this room type. They a
 - Room `name` = event title, room `topic` = event description
 - Invitees are Matrix room invites
 - Read with: `room.getState("coop.murmr.event", "coop.murmr.event.type")`
-- `MurmrEvent` model in `lib/utils/murmr_event.dart` handles serialisation to/from JSON and construction from a `Room`
+- `MurmrEvent` model in `lib/shared/models/murmr_event.dart` handles serialisation to/from JSON and construction from a `Room`
 
 ### Key Constraint: Stripped State Events
 
@@ -73,25 +73,30 @@ When adding a new state event, pick the tuple once and use it consistently acros
 
 ## Project Structure
 
+The codebase is **feature-first**. A file lives with the feature that owns it;
+it moves to `shared/` only when three or more features use it (the same 3-uses
+rule as "What NOT To Do"). There are no layer-first buckets — no top-level
+`utils/`, `providers/` or `ui/`.
+
 ```
 lib/
   main.dart                    — App entry point, ProviderScope, MatrixService init
   app/
-    features/                  — Screen-level code organised by feature
+    features/                  — Screen-level code, organised by feature
       auth/                    — Login/signup screen
-      home/                    — Home feed + multi-step event creation drawer
+      home/                    — Home feed, event detail, event creation
+        event_form/            — The event-creation drawer steps
+        pickers/               — Compact date/time pickers used by the event form
       contacts/                — Contacts list, search, profile pages, friend requests
       settings/                — Settings, profile, account, notifications, location
       onboarding/              — Onboarding flow (welcome, sign-up, OTP, permissions)
+    matrix/                    — The Matrix boundary: matrix_service.dart + matrix_providers.dart
     router/                    — GoRouter configuration and route definitions
-  matrix/
-    matrix_service.dart        — MatrixService wrapper (client init, OIDC login, sync listener)
-  providers/                   — Riverpod providers, one file per domain concept
-  ui/
-    atoms/                     — Smallest UI primitives (e.g. form_row)
-    components/                — Composed reusable components (navbar, event card, date pickers)
-    tokens/                    — Design tokens (colours)
-  utils/                       — Data models, helpers, extensions
+  shared/
+    models/                    — Domain models (murmr_event, murmr_profile, murmr_location, friend_group)
+    providers/                 — Riverpod providers, one file per domain concept
+    ui/                        — Reusable widgets used by 3+ features, plus tokens/
+  vendor/                      — Vendored third-party copies (do not edit; see each file's header)
 ```
 
 ## Commands
@@ -109,8 +114,8 @@ flutter test
 # Analyze code
 flutter analyze
 
-# Generate Riverpod code (only needed if @riverpod annotations are introduced)
-dart run build_runner build --delete-conflicting-outputs
+# Run the lints as strictly as CI does (warnings and infos fail the build)
+flutter analyze --fatal-infos --fatal-warnings
 ```
 
 ## Dev Setup
@@ -166,6 +171,7 @@ Non-obvious logic inside function bodies should have a brief inline comment expl
 
 - NEVER commit directly to `main`. Always create a feature branch: `feature/<issue-number>-<short-description>`
 - One feature per branch. One PR per feature. Keep PRs small and focused.
+- Pushing to the `release` branch triggers the iOS beta deployment (`.github/workflows/beta.yaml`); only merge into `release` when shipping a beta.
 - Commit messages: `feat:`, `fix:`, `refactor:`, `test:`, `docs:` prefix, then a concise description.
 - Every PR must include tests for any new provider, model, or non-trivial utility.
 - Run `flutter analyze` and `flutter test` before marking a PR as ready. Both must pass with zero errors.
@@ -174,7 +180,7 @@ Non-obvious logic inside function bodies should have a brief inline comment expl
 
 - Write widget tests for new screens/widgets and unit tests for providers and models.
 - Use `mockito` for mocking the Matrix client in tests.
-- Test files mirror the lib structure: `lib/providers/friendship_provider.dart` → `test/providers/friendship_provider_test.dart`
+- Test files mirror the lib structure: `lib/shared/providers/friendship_provider.dart` → `test/shared/providers/friendship_provider_test.dart`
 
 ## Known Gotchas
 

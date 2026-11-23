@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:murmr_mobile_app/providers/auth_provider.dart';
-import 'package:go_router/go_router.dart';
-import 'package:murmr_mobile_app/providers/matrix_providers.dart';
-import 'package:murmr_mobile_app/ui/components/cached_avatar.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-import './edit_profile_photo_sheet.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/features/settings/profile/edit_profile_photo_sheet.dart';
+import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
+import 'package:murmr_mobile_app/shared/providers/auth_provider.dart';
+import 'package:murmr_mobile_app/shared/ui/cached_avatar.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 class ProfileSettingsScreen extends HookConsumerWidget {
   const ProfileSettingsScreen({super.key});
@@ -179,13 +179,15 @@ class ProfileSettingsScreen extends HookConsumerWidget {
                   onPressed: () async {
                     // logic for updating state based on controller value
                     final value = controller.text.trim();
-                    if (value.isEmpty || value.length > maxDisplayNameLength)
+                    if (value.isEmpty || value.length > maxDisplayNameLength) {
                       return;
+                    }
 
                     // Update state via riverpod notifier
                     await ref.read(userDisplayNameProvider.notifier).set(value);
 
-                    shadcn.closeSheet(context);
+                    if (!context.mounted) return;
+                    await shadcn.closeSheet(context);
                   },
 
                   /// TODO: change faded out or not based on if values diff
