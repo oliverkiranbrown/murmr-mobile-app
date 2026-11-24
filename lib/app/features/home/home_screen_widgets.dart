@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/shared/providers/home_providers.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// A subtle horizontal rule with a centred label used to separate event groups.
 ///
@@ -64,4 +67,78 @@ class StripePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(StripePainter old) => false;
+}
+
+/// Segmented icon row that switches the home feed between the map, list and
+/// timeline views, with a divider beneath it.
+///
+/// Watches [eventViewProvider] for the active view and highlights the matching
+/// icon. Tapping the list icon also resets [dayProvider] to today, since the
+/// list view is a "today-first" reading of the feed.
+///
+/// [isPastPeriod] — when true the icons are greyed out to signal that the
+///   selected period is read-only history.
+class EventViewSwitcher extends ConsumerWidget {
+  /// Creates an [EventViewSwitcher].
+  ///
+  /// [isPastPeriod] — whether the currently selected period is in the past.
+  const EventViewSwitcher({super.key, required this.isPastPeriod});
+
+  /// Whether the currently selected period is in the past.
+  final bool isPastPeriod;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedEventView = ref.watch(eventViewProvider);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconTheme(
+          data: IconThemeData(
+            color: isPastPeriod ? const Color(0xFF9E9E9E) : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              IconButton(
+                onPressed: () => ref.read(eventViewProvider.notifier).setMap(),
+                icon: Icon(
+                  shadcn.BootstrapIcons.map,
+                  color: selectedEventView == EventView.map
+                      ? const Color(0xFFE48A1B)
+                      : null,
+                ),
+              ),
+              IconButton(
+                onPressed: () {
+                  ref.read(eventViewProvider.notifier).setList();
+                  final now = DateTime.now();
+                  ref
+                      .read(dayProvider.notifier)
+                      .setDate(DateTime(now.year, now.month, now.day));
+                },
+                icon: Icon(
+                  shadcn.BootstrapIcons.list,
+                  color: selectedEventView == EventView.list
+                      ? const Color(0xFFE48A1B)
+                      : null,
+                ),
+              ),
+              IconButton(
+                onPressed: () =>
+                    ref.read(eventViewProvider.notifier).setTimeline(),
+                icon: Icon(
+                  shadcn.BootstrapIcons.clockHistory,
+                  color: selectedEventView == EventView.timeline
+                      ? const Color(0xFFE48A1B)
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(),
+      ],
+    );
+  }
 }

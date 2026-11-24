@@ -257,57 +257,7 @@ class HomeScreen extends HookConsumerWidget {
 
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconTheme(
-                data: IconThemeData(
-                  color: isPastPeriod ? const Color(0xFF9E9E9E) : null,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    IconButton(
-                      onPressed: () =>
-                          ref.read(eventViewProvider.notifier).setMap(),
-                      icon: Icon(
-                        shadcn.BootstrapIcons.map,
-                        color: selectedEventView == EventView.map
-                            ? const Color(0xFFE48A1B)
-                            : null,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () {
-                        ref.read(eventViewProvider.notifier).setList();
-                        final now = DateTime.now();
-                        ref
-                            .read(dayProvider.notifier)
-                            .setDate(DateTime(now.year, now.month, now.day));
-                      },
-                      icon: Icon(
-                        shadcn.BootstrapIcons.list,
-                        color: selectedEventView == EventView.list
-                            ? const Color(0xFFE48A1B)
-                            : null,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () =>
-                          ref.read(eventViewProvider.notifier).setTimeline(),
-                      icon: Icon(
-                        shadcn.BootstrapIcons.clockHistory,
-                        color: selectedEventView == EventView.timeline
-                            ? const Color(0xFFE48A1B)
-                            : null,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(),
-            ],
-          ),
+          child: EventViewSwitcher(isPastPeriod: isPastPeriod),
         ),
       ),
 

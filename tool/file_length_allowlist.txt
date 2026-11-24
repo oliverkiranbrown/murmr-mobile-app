@@ -5,7 +5,7 @@
 # Format: <path> <max-lines>
 lib/shared/models/murmr_event.dart 653
 lib/shared/models/murmr_profile.dart 560
-lib/app/features/home/home_screen.dart 513
+lib/app/features/home/home_screen.dart 474
 lib/app/features/contacts/contacts_screen.dart 490
 lib/app/matrix/matrix_providers.dart 465
 lib/app/features/contacts/profile_page.dart 420
