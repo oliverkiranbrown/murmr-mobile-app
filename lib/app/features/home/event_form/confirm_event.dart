@@ -256,7 +256,7 @@ class ConfirmEvent extends HookConsumerWidget {
                       );
                   ref
                       .read(eventCreationPageProvider.notifier)
-                      .goTo(EventDrawerPage.externalInvite);
+                      .goTo(EventDrawerPage.eventCreated);
                 },
                 child: const Center(
                   child: Row(
