@@ -3,8 +3,6 @@
 # Adding an entry requires a comment on the PR explaining why, and Oli's approval.
 #
 # Format: <path> <max-lines>
-lib/app/features/contacts/contacts_screen.dart 490
-lib/app/features/home/home_screen.dart 474
 lib/app/matrix/matrix_providers.dart 465
 lib/app/features/contacts/profile_page.dart 420
 lib/app/features/home/event_view_body.dart 414
