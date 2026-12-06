@@ -6,10 +6,7 @@ A new Flutter project to make it easier to socialise with your mates in the frag
 ## Part of Murmr
 
 - [murmr-website](https://github.com/oliverkiranbrown/murmr-website) — the marketing + waitlist site
-- [murmr-ess-backend](https://github.com/oliverkiranbrown/murmr-ess-backend) — the Matrix homeserver this app talks to, deployed on a VPS or a single-node Kubernetes cluster
-- [murmr-local-dev-ess](https://github.com/oliverkiranbrown/murmr-local-dev-ess) — the backend for local development only
-
-For local development use `murmr-local-dev-ess`; for anything real, use `murmr-ess-backend`.
+- [murmr-ess-backend](https://github.com/oliverkiranbrown/murmr-ess-backend) — the Matrix homeserver this app talks to; local development setup and the VPS deployment both live there
 
 ## Dev Set-up
 
