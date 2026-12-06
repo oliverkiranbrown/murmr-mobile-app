@@ -6,6 +6,7 @@ import 'package:murmr_mobile_app/app/features/home/event_filter_banner.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
 import 'package:murmr_mobile_app/app/features/home/home_feed_app_bar.dart';
 import 'package:murmr_mobile_app/app/features/home/home_feed_body.dart';
+import 'package:murmr_mobile_app/app/features/home/home_feed_error_state.dart';
 import 'package:murmr_mobile_app/app/features/home/home_feed_items.dart';
 import 'package:murmr_mobile_app/app/features/home/home_screen_widgets.dart';
 import 'package:murmr_mobile_app/app/features/home/map_view.dart';
