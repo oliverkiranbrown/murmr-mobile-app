@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:matrix/matrix.dart';
+import 'package:murmr_mobile_app/app/features/contacts/search_results.dart';
+import 'package:murmr_mobile_app/app/features/contacts/search_screen_widgets.dart';
 import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
 import 'package:murmr_mobile_app/shared/providers/contact_providers.dart';
-import 'package:murmr_mobile_app/shared/ui/cached_avatar.dart';
 import 'package:murmr_mobile_app/shared/ui/search_bar.dart';
 import 'package:murmr_mobile_app/shared/ui/share_app_sheet.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -101,108 +102,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
 
     if (asyncMatrix.hasError) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.grey),
-            const SizedBox(height: 12),
-            Text(
-              'Search failed. Please try again.',
-              style: TextStyle(color: Colors.grey[600]),
-            ),
-          ],
-        ),
-      );
+      return const SearchErrorState();
     }
 
     if (query.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              shadcn.RadixIcons.magnifyingGlass,
-              size: 48,
-              color: Colors.grey[300],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Search for people on murmr\nor from your contacts',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey[500], fontSize: 15),
-            ),
-          ],
-        ),
-      );
+      return const SearchPromptState();
     }
 
-    // Matrix directory results converted to MurmrProfile.
-    final matrixProfiles = (asyncMatrix.value ?? [])
-        .map(MurmrProfile.fromMatrixProfile)
-        .toList();
+    final items = buildSearchItems(
+      matrix: asyncMatrix.value ?? [],
+      phone: asyncPhone.value ?? [],
+      query: query,
+    );
 
-    // Phone contacts filtered by query (name or number substring match).
-    final phoneProfiles = (asyncPhone.value ?? []).where((p) {
-      final name = p.displayName.toLowerCase();
-      final phone = p.phoneNumber ?? '';
-      return name.contains(query) || phone.contains(query);
-    }).toList();
-
-    // Deduplicate phone contacts already present in Matrix results by phone.
-    final matrixPhones = matrixProfiles
-        .map((p) => p.phoneNumber)
-        .whereType<String>()
-        .toSet();
-    final matrixIds = matrixProfiles
-        .map((p) => p.matrixUserId)
-        .whereType<String>()
-        .toSet();
-    final uniquePhone = phoneProfiles.where((p) {
-      if (p.matrixUserId != null && matrixIds.contains(p.matrixUserId)) {
-        return false;
-      }
-      if (p.phoneNumber != null && matrixPhones.contains(p.phoneNumber)) {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    final allResults = [...matrixProfiles, ...uniquePhone];
-
-    if (allResults.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              shadcn.RadixIcons.magnifyingGlass,
-              size: 48,
-              color: Colors.grey[300],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No results for "$_debouncedQuery"',
-              style: TextStyle(color: Colors.grey[500], fontSize: 15),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Section headers: "On murmr" and "From your contacts".
-    final items = <_SearchItem>[];
-    if (matrixProfiles.isNotEmpty) {
-      items.add(_HeaderItem('On murmr'));
-      for (final p in matrixProfiles) {
-        items.add(_ProfileItem(p, isPhoneOnly: false));
-      }
-    }
-    if (uniquePhone.isNotEmpty) {
-      items.add(_HeaderItem('From your contacts'));
-      for (final p in uniquePhone) {
-        items.add(_ProfileItem(p, isPhoneOnly: true));
-      }
+    if (items.isEmpty) {
+      return SearchEmptyState(query: _debouncedQuery);
     }
 
     return ListView.builder(
@@ -210,14 +124,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
-        if (item is _HeaderItem) {
+        if (item is HeaderItem) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
             child: shadcn.Text(item.label).muted.small.mono,
           );
         }
-        final profileItem = item as _ProfileItem;
-        return _SearchResultTile(
+        final profileItem = item as ProfileItem;
+        return SearchResultTile(
           profile: profileItem.profile,
           isPhoneOnly: profileItem.isPhoneOnly,
           onTap: () {
@@ -243,77 +157,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               : null,
         );
       },
-    );
-  }
-}
-
-// --- List item types ---------------------------------------------------------
-
-sealed class _SearchItem {}
-
-final class _HeaderItem extends _SearchItem {
-  final String label;
-  _HeaderItem(this.label);
-}
-
-final class _ProfileItem extends _SearchItem {
-  final MurmrProfile profile;
-  final bool isPhoneOnly;
-  _ProfileItem(this.profile, {required this.isPhoneOnly});
-}
-
-// --- Tile widget -------------------------------------------------------------
-
-/// A single row in the search results list.
-///
-/// Shows the [CachedAvatar], display name, subtitle (Matrix ID or phone
-/// number), and optionally an "Invite" chip for phone-only contacts.
-class _SearchResultTile extends ConsumerWidget {
-  const _SearchResultTile({
-    required this.profile,
-    required this.isPhoneOnly,
-    this.onTap,
-    this.onInviteTap,
-  });
-
-  final MurmrProfile profile;
-  final bool isPhoneOnly;
-  final VoidCallback? onTap;
-  final VoidCallback? onInviteTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final asyncPhoto = ref.watch(
-      profileThumbnailProvider(profile.matrixUserId),
-    );
-
-    return ListTile(
-      leading: CachedAvatar(
-        photo: asyncPhoto,
-        initials: profile.displayName.isNotEmpty
-            ? profile.displayName[0].toUpperCase()
-            : '?',
-        size: 46,
-      ),
-      title: Text(profile.displayName),
-      subtitle: Text(profile.matrixUserId ?? profile.phoneNumber ?? '').mono,
-      trailing: isPhoneOnly
-          ? GestureDetector(
-              onTap: onInviteTap,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Invite',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[700]),
-                ),
-              ),
-            )
-          : null,
-      onTap: onTap,
     );
   }
 }
