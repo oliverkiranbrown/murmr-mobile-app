@@ -11,6 +11,12 @@
 # ships bash 3.2, which has no associative arrays) — a ~50-line script is easier
 # to maintain than a metrics package, and this repo's DoD discourages new
 # packages.
+#
+# INTERIM GATE: scheduled for replacement. Once the toolchain reaches Dart
+# >= 3.12 (blocked by #82) this script, its self-test and the allowlist are
+# deleted in favour of the `kx_lints` `file_length` rule (max_lines: 200)
+# configured in analysis_options.yaml. Tracking issue: #89.
+# Do not extend this script; fix the migration instead.
 set -euo pipefail
 
 CEILING=200
