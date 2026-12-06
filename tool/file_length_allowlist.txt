@@ -8,7 +8,6 @@
 #
 # Format: <path> <max-lines>
 lib/shared/models/murmr_event.dart 250
-lib/shared/models/murmr_identity.dart 309
 lib/app/router/router_provider.dart 292
 lib/app/features/home/pickers/wheel_time_picker.dart 290
 lib/app/features/home/home_screen.dart 289

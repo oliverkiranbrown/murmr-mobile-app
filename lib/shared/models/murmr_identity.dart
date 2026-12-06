@@ -1,53 +1,20 @@
 // One participant, on one platform, plus the enums describing where the
 // identity came from and how it responded.
 //
-// Grouping identities into a person happens in murmr_profile.dart, which
-// re-exports this file.
+// The enums live in murmr_identity_source.dart and are re-exported below, so
+// importing this file alone stays sufficient. Building an identity from a
+// Matrix member, a device contact or a web RSVP lives in
+// murmr_identity_factories.dart; the JSON payload lives in
+// murmr_identity_json.dart. This file is the shape, and the entry points.
 import 'package:flutter_contacts/flutter_contacts.dart' as phone_contacts;
 import 'package:matrix/matrix.dart';
 
-/// The platform / channel through which a participant was invited to or
-/// discovered a murmr event.
-enum MurmrIdentitySource {
-  /// A native Matrix account on any homeserver.
-  matrix,
+import 'murmr_identity_source.dart';
 
-  /// A standard phone number contact from user's device
-  /// (not discovered via Matrix, but linked via phone number).
-  phone,
+export 'murmr_identity_source.dart';
 
-  /// A mautrix-whatsapp bridge ghost account.
-  ///
-  /// Matrix user IDs follow the pattern `@whatsapp_<E164digits>:<server>`,
-  /// where `<E164digits>` is the phone number without the leading `+`.
-  whatsapp,
-
-  /// A mautrix-instagram bridge ghost account.
-  ///
-  /// Matrix user IDs follow the pattern `@instagram_<username>:<server>`.
-  instagram,
-
-  /// A participant who RSVPd via the public event link on the Next.js website
-  /// without yet having a Matrix account.
-  ///
-  /// Their data arrives as a `coop.murmr.external_rsvp` state event written
-  /// by the invite bot.
-  webRsvp,
-}
-
-/// The RSVP status of a participant for a murmr event.
-enum RsvpStatus {
-  /// Invited but has not yet responded (`Membership.invite` in Matrix).
-  pending,
-
-  /// Accepted the invite (`Membership.join` in Matrix, or `status: accepted`
-  /// in a web-RSVP state event).
-  accepted,
-
-  /// Declined the invite (`Membership.leave` in Matrix, or `status: declined`
-  /// in a web-RSVP state event).
-  declined,
-}
+part 'murmr_identity_factories.dart';
+part 'murmr_identity_json.dart';
 
 /// A single platform-specific identity belonging to one real person.
 ///
@@ -116,194 +83,71 @@ class MurmrIdentity {
   ///
   /// Returns [MurmrIdentitySource.whatsapp] or [MurmrIdentitySource.instagram]
   /// for known bridge prefixes; otherwise [MurmrIdentitySource.matrix].
-  static MurmrIdentitySource sourceFromMatrixId(String matrixId) {
-    final localpart = matrixId.split(':').first.substring(1); // strip @
-    if (localpart.startsWith('whatsapp_')) return MurmrIdentitySource.whatsapp;
-    if (localpart.startsWith('instagram_')) {
-      return MurmrIdentitySource.instagram;
-    }
-    return MurmrIdentitySource.matrix;
-  }
+  static MurmrIdentitySource sourceFromMatrixId(String matrixId) =>
+      _sourceFromMatrixId(matrixId);
 
   /// Extracts the E.164 phone number encoded in a mautrix-whatsapp ghost ID.
-  ///
-  /// mautrix-whatsapp encodes phone numbers as the localpart suffix after
-  /// `whatsapp_`, without the leading `+`.  This method re-adds it.
   ///
   /// [matrixId] — a Matrix user ID of the form
   /// `@whatsapp_447123456789:server`.
   ///
   /// Returns the E.164 phone string (e.g. `+447123456789`), or null if
-  /// [matrixId] is not a whatsapp bridge ghost.
-  static String? phoneFromWhatsAppMatrixId(String matrixId) {
-    final localpart = matrixId.split(':').first.substring(1);
-    if (!localpart.startsWith('whatsapp_')) return null;
-    final digits = localpart.substring('whatsapp_'.length);
-    return '+$digits';
-  }
+  /// [matrixId] is not a WhatsApp bridge ghost.
+  static String? phoneFromWhatsAppMatrixId(String matrixId) =>
+      _phoneFromWhatsAppMatrixId(matrixId);
 
   // ---------------------------------------------------------------------------
-  // Construction helpers
+  // Construction
   // ---------------------------------------------------------------------------
 
   /// Creates a [MurmrIdentity] from a Matrix room [member].
-  ///
-  /// Infers [source] from the member's Matrix user ID prefix. For WhatsApp
-  /// ghosts, extracts [phoneNumber] from the ID. Maps [Membership] to
-  /// [RsvpStatus].
   ///
   /// [member] — a [User] obtained from [Room.getParticipants].
   /// [rsvpAt] — optional timestamp of the membership state event.
   ///
   /// Returns null if the membership is not one of invite / join / leave (e.g.
   /// ban, knock) — such members should be excluded from participant lists.
-  static MurmrIdentity? fromRoomMember(User member, {DateTime? rsvpAt}) {
-    final source = sourceFromMatrixId(member.id);
-    final phone = source == MurmrIdentitySource.whatsapp
-        ? phoneFromWhatsAppMatrixId(member.id)
-        : null;
-
-    final status = switch (member.membership) {
-      Membership.invite => RsvpStatus.pending,
-      Membership.join => RsvpStatus.accepted,
-      Membership.leave => RsvpStatus.declined,
-      _ => null,
-    };
-    if (status == null) return null;
-
-    return MurmrIdentity(
-      source: source,
-      matrixUserId: member.id,
-      phoneNumber: phone,
-      displayName: member.displayName ?? member.id,
-      avatarUrl: member.avatarUrl,
-      rsvpStatus: status,
-      rsvpAt: rsvpAt,
-    );
-  }
+  static MurmrIdentity? fromRoomMember(User member, {DateTime? rsvpAt}) =>
+      _identityFromRoomMember(member, rsvpAt: rsvpAt);
 
   /// Creates a [MurmrIdentity] from a device phone contact.
   ///
-  /// [contact] must be fetched with [withProperties: true] so that phone
-  /// numbers and [phone_contacts.Contact.displayName] are fully populated.
-  ///
-  /// Prefers [phone_contacts.Phone.normalizedNumber] (E.164 format) over the
-  /// raw number so it can be matched against WhatsApp bridge ghost IDs.
+  /// [contact] — a device contact fetched with `withProperties: true` so that
+  /// phone numbers and the display name are fully populated.
   ///
   /// Returns a [MurmrIdentity] with [MurmrIdentitySource.phone] and
   /// [RsvpStatus.pending].
-  static MurmrIdentity fromPhoneContact(phone_contacts.Contact contact) {
-    final phone =
-        contact.phones.firstOrNull?.normalizedNumber?.isNotEmpty == true
-        ? contact.phones.firstOrNull?.normalizedNumber
-        : contact.phones.firstOrNull?.number;
-    final name = contact.displayName?.isNotEmpty == true
-        ? contact.displayName!
-        : (phone ?? 'Unknown Contact');
-    return MurmrIdentity(
-      source: MurmrIdentitySource.phone,
-      matrixUserId: null,
-      phoneNumber: phone,
-      displayName: name,
-      avatarUrl: null,
-      rsvpStatus: RsvpStatus.pending,
-    );
-  }
+  static MurmrIdentity fromPhoneContact(phone_contacts.Contact contact) =>
+      _identityFromPhoneContact(contact);
 
   /// Creates a [MurmrIdentity] from a `coop.murmr.external_rsvp` state event
-  /// [content] written by the invite bot.
+  /// written by the invite bot.
   ///
   /// [content] — the decoded state event content map.
   ///
-  /// Returns a [MurmrIdentity] with [source] set to
-  /// [MurmrIdentitySource.webRsvp] and [matrixUserId] null.
-  static MurmrIdentity fromExternalRsvpContent(Map<String, Object?> content) {
-    final rsvpAtMs = content['rsvpAt'];
-    return MurmrIdentity(
-      source: MurmrIdentitySource.webRsvp,
-      matrixUserId: null,
-      phoneNumber: content['phoneNumber'] as String?,
-      displayName: content['displayName'] as String? ?? 'Guest',
-      avatarUrl: null,
-      rsvpStatus:
-          RsvpStatus.values.asNameMap()[content['status'] as String? ?? ''] ??
-          RsvpStatus.pending,
-      rsvpAt: rsvpAtMs is int
-          ? DateTime.fromMillisecondsSinceEpoch(rsvpAtMs)
-          : null,
-    );
-  }
+  /// Returns a [MurmrIdentity] with [MurmrIdentitySource.webRsvp].
+  static MurmrIdentity fromExternalRsvpContent(Map<String, Object?> content) =>
+      _identityFromExternalRsvpContent(content);
 
   /// Creates a [MurmrIdentity] from a native Matrix [Profile].
   ///
   /// [profile] — a [Profile] obtained from the Matrix Dart SDK (e.g. contact
   /// picker result).
   ///
-  /// Returns a [MurmrIdentity] with [source] set to
-  /// [MurmrIdentitySource.matrix].
-  static MurmrIdentity fromMatrixProfile(Profile profile) {
-    return MurmrIdentity(
-      source: MurmrIdentitySource.matrix,
-      matrixUserId: profile.userId,
-      displayName: profile.displayName ?? profile.userId,
-      avatarUrl: profile.avatarUrl,
-      rsvpStatus: RsvpStatus.pending,
-    );
-  }
+  /// Returns a [MurmrIdentity] with [MurmrIdentitySource.matrix].
+  static MurmrIdentity fromMatrixProfile(Profile profile) =>
+      _identityFromMatrixProfile(profile);
 
   // ---------------------------------------------------------------------------
   // Serialisation
   // ---------------------------------------------------------------------------
 
-  /// Serialises this identity to a JSON-compatible map.
-  ///
-  /// The map includes all fields so that external readers (e.g. the Next.js
-  /// website) can display participant info and source without additional API
-  /// calls.
-  Map<String, Object?> toJson() {
-    return {
-      'source': source.name,
-      'matrixUserId': matrixUserId,
-      'phoneNumber': phoneNumber,
-      'email': email,
-      'displayName': displayName,
-      'avatarUrl': avatarUrl?.toString(),
-      'rsvpStatus': rsvpStatus.name,
-      'rsvpAt': rsvpAt?.millisecondsSinceEpoch,
-    };
-  }
-
   /// Deserialises a [MurmrIdentity] from a JSON map produced by [toJson].
   ///
   /// [json] — the map to read from.
   ///
-  /// Unknown [source] strings default to [MurmrIdentitySource.matrix] for
-  /// backward compatibility with old state events that predate this field.
-  factory MurmrIdentity.fromJson(Map<String, Object?> json) {
-    final sourceName = json['source'] as String?;
-    final source = sourceName != null
-        ? MurmrIdentitySource.values.byName(sourceName)
-        : MurmrIdentitySource.matrix;
-
-    final statusName = json['rsvpStatus'] as String?;
-    final status = statusName != null
-        ? RsvpStatus.values.byName(statusName)
-        : RsvpStatus.pending;
-
-    final rsvpAtMs = json['rsvpAt'];
-    final avatarRaw = json['avatarUrl'] as String?;
-
-    return MurmrIdentity(
-      source: source,
-      matrixUserId: json['matrixUserId'] as String?,
-      phoneNumber: json['phoneNumber'] as String?,
-      email: json['email'] as String?,
-      displayName: json['displayName'] as String? ?? '',
-      avatarUrl: avatarRaw != null ? Uri.tryParse(avatarRaw) : null,
-      rsvpStatus: status,
-      rsvpAt: rsvpAtMs is int
-          ? DateTime.fromMillisecondsSinceEpoch(rsvpAtMs)
-          : null,
-    );
-  }
+  /// Unknown `source` strings default to [MurmrIdentitySource.matrix] for
+  /// backward compatibility with old state events that predate the field.
+  factory MurmrIdentity.fromJson(Map<String, Object?> json) =>
+      _identityFromJson(json);
 }
