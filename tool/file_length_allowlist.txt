@@ -20,4 +20,3 @@ lib/shared/providers/friendship_provider.dart 247
 lib/shared/ui/home_area_picker.dart 239
 lib/app/features/settings/profile/profile_screen.dart 229
 lib/shared/providers/group_provider.dart 220
-lib/app/features/home/event_view_body.dart 219
