@@ -15,7 +15,8 @@ class ContactTile extends ConsumerWidget {
   final VoidCallback onTap;
   final VoidCallback onMenuTap;
 
-  const ContactTile({super.key, 
+  const ContactTile({
+    super.key,
     required this.profile,
     required this.onTap,
     required this.onMenuTap,
@@ -45,6 +46,7 @@ class ContactTile extends ConsumerWidget {
     );
   }
 }
+
 /// A list tile representing a single [FriendGroup].
 ///
 /// Shows the group avatar (initials fallback), name, and member count.
@@ -54,7 +56,8 @@ class GroupTile extends ConsumerWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  const GroupTile({super.key, 
+  const GroupTile({
+    super.key,
     required this.group,
     required this.onTap,
     required this.onLongPress,
@@ -80,6 +83,7 @@ class GroupTile extends ConsumerWidget {
     );
   }
 }
+
 /// A menu option displayed in [_OptionsSheet].
 class MenuOption {
   final IconData icon;
@@ -94,6 +98,7 @@ class MenuOption {
     this.isDestructive = false,
   });
 }
+
 /// A bottom-sheet listing action options for a contact or group.
 ///
 /// Shows a [title] at the top and a vertical list of [MenuOption] tiles.
