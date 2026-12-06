@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Toggle this to switch between DEV and PROD URLs.
@@ -42,32 +40,16 @@ String eventShareDisplayUrl(String roomId) {
   return '$_kEventDisplayUrl/$localPart';
 }
 
-/// Returns a randomised invitation message pre-filled with the invitee's name
-/// and event title, ready to be appended with the event URL.
-///
-/// [eventTitle] — the name of the event; falls back to `'an event'` when empty.
-/// [name] — the invitee's first name used to personalise the greeting.
-///
-/// Returns one of several casual message templates chosen at random.
-String randomMessageForInvitee(String eventTitle, String name) {
-  final eventName = eventTitle.trim().isEmpty ? 'an event' : eventTitle.trim();
-
-  final messages = [
-    "Hey $name! I'm organising $eventName and would love for you to come. Here's the invite link: ",
-    "Hi $name, I'm putting together $eventName and thought you might want to join. Check it out: ",
-    "Yo $name! I'm hosting $eventName and it wouldn't be the same without you. Here's the link: ",
-    "Hey $name, I'm organising $eventName and it would be awesome if you could make it. Here's the invite: ",
-    "Hi $name! I'm putting together $eventName and I think you'd have a great time. Check it out: ",
-  ];
-
-  return messages[math.Random().nextInt(messages.length)];
-}
-
 /// Returns the pre-filled share message for an event invite.
 ///
+/// This is the **single** invite copy used for every invitee: it is
+/// deliberately not personalised, because organisers work through several
+/// concurrent invites and per-person wording makes that hard to keep track of
+/// (issue #73).
+///
 /// [url] — the event's share URL as returned by [eventShareUrl].
-/// [eventTitle] — the event title used to personalise the message; falls back
-///   to `'an event'` when empty.
+/// [eventTitle] — the event title used to name the event in the message;
+///   falls back to `'an event'` when empty.
 String eventShareMessage(String url, String eventTitle) {
   final name = eventTitle.trim().isEmpty ? 'an event' : eventTitle.trim();
   return 'Come down to $name if you can make it <3 $url';

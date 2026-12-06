@@ -56,8 +56,8 @@ class InvitedOnMurmrSection extends StatelessWidget {
 ///   [MurmrProfile.matrixUserId] is null.
 /// [roomId] — Matrix room ID of the newly created event, forwarded to each
 ///   [InviteeCard] for link generation.
-/// [eventTitle] — event title, forwarded to each [InviteeCard] for message
-///   personalisation.
+/// [eventTitle] — event title, forwarded to each [InviteeCard] so its invite
+///   message names the event.
 class NotOnMurmrYetSection extends StatelessWidget {
   /// Creates a [NotOnMurmrYetSection].
   ///
