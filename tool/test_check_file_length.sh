@@ -17,9 +17,9 @@ oversized="lib/zzz_file_length_gate_test.dart"
 cleanup() { rm -f "$oversized"; }
 trap cleanup EXIT
 
-# 250 comment lines => 250 > the 200-line ceiling, and the file is not on the
+# 450 comment lines => 450 > the 400-line ceiling, and the file is not on the
 # allowlist, so the gate must reject it.
-seq 1 250 | sed 's/^/\/\/ oversized test line /' > "$oversized"
+seq 1 450 | sed 's/^/\/\/ oversized test line /' > "$oversized"
 
 echo "→ the gate should fail on an oversized, un-allowlisted file"
 if ./tool/check_file_length.sh; then

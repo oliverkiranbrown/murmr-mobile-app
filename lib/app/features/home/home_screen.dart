@@ -7,11 +7,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/empty_state_phrases.dart';
 import 'package:murmr_mobile_app/app/features/home/event_card.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer.dart';
+import 'package:murmr_mobile_app/app/features/home/home_feed_app_bar.dart';
+import 'package:murmr_mobile_app/app/features/home/home_feed_items.dart';
 import 'package:murmr_mobile_app/app/features/home/home_screen_widgets.dart';
 import 'package:murmr_mobile_app/app/features/home/map_view.dart';
 import 'package:murmr_mobile_app/app/features/home/timeline_view.dart';
-import 'package:murmr_mobile_app/shared/datetime_formatter.dart';
-import 'package:murmr_mobile_app/shared/models/murmr_event.dart';
 import 'package:murmr_mobile_app/shared/providers/event_actions_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_filter_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_list_provider.dart';
@@ -19,149 +19,6 @@ import 'package:murmr_mobile_app/shared/providers/home_providers.dart';
 import 'package:murmr_mobile_app/shared/time_view.dart';
 import 'package:murmr_mobile_app/shared/ui/invitation_cycler.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-
-// ── Flat-list item types ────────────────────────────────────────────────────────────────────────────────
-
-/// Base type for items in the home feed flat list.
-sealed class _HomeItem {}
-
-/// A section divider shown above a group of events sharing the same calendar day.
-final class _SectionHeaderItem extends _HomeItem {
-  _SectionHeaderItem(this.label, this.bucketDate);
-
-  /// Human-readable label, e.g. "Today", "Mon 9 Jun".
-  final String label;
-
-  /// Midnight on the calendar day this section represents.
-  final DateTime bucketDate;
-}
-
-/// A single event card row in the feed.
-final class _EventCardItem extends _HomeItem {
-  _EventCardItem(this.event, this.roomId, this.canEdit, this.hasAccepted);
-
-  final MurmrEvent event;
-  final String roomId;
-  final bool canEdit;
-  final bool hasAccepted;
-}
-
-// ── Period filter helpers ────────────────────────────────────────────────────────────────────────────
-
-/// Returns true if [event]'s startDate falls within the period defined by
-/// [selected] and [view].
-///
-/// Events with a null startDate are excluded from all filtered views.
-///
-/// [event] — the event to test.
-/// [selected] — the currently selected date driving the period.
-/// [view] — granularity (day / week / month).
-bool _isInPeriod(MurmrEvent event, DateTime selected, TimeView view) {
-  final date = event.startDate;
-  if (date == null) return false;
-  final d = DateTime(date.year, date.month, date.day);
-  switch (view) {
-    case TimeView.day:
-      return d == DateTime(selected.year, selected.month, selected.day);
-    case TimeView.week:
-      final monday = DateFormatter.mondayOf(selected);
-      final sunday = monday.add(const Duration(days: 6));
-      return !d.isBefore(monday) && !d.isAfter(sunday);
-    case TimeView.month:
-      return date.year == selected.year && date.month == selected.month;
-  }
-}
-
-/// Returns true if the period defined by [selected] and [view] is entirely
-/// before today's date.
-///
-/// Used to decide whether to gray out event cards in the feed.
-///
-/// [selected] — the currently selected date.
-/// [view] — the time view granularity.
-bool _isPastPeriod(DateTime selected, TimeView view) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  switch (view) {
-    case TimeView.day:
-      return DateTime(
-        selected.year,
-        selected.month,
-        selected.day,
-      ).isBefore(today);
-    case TimeView.week:
-      final sunday = DateFormatter.mondayOf(
-        selected,
-      ).add(const Duration(days: 6));
-      return sunday.isBefore(today);
-    case TimeView.month:
-      return selected.year < now.year ||
-          (selected.year == now.year && selected.month < now.month);
-  }
-}
-
-// ── Grouping helper ────────────────────────────────────────────────────────────────────────────────
-
-/// Builds a flat list of [_HomeItem]s filtered to the selected period and
-/// grouped by calendar day.
-///
-/// Events outside the selected period or with a null startDate are excluded.
-/// Within the period, events are sorted chronologically and grouped into
-/// day-level sections regardless of [timeView] (so week/month views still
-/// show per-day headers like "Mon 9 Jun").
-///
-/// [events] — raw provider output tuples (event, roomId, canEdit, hasAccepted).
-/// [timeView] — the granularity used to determine the filter period.
-/// [sectionKeys] — stable GlobalKey map for section header identity in the ListView.
-/// [selectedDate] — the date defining the current filter period.
-List<_HomeItem> _buildFlatList(
-  List<(MurmrEvent, String, bool, bool)> events,
-  TimeView timeView,
-  Map<DateTime, GlobalKey> sectionKeys,
-  DateTime selectedDate,
-) {
-  // Filter to the selected period; drop null-date (TBD) events.
-  final filtered =
-      events.where((e) => _isInPeriod(e.$1, selectedDate, timeView)).toList()
-        ..sort((a, b) {
-          // Combine startDate + startTime into a single DateTime for comparison
-          // so that events on the same day are ordered by time of day.
-          DateTime toDateTime(MurmrEvent event) {
-            final d = event.startDate!;
-            final t = event.startTime;
-            if (t == null) return d;
-            return DateTime(d.year, d.month, d.day, t.hour, t.minute);
-          }
-
-          return toDateTime(a.$1).compareTo(toDateTime(b.$1));
-        });
-
-  // Always group by calendar day, even in week/month view.
-  final groups = <DateTime, List<(MurmrEvent, String, bool, bool)>>{};
-  final groupOrder = <DateTime>[];
-  for (final item in filtered) {
-    final date = item.$1.startDate!;
-    final bucket = DateTime(date.year, date.month, date.day);
-    if (!groups.containsKey(bucket)) {
-      groups[bucket] = [];
-      groupOrder.add(bucket);
-    }
-    groups[bucket]!.add(item);
-  }
-
-  // Flatten into [_HomeItem] list, registering GlobalKeys for section identity.
-  final result = <_HomeItem>[];
-  for (final bucket in groupOrder) {
-    sectionKeys.putIfAbsent(bucket, () => GlobalKey());
-    // Day-level label: "Today", "Tomorrow", "Monday 9th Jun", etc.
-    final label = DateFormatter.homeViewDate(bucket, TimeView.day, true);
-    result.add(_SectionHeaderItem(label, bucket));
-    for (final item in groups[bucket]!) {
-      result.add(_EventCardItem(item.$1, item.$2, item.$3, item.$4));
-    }
-  }
-  return result;
-}
 
 // ── HomeScreen ─────────────────────────────────────────────────────────────────────────────────
 
@@ -186,7 +43,7 @@ class HomeScreen extends HookConsumerWidget {
     ]);
 
     final scrollController = useScrollController();
-    final isPastPeriod = _isPastPeriod(selectedDate, selectedTimeView);
+    final isPastPeriod = isPeriodInThePast(selectedDate, selectedTimeView);
 
     // ── Navigation ────────────────────────────────────────────────────────────────────────────────
 
@@ -217,48 +74,12 @@ class HomeScreen extends HookConsumerWidget {
     // ── Scaffold ────────────────────────────────────────────────────────────────────────────────
 
     return Scaffold(
-      appBar: AppBar(
-        iconTheme: isPastPeriod
-            ? const IconThemeData(color: Color(0xFF9E9E9E))
-            : null,
-        title: GestureDetector(
-          onDoubleTap: () {
-            final now = DateTime.now();
-            ref
-                .read(dayProvider.notifier)
-                .setDate(DateTime(now.year, now.month, now.day));
-          },
-          child: TextButton(
-            onPressed: () => ref.read(timeViewProvider.notifier).cycle(),
-            style: ButtonStyle(
-              textStyle: WidgetStatePropertyAll(TextStyle(color: Colors.black)),
-              foregroundColor: WidgetStatePropertyAll(
-                isPastPeriod ? const Color(0xFF9E9E9E) : Colors.black,
-              ),
-            ),
-            child: shadcn.Text(
-              DateFormatter.homeViewDate(selectedDate, selectedTimeView, false),
-              selectionColor: Colors.black,
-            ).h4.mono,
-          ),
-        ),
-
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_left),
-          onPressed: scrollToPrevious,
-        ),
-
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.arrow_right),
-            onPressed: scrollToNext,
-          ),
-        ],
-
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
-          child: EventViewSwitcher(isPastPeriod: isPastPeriod),
-        ),
+      appBar: HomeFeedAppBar(
+        selectedDate: selectedDate,
+        selectedTimeView: selectedTimeView,
+        isPastPeriod: isPastPeriod,
+        onPrevious: scrollToPrevious,
+        onNext: scrollToNext,
       ),
 
       // ── Body ────────────────────────────────────────────────────────────────────────────
@@ -310,7 +131,7 @@ class HomeScreen extends HookConsumerWidget {
                                   );
                                 }).toList()
                               : events;
-                          final flatList = _buildFlatList(
+                          final flatList = buildHomeFeed(
                             filteredEvents,
                             selectedTimeView,
                             sectionKeys,
@@ -350,11 +171,11 @@ class HomeScreen extends HookConsumerWidget {
                               itemBuilder: (context, index) {
                                 final item = flatList[index];
                                 return switch (item) {
-                                  _SectionHeaderItem() => SectionDivider(
+                                  SectionHeaderItem() => SectionDivider(
                                     key: sectionKeys[item.bucketDate],
                                     label: item.label,
                                   ),
-                                  _EventCardItem() => Opacity(
+                                  EventCardItem() => Opacity(
                                     opacity: isPastPeriod ? 0.5 : 1.0,
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
@@ -466,9 +287,3 @@ class HomeScreen extends HookConsumerWidget {
     );
   }
 }
-
-// ── Section divider widget ────────────────────────────────────────────────────────────────────────────
-
-
-// ── Past-period stripe overlay ─────────────────────────────────────────────────────────────────────
-

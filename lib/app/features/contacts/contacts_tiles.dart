@@ -9,7 +9,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 /// A list tile representing a single contact [MurmrProfile].
 ///
 /// Shows the contact avatar, name, Matrix ID or phone number, and a
-/// trailing menu button that opens [_showContactMenu].
+/// trailing menu button that opens [showContactMenu].
 class ContactTile extends ConsumerWidget {
   final MurmrProfile profile;
   final VoidCallback onTap;
