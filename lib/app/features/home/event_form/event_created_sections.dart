@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/invitee_card.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
 import 'package:murmr_mobile_app/shared/ui/frosted_card.dart';
+import 'package:murmr_mobile_app/shared/ui/name_pill.dart';
 
 /// Section listing invitees who already have a Matrix account.
 ///
@@ -36,7 +37,7 @@ class InvitedOnMurmrSection extends StatelessWidget {
               runSpacing: 6,
               children: [
                 for (final profile in invitees)
-                  _NamePill(name: profile.displayName),
+                  NamePill(name: profile.displayName),
               ],
             ),
         ],
@@ -96,14 +97,14 @@ class NotOnMurmrYetSection extends StatelessWidget {
           )
         else
           for (final profile in invitees)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: InviteeCard(
-              profile: profile,
-              roomId: roomId,
-              eventTitle: eventTitle,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: InviteeCard(
+                profile: profile,
+                roomId: roomId,
+                eventTitle: eventTitle,
+              ),
             ),
-          ),
       ],
     );
   }
@@ -124,32 +125,6 @@ class _SectionLabel extends StatelessWidget {
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 1,
-      ),
-    );
-  }
-}
-
-/// A pill-shaped chip showing a single invitee's display name.
-class _NamePill extends StatelessWidget {
-  const _NamePill({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 180),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFDEDCE), // soft-peach-100
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF7B53B)), // soft-peach-400
-      ),
-      child: Text(
-        name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Color(0xFF18191B), fontSize: 13),
       ),
     );
   }
