@@ -36,4 +36,3 @@ lib/shared/ui/share_app_sheet.dart 223
 lib/shared/providers/group_provider.dart 220
 lib/app/features/home/event_view_body.dart 219
 lib/app/features/settings/settings_screen.dart 217
-lib/app/features/contacts/group_drawer.dart 208
