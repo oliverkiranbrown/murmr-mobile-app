@@ -8,6 +8,9 @@ import 'murmr_identity.dart';
 
 export 'murmr_identity.dart';
 
+part 'murmr_profile_json.dart';
+part 'murmr_profile_merge.dart';
+
 /// A unified representation of one real person across all platforms.
 ///
 /// A [MurmrProfile] holds one or more [MurmrIdentity] objects — one per
@@ -134,24 +137,8 @@ class MurmrProfile {
   /// external RSVP state events for an event room.
   ///
   /// Returns a list of merged [MurmrProfile] objects.
-  static List<MurmrProfile> mergeIdentities(List<MurmrIdentity> identities) {
-    final byPhone = <String, List<MurmrIdentity>>{};
-    final noPhone = <MurmrIdentity>[];
-
-    for (final identity in identities) {
-      final phone = identity.phoneNumber;
-      if (phone != null) {
-        byPhone.putIfAbsent(phone, () => []).add(identity);
-      } else {
-        noPhone.add(identity);
-      }
-    }
-
-    return [
-      ...byPhone.values.map((group) => MurmrProfile(identities: group)),
-      ...noPhone.map((i) => MurmrProfile(identities: [i])),
-    ];
-  }
+  static List<MurmrProfile> mergeIdentities(List<MurmrIdentity> identities) =>
+      _mergeIdentities(identities);
 
   // ---------------------------------------------------------------------------
   // Construction helpers
@@ -171,24 +158,6 @@ class MurmrProfile {
   // Serialisation
   // ---------------------------------------------------------------------------
 
-  /// Serialises this profile to a JSON-compatible map.
-  ///
-  /// Includes all identities so that external readers (e.g. the Next.js
-  /// website) can display per-platform RSVP status.
-  Map<String, Object?> toJson() {
-    return {
-      'identities': identities.map((i) => i.toJson()).toList(),
-      // Top-level convenience fields for backward compat with Next.js readers
-      // that previously read flat Profile objects.
-      'userId': matrixUserId,
-      'displayName': displayName,
-      'avatarUrl': avatarUrl?.toString(),
-      'source': primaryIdentity.source.name,
-      'phoneNumber': phoneNumber,
-      'rsvpStatus': rsvpStatus.name,
-    };
-  }
-
   /// Deserialises a [MurmrProfile] from a JSON map produced by [toJson].
   ///
   /// [json] — the map to read from.
@@ -197,32 +166,8 @@ class MurmrProfile {
   /// [MurmrIdentity]. Otherwise, the map is treated as a legacy flat profile
   /// (from before [MurmrProfile] existed) and wrapped in a single
   /// [MurmrIdentitySource.matrix] identity for backward compatibility.
-  factory MurmrProfile.fromJson(Map<String, Object?> json) {
-    final identitiesJson = json['identities'];
-    if (identitiesJson is List && identitiesJson.isNotEmpty) {
-      return MurmrProfile(
-        identities: identitiesJson
-            .whereType<Map>()
-            .map((m) => MurmrIdentity.fromJson(Map<String, Object?>.from(m)))
-            .toList(),
-      );
-    }
-
-    // Legacy format: flat profile with userId / displayName / avatarUrl.
-    final userId = json['userId'] as String? ?? json['matrixUserId'] as String?;
-    final avatarRaw = json['avatarUrl'] as String?;
-    return MurmrProfile(
-      identities: [
-        MurmrIdentity(
-          source: MurmrIdentitySource.matrix,
-          matrixUserId: userId,
-          displayName: json['displayName'] as String? ?? userId ?? '',
-          avatarUrl: avatarRaw != null ? Uri.tryParse(avatarRaw) : null,
-          rsvpStatus: RsvpStatus.pending,
-        ),
-      ],
-    );
-  }
+  factory MurmrProfile.fromJson(Map<String, Object?> json) =>
+      _profileFromJson(json);
 
   @override
   bool operator ==(Object other) {
@@ -237,29 +182,4 @@ class MurmrProfile {
   @override
   int get hashCode =>
       (matrixUserId ?? phoneNumber ?? identities.first.displayName).hashCode;
-}
-
-/// Serialises a list of [MurmrProfile] objects to a JSON-compatible list of
-/// maps, suitable for storing in a Matrix state event.
-///
-/// [profiles] — the list to serialise.
-///
-/// Returns a list of maps, one per profile.
-List<Map<String, Object?>> murmrProfilesToJson(List<MurmrProfile> profiles) {
-  return profiles.map((p) => p.toJson()).toList();
-}
-
-/// Deserialises a list of [MurmrProfile] objects from a JSON list produced by
-/// [murmrProfilesToJson].
-///
-/// [json] — the raw JSON value from a state event map.
-///
-/// Unknown or malformed entries are silently skipped. Returns an empty list
-/// if [json] is not a list.
-List<MurmrProfile> murmrProfilesFromJson(Object? json) {
-  if (json is! List) return [];
-  return json
-      .whereType<Map>()
-      .map((m) => MurmrProfile.fromJson(Map<String, Object?>.from(m)))
-      .toList();
 }
