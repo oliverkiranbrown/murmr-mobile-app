@@ -73,8 +73,9 @@ class StripePainter extends CustomPainter {
 /// timeline views, with a divider beneath it.
 ///
 /// Watches [eventViewProvider] for the active view and highlights the matching
-/// icon. Tapping the list icon also resets [dayProvider] to today, since the
-/// list view is a "today-first" reading of the feed.
+/// icon. Switching views never touches [dayProvider]: the selected date is the
+/// feed's filter, so it must survive a round trip through the map or timeline
+/// view (issue #78).
 ///
 /// [isPastPeriod] — when true the icons are greyed out to signal that the
 ///   selected period is read-only history.
@@ -110,13 +111,7 @@ class EventViewSwitcher extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                onPressed: () {
-                  ref.read(eventViewProvider.notifier).setList();
-                  final now = DateTime.now();
-                  ref
-                      .read(dayProvider.notifier)
-                      .setDate(DateTime(now.year, now.month, now.day));
-                },
+                onPressed: () => ref.read(eventViewProvider.notifier).setList(),
                 icon: Icon(
                   shadcn.BootstrapIcons.list,
                   color: selectedEventView == EventView.list
