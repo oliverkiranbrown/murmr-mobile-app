@@ -1,8 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/features/home/event_creator_bars.dart';
 import 'package:murmr_mobile_app/app/features/home/event_edit_bodies.dart';
+import 'package:murmr_mobile_app/app/features/home/event_invitee_bar.dart';
 import 'package:murmr_mobile_app/app/features/home/event_screen_header.dart';
 import 'package:murmr_mobile_app/app/features/home/event_view_body.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_event.dart';
@@ -156,32 +157,3 @@ class _EventScreenBody extends HookConsumerWidget {
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Header
-// ---------------------------------------------------------------------------
-
-
-// ---------------------------------------------------------------------------
-// View body
-// ---------------------------------------------------------------------------
-
-
-
-
-// ---------------------------------------------------------------------------
-// Edit body
-// ---------------------------------------------------------------------------
-
-
-// ---------------------------------------------------------------------------
-// Bottom action bars
-// ---------------------------------------------------------------------------
-
-
-
-
-// ---------------------------------------------------------------------------
-// Small shared widgets
-// ---------------------------------------------------------------------------
-
