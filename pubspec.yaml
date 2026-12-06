@@ -59,6 +59,11 @@ dependencies:
   flutter_launcher_icons: ^0.14.4
 
 dev_dependencies:
+  # 13.12.3 is the newest saropa_lints that resolves here. 14.0.3+ needs
+  # meta ^1.18 while the Flutter SDK pins meta 1.17.0, and 17.x additionally
+  # needs analyzer >=13 (we resolve 10.0.1 on Dart 3.11.0). Both unblock by
+  # moving to Flutter 3.43-3.49; see #82.
+  saropa_lints: 13.12.3
   flutter_test:
     sdk: flutter
 

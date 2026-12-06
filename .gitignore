@@ -57,3 +57,6 @@ android/.secrets/*
 # Claude stuff (trying out for now! Venture into the unknown!)
 #.claude/worktrees 
 #CLAUDE.md
+# Saropa lints extension state + reports (generated, not source)
+.saropa/
+reports/
