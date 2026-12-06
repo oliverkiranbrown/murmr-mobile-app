@@ -10,7 +10,6 @@
 lib/app/router/router_provider.dart 292
 lib/app/features/home/pickers/wheel_time_picker.dart 290
 lib/app/features/home/home_screen.dart 289
-lib/app/features/home/event_form/invite_friends.dart 279
 lib/app/matrix/matrix_service.dart 274
 lib/app/features/home/event_form/input_details.dart 268
 lib/app/matrix/matrix_user_providers.dart 258
