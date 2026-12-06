@@ -1,19 +1,8 @@
 import 'package:flutter/material.dart' hide TimeOfDay;
+import 'package:murmr_mobile_app/app/features/home/pickers/wheel_column.dart';
+import 'package:murmr_mobile_app/app/features/home/pickers/wheel_metrics.dart';
+import 'package:murmr_mobile_app/app/features/home/pickers/wheel_picker_chrome.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' show TimeOfDay;
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-/// Height of each wheel item in logical pixels.
-const double _kItemExtent = 48.0;
-
-/// Number of visible items in the wheel viewport.
-const int _kVisibleItems = 5;
-
-/// Large multiplier used to make the wheel feel infinite by starting
-/// the scroll position in the middle of a very long list.
-const int _kMultiplier = 500;
 
 // ---------------------------------------------------------------------------
 // WheelTimePickerContent
@@ -78,10 +67,10 @@ class _WheelTimePickerContentState extends State<WheelTimePickerContent> {
     // Start in the middle of a large list so the wheel can scroll freely
     // in both directions without reaching an end.
     _hourCtrl = FixedExtentScrollController(
-      initialItem: _kMultiplier * _hourCount + _hour,
+      initialItem: wheelMultiplier * _hourCount + _hour,
     );
     _minuteCtrl = FixedExtentScrollController(
-      initialItem: _kMultiplier * 60 + _minute,
+      initialItem: wheelMultiplier * 60 + _minute,
     );
   }
 
@@ -104,7 +93,7 @@ class _WheelTimePickerContentState extends State<WheelTimePickerContent> {
 
   @override
   Widget build(BuildContext context) {
-    const double height = _kItemExtent * _kVisibleItems;
+    const double height = wheelItemExtent * wheelVisibleItems;
     const double wheelWidth = 80.0;
 
     // Background colour that the fade gradients blend into. Reads from the
@@ -117,27 +106,15 @@ class _WheelTimePickerContentState extends State<WheelTimePickerContent> {
         alignment: Alignment.center,
         children: [
           // ---- Selection highlight band --------------------------------
-          Positioned(
-            top: (height - _kItemExtent) / 2,
-            left: 0,
-            right: 0,
-            height: _kItemExtent,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-            ),
-          ),
+          WheelSelectionBand(height: height),
 
           // ---- Wheels --------------------------------------------------
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _Wheel(
+              WheelColumn(
                 controller: _hourCtrl,
-                itemCount: _kMultiplier * _hourCount * 2,
+                itemCount: wheelMultiplier * _hourCount * 2,
                 onSelectedItemChanged: _onHourChanged,
                 width: wheelWidth,
                 labelBuilder: (index) {
@@ -161,9 +138,9 @@ class _WheelTimePickerContentState extends State<WheelTimePickerContent> {
                 ),
               ),
 
-              _Wheel(
+              WheelColumn(
                 controller: _minuteCtrl,
-                itemCount: _kMultiplier * 60 * 2,
+                itemCount: wheelMultiplier * 60 * 2,
                 onSelectedItemChanged: _onMinuteChanged,
                 width: wheelWidth,
                 labelBuilder: (index) {
@@ -176,115 +153,12 @@ class _WheelTimePickerContentState extends State<WheelTimePickerContent> {
             ],
           ),
 
-          // ---- Top fade gradient (pointer-ignore so wheel stays tappable)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: _kItemExtent * 2,
-            child: IgnorePointer(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [surface, surface.withValues(alpha: 0)],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // ---- Bottom fade gradient
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: _kItemExtent * 2,
-            child: IgnorePointer(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [surface, surface.withValues(alpha: 0)],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          // ---- Fade gradients (pointer-ignore so wheel stays tappable)
+          WheelFadeGradient(surface: surface, fromTop: true),
+          WheelFadeGradient(surface: surface, fromTop: false),
         ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// _Wheel — a single scroll-wheel column
-// ---------------------------------------------------------------------------
-
-/// A single scrollable drum-roll wheel column used inside [WheelTimePickerContent].
-///
-/// Renders an infinite-feeling [ListWheelScrollView] where each item's
-/// appearance is driven by whether its modulo value matches [selectedIndex].
-///
-/// [controller] — the [FixedExtentScrollController] controlling the wheel.
-/// [itemCount] — total number of virtual items (very large for infinite feel).
-/// [onSelectedItemChanged] — callback when the settled item changes.
-/// [width] — the logical pixel width of the column.
-/// [labelBuilder] — maps an absolute item index to its display string.
-/// [selectedIndex] — the currently selected value (0-based, within [modulus]).
-/// [modulus] — the cycle length (24 for hours, 60 for minutes).
-class _Wheel extends StatelessWidget {
-  final FixedExtentScrollController controller;
-  final int itemCount;
-  final ValueChanged<int> onSelectedItemChanged;
-  final double width;
-  final String Function(int index) labelBuilder;
-  final int selectedIndex;
-  final int modulus;
-
-  const _Wheel({
-    required this.controller,
-    required this.itemCount,
-    required this.onSelectedItemChanged,
-    required this.width,
-    required this.labelBuilder,
-    required this.selectedIndex,
-    required this.modulus,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      height: _kItemExtent * _kVisibleItems,
-      child: ListWheelScrollView.useDelegate(
-        controller: controller,
-        itemExtent: _kItemExtent,
-        perspective: 0.002,
-        diameterRatio: 2.0,
-        physics: const FixedExtentScrollPhysics(),
-        onSelectedItemChanged: onSelectedItemChanged,
-        childDelegate: ListWheelChildBuilderDelegate(
-          childCount: itemCount,
-          builder: (context, index) {
-            final val = index % modulus;
-            final isSelected = val == selectedIndex;
-            return Center(
-              child: Text(
-                labelBuilder(index),
-                style: TextStyle(
-                  fontFamily: 'Monospace',
-                  fontSize: 22,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  color: isSelected ? Colors.black87 : Colors.black26,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}

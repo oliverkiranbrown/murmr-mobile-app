@@ -8,7 +8,6 @@
 #
 # Format: <path> <max-lines>
 lib/app/router/router_provider.dart 292
-lib/app/features/home/pickers/wheel_time_picker.dart 290
 lib/app/features/home/home_screen.dart 289
 lib/app/matrix/matrix_service.dart 274
 lib/app/matrix/matrix_user_providers.dart 258
