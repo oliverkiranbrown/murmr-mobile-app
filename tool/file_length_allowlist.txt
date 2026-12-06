@@ -15,7 +15,6 @@ lib/app/features/home/event_form/invite_friends.dart 279
 lib/app/matrix/matrix_service.dart 274
 lib/app/features/home/event_form/input_details.dart 268
 lib/app/matrix/matrix_user_providers.dart 258
-lib/app/features/contacts/contacts_menus.dart 248
 lib/shared/providers/friendship_provider.dart 247
 lib/shared/ui/home_area_picker.dart 239
 lib/app/features/settings/profile/profile_screen.dart 229
