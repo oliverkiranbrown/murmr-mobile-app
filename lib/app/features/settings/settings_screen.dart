@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/features/settings/settings_rows.dart';
 import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
 import 'package:murmr_mobile_app/shared/providers/auth_provider.dart';
 import 'package:murmr_mobile_app/shared/ui/cached_avatar.dart';
@@ -91,19 +92,19 @@ class SettingsScreen extends HookConsumerWidget {
               // ----------- Middle Third -------------
               Column(
                 children: [
-                  _IconSettingsRow(
+                  IconSettingsRow(
                     icon: shadcn.BootstrapIcons.key,
                     label: 'Account',
                     route: '/settings/account_settings',
                     showArrow: true,
                   ),
-                  _IconSettingsRow(
+                  IconSettingsRow(
                     icon: shadcn.BootstrapIcons.bell,
                     label: 'Notifications',
                     route: '/settings/notifications_config_settings',
                     showArrow: true,
                   ),
-                  _IconSettingsRow(
+                  IconSettingsRow(
                     icon: shadcn.BootstrapIcons.house,
                     label: 'Location',
                     route: '/settings/location_settings',
@@ -116,7 +117,7 @@ class SettingsScreen extends HookConsumerWidget {
               // ---------- Bottom Third -------------
               Column(
                 children: [
-                  _BasicSettingsRow(
+                  BasicSettingsRow(
                     label: 'About',
                     onTap: () async {
                       try {
@@ -131,17 +132,17 @@ class SettingsScreen extends HookConsumerWidget {
                     },
                   ),
                   // TODO: implement an onboarding flow
-                  // _BasicSettingsRow(
+                  // BasicSettingsRow(
                   //   label: 'How to',
                   //   onTap: () {
                   //     context.go('/onboarding');
                   //   },
                   // ),
-                  _BasicSettingsRow(
+                  BasicSettingsRow(
                     label: 'Share',
                     onTap: () => showShareAppSheet(context),
                   ),
-                  _BasicSettingsRow(
+                  BasicSettingsRow(
                     label: 'Log out',
                     onTap: () {
                       showConfirmDialog(
@@ -162,56 +163,6 @@ class SettingsScreen extends HookConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _IconSettingsRow extends ConsumerWidget {
-  final IconData icon;
-  final String label;
-  final String route;
-  final bool showArrow;
-
-  const _IconSettingsRow({
-    required this.icon,
-    required this.label,
-    required this.route,
-    required this.showArrow,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return shadcn.Button(
-      style: shadcn.ButtonVariance.ghost,
-      onPressed: () => _goTo(context),
-      child: Row(
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 16),
-          Expanded(child: shadcn.Text(label)),
-          if (showArrow) const Icon(Icons.chevron_right),
-        ],
-      ),
-    );
-  }
-
-  void _goTo(BuildContext context) {
-    GoRouter.of(context).go(route);
-  }
-}
-
-class _BasicSettingsRow extends ConsumerWidget {
-  final String label;
-  final Function() onTap;
-
-  const _BasicSettingsRow({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return shadcn.Button(
-      style: shadcn.ButtonVariance.ghost,
-      onPressed: onTap,
-      child: Align(alignment: Alignment.centerLeft, child: shadcn.Text(label)),
     );
   }
 }
