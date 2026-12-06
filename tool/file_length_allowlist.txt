@@ -1,6 +1,10 @@
-# Files that predate the 400-line ceiling, pinned at their current length.
-# Reduce, never increase. Delete a line once its file drops under 400.
-# Adding an entry requires a comment on the PR explaining why, and Oli's approval.
+# Files exempt from the 400-line ceiling, pinned at their current length.
+#
+# EMPTY as of the #82 refactor: every Dart file under lib/ is now under 400
+# lines on its own. The mechanism stays here for the day something genuinely
+# has to be grandfathered in:
+#
+#   Reduce, never increase. Delete a line once its file drops under 400.
+#   Adding an entry requires a comment on the PR explaining why, and Oli's approval.
 #
 # Format: <path> <max-lines>
-lib/app/features/home/event_view_body.dart 414
