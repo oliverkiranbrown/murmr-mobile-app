@@ -1,0 +1,4 @@
+# CocoaPods SPEC CHECKSUMS are dependency SHA-1 hashes, not secrets.
+0bf33276831af16ff4806f12a4c1ec93dae14191:macos/Podfile.lock:generic-api-key:57
+1a3c77a4a3f15b8227bcd95152399fa79250e857:ios/Podfile.lock:generic-api-key:58
+8e1016637902229199a3552a84d47d2e3261b369:ios/Podfile.lock:generic-api-key:51

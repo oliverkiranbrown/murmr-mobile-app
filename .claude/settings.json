@@ -39,9 +39,9 @@
       "Bash(head *)",
       "Bash(tail *)",
       "Bash(wc *)",
-      "Read(//Users/oliverkiranbrown/.pub-cache/hosted/pub.dev/matrix-6.1.1/lib/src/**)",
+      "Read(~/.pub-cache/hosted/pub.dev/matrix-6.1.1/lib/src/**)",
       "WebFetch(domain:element-hq.github.io)",
-      "Read(//Users/oliverkiranbrown/.pub-cache/hosted/pub.dev/matrix-6.1.1/lib/**)"
+      "Read(~/.pub-cache/hosted/pub.dev/matrix-6.1.1/lib/**)"
     ],
     "deny": [
       "Bash(rm -rf *)",
