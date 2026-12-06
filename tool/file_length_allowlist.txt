@@ -1,10 +1,41 @@
-# Files exempt from the 400-line ceiling, pinned at their current length.
+# Files exempt from the 200-line ceiling, pinned at their current length.
 #
-# EMPTY as of the #82 refactor: every Dart file under lib/ is now under 400
-# lines on its own. The mechanism stays here for the day something genuinely
-# has to be grandfathered in:
+# The end state (tracked in #82) is an EMPTY list: nothing here is meant to
+# stay. Work a file down and delete its line in the same commit.
 #
-#   Reduce, never increase. Delete a line once its file drops under 400.
+#   Reduce, never increase. Delete a line once its file drops under 200.
 #   Adding an entry requires a comment on the PR explaining why, and Oli's approval.
 #
 # Format: <path> <max-lines>
+lib/app/features/home/event_edit_bodies.dart 382
+lib/app/features/home/event_card.dart 367
+lib/app/features/home/event_form/confirm_event.dart 360
+lib/shared/providers/event_actions_provider.dart 345
+lib/app/features/contacts/search_screen.dart 319
+lib/app/features/contacts/group_drawer_steps.dart 318
+lib/shared/models/murmr_event.dart 314
+lib/app/features/home/date_time_summary_row.dart 311
+lib/shared/models/murmr_identity.dart 309
+lib/app/router/router_provider.dart 292
+lib/app/features/home/pickers/wheel_time_picker.dart 290
+lib/app/features/home/home_screen.dart 289
+lib/app/features/home/event_form/invitee_card.dart 288
+lib/app/features/home/event_form/invite_friends.dart 279
+lib/app/matrix/matrix_service.dart 274
+lib/app/features/home/event_form/input_details.dart 268
+lib/shared/models/murmr_profile.dart 265
+lib/app/matrix/matrix_user_providers.dart 258
+lib/app/features/contacts/contacts_menus.dart 248
+lib/shared/providers/friendship_provider.dart 247
+lib/app/features/home/pickers/compact_date_picker.dart 243
+lib/shared/ui/home_area_picker.dart 239
+lib/shared/models/murmr_event_room.dart 230
+lib/app/features/settings/profile/profile_screen.dart 229
+lib/shared/ui/static_map_tile.dart 229
+lib/shared/ui/share_app_sheet.dart 223
+lib/shared/providers/group_provider.dart 220
+lib/app/features/home/event_view_body.dart 219
+lib/app/features/settings/settings_screen.dart 217
+lib/app/features/contacts/group_drawer.dart 208
+lib/app/features/home/pickers/compact_time_picker.dart 205
+lib/shared/providers/nominatim_provider.dart 202
