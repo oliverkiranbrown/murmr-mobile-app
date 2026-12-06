@@ -3,6 +3,14 @@
 A new Flutter project to make it easier to socialise with your mates in the fragmented world we all live in ❤️
 
 
+## Part of Murmr
+
+- [murmr-website](https://github.com/oliverkiranbrown/murmr-website) — the marketing + waitlist site
+- [murmr-ess-backend](https://github.com/oliverkiranbrown/murmr-ess-backend) — the Matrix homeserver this app talks to, deployed on a VPS or a single-node Kubernetes cluster
+- [murmr-local-dev-ess](https://github.com/oliverkiranbrown/murmr-local-dev-ess) — the backend for local development only
+
+For local development use `murmr-local-dev-ess`; for anything real, use `murmr-ess-backend`.
+
 ## Dev Set-up
 
 Go to the ESS readme and follow the instructions to spin up the ESS via `kubectl` on Rancher Desktop. This process will generate some certificates for this site using `mkcert`.
