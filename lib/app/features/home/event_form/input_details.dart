@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/date_time_summary_row.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer_header.dart';
 import 'package:murmr_mobile_app/app/features/home/link_summary_row.dart';
 import 'package:murmr_mobile_app/app/features/home/location_summary_row.dart';
+import 'package:murmr_mobile_app/shared/models/event_draft_readiness.dart';
 import 'package:murmr_mobile_app/shared/providers/event_actions_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_draft_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_drawer_provider.dart';
@@ -53,7 +55,7 @@ class InputEventDetails extends HookConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // ── Header ─────────────────────────────────────────────────
-          _DrawerHeader(
+          EventDrawerHeader(
             title: editRoomId != null ? 'Edit Event' : 'Create Event',
             leading: IconButton(
               icon: const Icon(Icons.close, color: Color(0xFF18191B)),
@@ -61,13 +63,20 @@ class InputEventDetails extends HookConsumerWidget {
             ),
             trailing: editRoomId == null
                 ? IconButton(
-                    icon: const Icon(
+                    tooltip: 'Invite friends',
+                    icon: Icon(
                       Icons.chevron_right,
-                      color: Color(0xFF18191B),
+                      color: draftEvent.isReadyToInvite
+                          ? const Color(0xFF18191B)
+                          : const Color(0xFFBFC2C8),
                     ),
-                    onPressed: () => ref
-                        .read(eventCreationPageProvider.notifier)
-                        .goTo(EventDrawerPage.inviteUsers),
+                    // Title + start date are required before the flow can move
+                    // on to inviting people (issue #75).
+                    onPressed: draftEvent.isReadyToInvite
+                        ? () => ref
+                              .read(eventCreationPageProvider.notifier)
+                              .goTo(EventDrawerPage.inviteUsers)
+                        : null,
                   )
                 : null,
           ),
@@ -213,101 +222,47 @@ class InputEventDetails extends HookConsumerWidget {
           ],
 
           const SizedBox(height: 24),
-
           Spacer(),
 
           // ── Action button ───────────────────────────────────────────
-          if (editRoomId != null)
-            SafeArea(
-              top: false,
-              child: SizedBox(
-                width: double.infinity,
-                child: shadcn.Button(
-                  style: const shadcn.ButtonStyle(
-                    variance: shadcn.ButtonVariance.primary,
-                    size: shadcn.ButtonSize.large,
-                  ),
-                  onPressed: () {
-                    ref
-                        .read(murmrEventActionsProvider)
-                        .updateEvent(editRoomId!, draftEvent);
-                    shadcn.closeDrawer(context);
-                  },
-                  child: const Center(child: Text('Update Event')),
+          // Editing saves immediately; creating needs title + start date (#75).
+          SafeArea(
+            top: false,
+            child: SizedBox(
+              width: double.infinity,
+              child: shadcn.Button(
+                enabled: editRoomId != null || draftEvent.isReadyToInvite,
+                style: const shadcn.ButtonStyle(
+                  variance: shadcn.ButtonVariance.primary,
+                  size: shadcn.ButtonSize.large,
                 ),
+                onPressed: editRoomId != null
+                    ? () {
+                        ref
+                            .read(murmrEventActionsProvider)
+                            .updateEvent(editRoomId!, draftEvent);
+                        shadcn.closeDrawer(context);
+                      }
+                    : () => ref
+                          .read(eventCreationPageProvider.notifier)
+                          .goTo(EventDrawerPage.inviteUsers),
+                child: Center(
+                  child: Text(editRoomId != null ? 'Update Event' : 'Invite'),
+                ).h4,
               ),
-            )
-          else
-            SafeArea(
-              top: false,
-              child: SizedBox(
-                width: double.infinity,
-                child: shadcn.Button(
-                  style: const shadcn.ButtonStyle(
-                    variance: shadcn.ButtonVariance.primary,
-                    size: shadcn.ButtonSize.large,
-                  ),
-                  onPressed: () => ref
-                      .read(eventCreationPageProvider.notifier)
-                      .goTo(EventDrawerPage.inviteUsers),
-                  child: const Center(child: Text('Invite')).h4,
-                ),
+            ),
+          ),
+          if (editRoomId == null && !draftEvent.isReadyToInvite)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'Add a title and start date to invite people',
+                style: TextStyle(color: Color(0xFF797D86), fontSize: 12),
               ),
             ),
         ],
       ),
     ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Shared drawer header
-// ---------------------------------------------------------------------------
-
-/// A header row used across all event creation drawer steps.
-///
-/// Renders a close/back [leading] icon on the left, a centred [title], and an
-/// optional [trailing] icon on the right.
-///
-/// [title] — the page title shown centred in the header.
-/// [leading] — the leading icon button (e.g. close or back).
-/// [trailing] — optional trailing icon button (e.g. forward arrow); when
-///   `null` a blank placeholder keeps the title centred.
-class _DrawerHeader extends StatelessWidget {
-  const _DrawerHeader({
-    required this.title,
-    required this.leading,
-    this.trailing,
-  });
-
-  final String title;
-  final Widget leading;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: [
-          leading,
-          Expanded(
-            child: Center(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: Color(0xFF18191B),
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-          trailing ??
-              const SizedBox(width: 40), // keeps title centred when no trailing
-        ],
-      ),
     );
   }
 }
