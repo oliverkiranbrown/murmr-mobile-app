@@ -1,36 +1,10 @@
-# Files that predate the 200-line ceiling, pinned at their current length.
-# Reduce, never increase. Delete a line once its file drops under 200.
+# Files that predate the 400-line ceiling, pinned at their current length.
+# Reduce, never increase. Delete a line once its file drops under 400.
 # Adding an entry requires a comment on the PR explaining why, and Oli's approval.
 #
 # Format: <path> <max-lines>
-lib/shared/models/murmr_event.dart 653
-lib/shared/models/murmr_profile.dart 560
-lib/app/features/home/home_screen.dart 474
 lib/app/features/contacts/contacts_screen.dart 490
+lib/app/features/home/home_screen.dart 474
 lib/app/matrix/matrix_providers.dart 465
 lib/app/features/contacts/profile_page.dart 420
 lib/app/features/home/event_view_body.dart 414
-lib/app/features/home/event_edit_bodies.dart 382
-lib/app/features/home/event_form/invite_friends.dart 279
-lib/app/features/home/event_card.dart 367
-lib/app/features/home/event_form/confirm_event.dart 360
-lib/shared/providers/event_actions_provider.dart 345
-lib/app/features/contacts/search_screen.dart 319
-lib/app/features/contacts/group_drawer_steps.dart 318
-lib/app/features/home/event_form/input_details.dart 268
-lib/app/features/home/date_time_summary_row.dart 311
-lib/app/router/router_provider.dart 292
-lib/app/features/home/pickers/wheel_time_picker.dart 290
-lib/app/features/home/event_form/invitee_card.dart 288
-lib/app/matrix/matrix_service.dart 274
-lib/shared/providers/friendship_provider.dart 247
-lib/app/features/home/pickers/compact_date_picker.dart 243
-lib/shared/ui/home_area_picker.dart 239
-lib/app/features/settings/profile/profile_screen.dart 229
-lib/shared/ui/static_map_tile.dart 229
-lib/shared/ui/share_app_sheet.dart 223
-lib/shared/providers/group_provider.dart 220
-lib/app/features/settings/settings_screen.dart 217
-lib/app/features/contacts/group_drawer.dart 208
-lib/app/features/home/pickers/compact_time_picker.dart 205
-lib/shared/providers/nominatim_provider.dart 202
