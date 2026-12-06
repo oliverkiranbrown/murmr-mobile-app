@@ -25,9 +25,7 @@ class RequestsScreen extends ConsumerWidget {
 
     return shadcn.ShadcnUI(
       child: Scaffold(
-        appBar: AppBar(
-          title: SafeArea(top: true, child: const Text('Requests').h4),
-        ),
+        appBar: AppBar(title: SafeArea(top: true, child: const Text('Requests').h4)),
         body: () {
           if (isLoading) {
             return const Center(child: CircularProgressIndicator());
@@ -37,11 +35,8 @@ class RequestsScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.cloud_off_outlined,
-                    size: 48,
-                    color: Colors.grey[400],
-                  ),
+                  Icon(Icons.cloud_off_outlined,
+                      size: 48, color: Colors.grey[400]),
                   const SizedBox(height: 12),
                   Text(
                     'Could not load requests',
@@ -72,7 +67,11 @@ class RequestsScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.people_outline, size: 56, color: Colors.grey[300]),
+                  Icon(
+                    Icons.people_outline,
+                    size: 56,
+                    color: Colors.grey[300],
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     'No pending requests',

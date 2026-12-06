@@ -1,6 +1,5 @@
-// MurmrEvent.startTime is shadcn's TimeOfDay, so hide material's and take the
-// shadcn one; material is still needed for GlobalKey.
-import 'package:flutter/material.dart' hide TimeOfDay;
+// MurmrEvent.startTime is shadcn's TimeOfDay, and shadcn also re-exports the
+// widgets used below (GlobalKey), so a single import covers the test.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:murmr_mobile_app/app/features/home/home_feed_items.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_event.dart';

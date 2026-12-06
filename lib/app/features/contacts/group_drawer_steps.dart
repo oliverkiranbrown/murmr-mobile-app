@@ -20,8 +20,7 @@ class SelectMembersStep extends ConsumerWidget {
   final VoidCallback onClose;
   final VoidCallback onNext;
 
-  const SelectMembersStep({
-    super.key,
+  const SelectMembersStep({super.key, 
     required this.asyncContacts,
     required this.selectedIds,
     required this.isEditing,
@@ -97,7 +96,6 @@ class SelectMembersStep extends ConsumerWidget {
     );
   }
 }
-
 /// Internal widget for the name-and-avatar step of [GroupDrawer].
 ///
 /// When [existingRoomId] is non-null (edit mode), the avatar is pre-populated
@@ -126,8 +124,7 @@ class NameAvatarStep extends HookConsumerWidget {
 
   final VoidCallback onConfirm;
 
-  const NameAvatarStep({
-    super.key,
+  const NameAvatarStep({super.key, 
     required this.nameController,
     required this.descriptionController,
     required this.pickedAvatar,
