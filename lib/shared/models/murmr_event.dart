@@ -4,6 +4,9 @@ import 'package:murmr_mobile_app/shared/models/murmr_location.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
 import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 
+part 'murmr_event_json.dart';
+part 'murmr_event_room.dart';
+
 /// Sentinel value used by [MurmrEvent.copyWith] to distinguish "keep current
 /// value (even if null)" from "set to a new value".
 const _sentinel = Object();
@@ -198,82 +201,6 @@ class MurmrEvent {
     );
   }
 
-  /// Serialises this event to a JSON-compatible map for storage as a Matrix
-  /// state event (`coop.murmr.event`).
-  ///
-  /// All three participant lists ([invitedUsers], [acceptedUsers],
-  /// [declinedUsers]) are included as full [MurmrProfile] objects so that
-  /// external readers of the state event (e.g. the Next.js website) can
-  /// display RSVP status and source platform without performing separate
-  /// Matrix membership lookups.
-  ///
-  /// Note: Matrix room membership remains the authoritative source of truth
-  /// for RSVP status. These lists are a snapshot at the time [toJson] is
-  /// called and may lag behind live membership changes.
-  ///
-  /// Returns a [Map] suitable for passing to [Client.setRoomStateWithKey] or
-  /// [Client.createRoom]'s `initialState`.
-  Map<String, Object?> toJson() {
-    return {
-      'version': 1,
-      'title': title,
-      'description': description,
-      'location': location?.toJson(),
-      'startDate': startDate?.millisecondsSinceEpoch,
-      'startTime': startTime == null
-          ? null
-          : {'hour': startTime?.hour, 'minute': startTime?.minute},
-      'endDate': endDate?.millisecondsSinceEpoch,
-      'endTime': endTime == null
-          ? null
-          : {'hour': endTime?.hour, 'minute': endTime?.minute},
-      'hasEndTime': hasEndTime,
-      'invitedUsers': murmrProfilesToJson(invitedUsers),
-      'acceptedUsers': murmrProfilesToJson(acceptedUsers),
-      'declinedUsers': murmrProfilesToJson(declinedUsers),
-      'linkUrl': linkUrl,
-      'linkLabel': linkLabel,
-      'rsvpVisibility': rsvpVisibility,
-      'organisers': organisers,
-    };
-  }
-
-  /// Serialises the intentionally-public subset of this event for external
-  /// (web RSVP / public-link) consumption: title, schedule, location, and an
-  /// aggregate RSVP count — never the invitee, accepted, or declined lists.
-  ///
-  /// Returns a [Map] suitable for [Client.setRoomStateWithKey] at
-  /// [eventExternalSummaryStateEventType]. See that constant's dartdoc for why
-  /// this is a data-minimisation measure rather than a hard access boundary.
-  Map<String, Object?> toExternalSummaryJson() {
-    return {
-      'version': 1,
-      'title': title,
-      'location': location?.toJson(),
-      'startDate': startDate?.millisecondsSinceEpoch,
-      'startTime': startTime == null
-          ? null
-          : {'hour': startTime?.hour, 'minute': startTime?.minute},
-      'endDate': endDate?.millisecondsSinceEpoch,
-      'endTime': endTime == null
-          ? null
-          : {'hour': endTime?.hour, 'minute': endTime?.minute},
-      'hasEndTime': hasEndTime,
-      'rsvpCount': acceptedUsers.length,
-    };
-  }
-
-  /// Serialises [isPubliclyShared] for the dedicated
-  /// [eventPublicLinkStateEventType] state event.
-  ///
-  /// Used by [MurmrEventActions.sendEvent] to write the organiser's
-  /// creation-time choice into `initialState`. Kept in sync manually with
-  /// the literal map built by `MurmrEventActions.setPublicLinkEnabled`,
-  /// which has no [MurmrEvent] in scope.
-  Map<String, Object?> toPublicLinkJson() {
-    return {'version': 1, 'enabled': isPubliclyShared};
-  }
-
   /// Get a set of identiy sources for this event, used to render the
   /// send UI with the correct platforms
   Set<MurmrIdentitySource> get identitySources {
@@ -303,50 +230,8 @@ class MurmrEvent {
   /// state.
   ///
   /// Returns a [MurmrEvent] populated from [json].
-  factory MurmrEvent.fromJson(Map<String, Object?> json) {
-    final startTimeJson = json['startTime'] as Map<String, Object?>?;
-    final endTimeJson = json['endTime'] as Map<String, Object?>?;
-
-    return MurmrEvent(
-      title: json['title'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      location: json['location'] is Map
-          ? MurmrLocation.fromJson(
-              Map<String, Object?>.from(json['location'] as Map),
-            )
-          : null,
-      startDate: json['startDate'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(json['startDate'] as int)
-          : null,
-      startTime: startTimeJson != null
-          ? TimeOfDay(
-              hour: startTimeJson['hour'] as int,
-              minute: startTimeJson['minute'] as int,
-            )
-          : null,
-      endDate: json['endDate'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(json['endDate'] as int)
-          : null,
-      endTime: endTimeJson != null
-          ? TimeOfDay(
-              hour: endTimeJson['hour'] as int,
-              minute: endTimeJson['minute'] as int,
-            )
-          : null,
-      hasEndTime: json['hasEndTime'] as bool? ?? false,
-      invitedUsers: murmrProfilesFromJson(json['invitedUsers']),
-      acceptedUsers: murmrProfilesFromJson(json['acceptedUsers']),
-      declinedUsers: murmrProfilesFromJson(json['declinedUsers']),
-      linkUrl: json['linkUrl'] as String? ?? '',
-      linkLabel: json['linkLabel'] as String? ?? '',
-      rsvpVisibility: json['rsvpVisibility'] as bool? ?? true,
-      organisers:
-          (json['organisers'] as List<Object?>?)
-              ?.whereType<String>()
-              .toList() ??
-          [],
-    );
-  }
+  factory MurmrEvent.fromJson(Map<String, Object?> json) =>
+      _eventFromJson(json);
 
   @override
   bool operator ==(Object other) {
@@ -401,57 +286,6 @@ class MurmrEvent {
     Object.hashAll(organisers),
   );
 
-  /// Display names for all organisers.
-  ///
-  /// Searches [acceptedUsers], [invitedUsers], and [declinedUsers] for a
-  /// [MurmrProfile] matching the organiser's Matrix user ID. Falls back to
-  /// extracting the localpart from the Matrix ID (e.g. `@alice:murmr.coop`
-  /// → `alice`) when no matching profile is found.
-  ///
-  /// Returns a [List<String>] with one entry per organiser.
-  List<String> get organiserNames {
-    final allProfiles = [...acceptedUsers, ...invitedUsers, ...declinedUsers];
-    return organisers.map((id) {
-      try {
-        return allProfiles.firstWhere((p) => p.matrixUserId == id).displayName;
-      } catch (_) {
-        // Extract localpart: @alice:murmr.coop → alice.
-        return id.startsWith('@') ? id.substring(1).split(':').first : id;
-      }
-    }).toList();
-  }
-
-  /// [MurmrProfile] objects for all organisers.
-  ///
-  /// Searches [acceptedUsers], [invitedUsers], and [declinedUsers] for a real
-  /// [MurmrProfile] matching each organiser's Matrix user ID. Falls back to a
-  /// minimal synthetic profile (localpart as display name) when none is found —
-  /// e.g. for rooms fetched before the organiser's membership synced locally.
-  ///
-  /// Returns a [List<MurmrProfile>] with one entry per organiser.
-  List<MurmrProfile> get organiserProfiles {
-    final allProfiles = [...acceptedUsers, ...invitedUsers, ...declinedUsers];
-    return organisers.map((id) {
-      try {
-        return allProfiles.firstWhere((p) => p.matrixUserId == id);
-      } catch (_) {
-        final displayName = id.startsWith('@')
-            ? id.substring(1).split(':').first
-            : id;
-        return MurmrProfile(
-          identities: [
-            MurmrIdentity(
-              source: MurmrIdentitySource.matrix,
-              matrixUserId: id,
-              displayName: displayName,
-              rsvpStatus: RsvpStatus.accepted,
-            ),
-          ],
-        );
-      }
-    }).toList();
-  }
-
   /// Constructs a [MurmrEvent] from the state events of a Matrix [room] of
   /// type `coop.murmr.event`.
   ///
@@ -476,178 +310,5 @@ class MurmrEvent {
   /// [room] — the Matrix room to read from.
   ///
   /// Returns a [MurmrEvent] populated from the room's current state.
-  factory MurmrEvent.fromRoom(Room room) {
-    /// Custom murmr state — read first, as updateEvent only writes here.
-    final murmrState = room.getState(eventRoomType, eventDetailsStateEventType);
-
-    /// Public-link opt-in flag — its own dedicated state event, see
-    /// [eventPublicLinkStateEventType].
-    final publicLinkState = room.getState(
-      eventRoomType,
-      eventPublicLinkStateEventType,
-    );
-    final isPubliclyShared =
-        publicLinkState?.content['enabled'] as bool? ?? false;
-
-    Map<String, Object?> murmrJson = {};
-
-    if (murmrState != null) {
-      murmrJson = Map<String, Object?>.from(murmrState.content);
-    }
-
-    /// Prefer title/description from the murmr state event (updated by
-    /// updateEvent). Fall back to room.name / room.topic for rooms that
-    /// pre-date this field being written, or where the state hasn't synced yet.
-    final title = murmrJson['title'] as String? ?? room.name;
-    final description = murmrJson['description'] as String? ?? room.topic;
-
-    /// --- Parse dates
-    DateTime? startDate;
-    DateTime? endDate;
-
-    if (murmrJson['startDate'] != null) {
-      startDate = DateTime.fromMillisecondsSinceEpoch(
-        murmrJson['startDate'] as int,
-      );
-    }
-
-    if (murmrJson['endDate'] != null) {
-      endDate = DateTime.fromMillisecondsSinceEpoch(
-        murmrJson['endDate'] as int,
-      );
-    }
-
-    /// --- Parse times
-    TimeOfDay? startTime;
-    TimeOfDay? endTime;
-
-    final startTimeJson = murmrJson['startTime'] as Map<String, Object?>?;
-    final endTimeJson = murmrJson['endTime'] as Map<String, Object?>?;
-
-    if (startTimeJson != null) {
-      startTime = TimeOfDay(
-        hour: startTimeJson['hour'] as int,
-        minute: startTimeJson['minute'] as int,
-      );
-    }
-
-    if (endTimeJson != null) {
-      endTime = TimeOfDay(
-        hour: endTimeJson['hour'] as int,
-        minute: endTimeJson['minute'] as int,
-      );
-    }
-
-    /// --- Parse location
-    final MurmrLocation? location = murmrJson['location'] is Map
-        ? MurmrLocation.fromJson(
-            Map<String, Object?>.from(murmrJson['location'] as Map),
-          )
-        : null;
-
-    /// --- Build a flat list of all identities from both sources.
-    final allIdentities = <MurmrIdentity>[];
-
-    /// 1. Matrix room membership covers native Matrix users and mautrix bridge
-    ///    ghost accounts (WhatsApp, Instagram).
-    ///    The hookshot bot is excluded — it lives in the room to write state
-    ///    events but should never appear in participant lists.
-    // Include Membership.leave so users who declined (left the room) are
-    // correctly surfaced as declined rather than disappearing from the list.
-    for (final member in room.getParticipants([
-      Membership.join,
-      Membership.invite,
-      Membership.knock,
-      Membership.leave,
-    ])) {
-      if (member.id == externalInviteBotId) continue;
-      final identity = MurmrIdentity.fromRoomMember(member);
-      if (identity != null) allIdentities.add(identity);
-    }
-
-    /// 2. `coop.murmr.event.external_rsvp` state events are written by the invite
-    ///    bot for web RSVPs from the Next.js site.  Each state event uses the
-    ///    invitee's phone number (or a UUID) as its state_key.  The empty
-    ///    state_key ("") is the seed/init entry written at room creation and
-    ///    carries no RSVP data — skip it.
-    final externalStates = room.states[rsvpStateEventType] ?? {};
-    for (final entry in externalStates.entries) {
-      if (entry.key.isEmpty) continue; // skip the init seed event
-      final event = entry.value;
-      allIdentities.add(
-        MurmrIdentity.fromExternalRsvpContent(
-          Map<String, Object?>.from(event.content),
-        ),
-      );
-    }
-
-    /// 3. Surface phone-only contacts stored in the state event JSON.
-    ///    These are device contacts invited without a Matrix account — they
-    ///    never appear in Matrix membership, so they are lost without this step.
-    ///    Skip any phone number already covered by a Matrix/bridge identity,
-    ///    which is authoritative and will be merged correctly by mergeIdentities.
-    final coveredPhones = allIdentities
-        .where((i) => i.phoneNumber != null)
-        .map((i) => i.phoneNumber!)
-        .toSet();
-
-    final storedLists = [
-      ...murmrProfilesFromJson(murmrJson['invitedUsers']),
-      ...murmrProfilesFromJson(murmrJson['acceptedUsers']),
-      ...murmrProfilesFromJson(murmrJson['declinedUsers']),
-    ];
-    for (final profile in storedLists) {
-      for (final identity in profile.identities) {
-        if (identity.source != MurmrIdentitySource.phone) continue;
-        final phone = identity.phoneNumber;
-        if (phone != null && coveredPhones.contains(phone)) continue;
-        allIdentities.add(identity);
-        if (phone != null) coveredPhones.add(phone);
-      }
-    }
-
-    /// 4. Merge by phone number, then split by resolved RSVP status.
-    final profiles = MurmrProfile.mergeIdentities(allIdentities);
-
-    final invitedUsers = profiles
-        .where((p) => p.rsvpStatus == RsvpStatus.pending)
-        .toList();
-    final acceptedUsers = profiles
-        .where((p) => p.rsvpStatus == RsvpStatus.accepted)
-        .toList();
-    final declinedUsers = profiles
-        .where((p) => p.rsvpStatus == RsvpStatus.declined)
-        .toList();
-
-    return MurmrEvent(
-      title: title,
-      description: description,
-      location: location,
-      startDate: startDate,
-      startTime: startTime,
-      endDate: endDate,
-      endTime: endTime,
-      hasEndTime: murmrJson['hasEndTime'] as bool? ?? false,
-      invitedUsers: invitedUsers,
-      acceptedUsers: acceptedUsers,
-      declinedUsers: declinedUsers,
-      linkUrl: murmrJson['linkUrl'] as String? ?? '',
-      linkLabel: murmrJson['linkLabel'] as String? ?? '',
-      rsvpVisibility: murmrJson['rsvpVisibility'] as bool? ?? true,
-      isPubliclyShared: isPubliclyShared,
-      // Read organisers from the state event; fall back to the room creator
-      // for rooms written before this field was introduced.
-      organisers: () {
-        final raw = murmrJson['organisers'] as List<Object?>?;
-        if (raw != null && raw.isNotEmpty) {
-          return raw.whereType<String>().toList();
-        }
-        final creator =
-            room.getState('m.room.create')?.content['creator'] as String?;
-        return creator != null && creator != externalInviteBotId
-            ? [creator]
-            : <String>[];
-      }(),
-    );
-  }
+  factory MurmrEvent.fromRoom(Room room) => _eventFromRoom(room);
 }
