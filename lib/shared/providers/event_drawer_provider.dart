@@ -42,7 +42,7 @@ class ExternalInviteData {
   /// The Matrix room ID of the newly created event room.
   final String roomId;
 
-  /// The event title, used to personalise the SMS invite message.
+  /// The event title, used to compose the invite share message.
   final String eventTitle;
 
   /// All event invitees — both Matrix users and contacts without a Murmr

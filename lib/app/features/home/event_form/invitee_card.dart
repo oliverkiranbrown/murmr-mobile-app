@@ -24,7 +24,7 @@ class InviteeCard extends HookConsumerWidget {
   ///
   /// [profile] — the invitee's merged profile.
   /// [roomId] — Matrix room ID of the newly created event.
-  /// [eventTitle] — event title used to personalise SMS messages.
+  /// [eventTitle] — event title used to compose the invite message.
   const InviteeCard({super.key, 
     required this.profile,
     required this.roomId,
@@ -44,8 +44,8 @@ class InviteeCard extends HookConsumerWidget {
 
   Future<void> _sendInvite(BuildContext context) {
     final url = eventShareUrl(roomId);
-    final message =
-        '${randomMessageForInvitee(eventTitle, profile.firstName)}$url';
+    // One non-personalised message for every invitee (#73).
+    final message = eventShareMessage(url, eventTitle);
     return showShareSheet(
       context,
       url: url,
