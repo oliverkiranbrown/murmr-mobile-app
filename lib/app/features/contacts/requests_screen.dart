@@ -129,7 +129,7 @@ class RequestsScreen extends ConsumerWidget {
                     ),
                     onTap: () => GoRouter.of(
                       context,
-                    ).go('/contacts/requests/\${req.other.id}'),
+                    ).go('/contacts/requests/${req.other.id}'),
                   ),
                 ),
               ],
@@ -153,7 +153,7 @@ class RequestsScreen extends ConsumerWidget {
                     ),
                     onTap: () => GoRouter.of(
                       context,
-                    ).go('/contacts/requests/\${req.other.id}'),
+                    ).go('/contacts/requests/${req.other.id}'),
                   ),
                 ),
               ],

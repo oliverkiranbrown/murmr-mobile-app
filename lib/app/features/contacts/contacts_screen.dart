@@ -103,7 +103,7 @@ class ContactsScreen extends ConsumerWidget {
                   return ContactTile(
                     profile: p,
                     onTap: () => GoRouter.of(context).go(
-                      '/contacts/\${Uri.encodeComponent(p.matrixUserId ?? p.phoneNumber ?? p.displayName)}',
+                      '/contacts/${Uri.encodeComponent(p.matrixUserId ?? p.phoneNumber ?? p.displayName)}',
                       extra: p,
                     ),
                     onMenuTap: () => showContactMenu(context, ref, p),

@@ -188,7 +188,7 @@ class InviteFriends extends HookConsumerWidget {
           // ── Invitees summary ───────────────────────────────────────────────────────
           Center(
             child: Text(
-              'Invitees (\${invitedUsers.length})',
+              'Invitees (${invitedUsers.length})',
               style: TextStyle(
                 color: Color(0xFF18191B).withValues(alpha: 0.7),
                 fontSize: 13,

@@ -42,7 +42,7 @@ void showContactMenu(
           onTap: () {
             shadcn.closeDrawer(ctx);
             GoRouter.of(context).go(
-              '/contacts/\${Uri.encodeComponent(profile.matrixUserId ?? profile.phoneNumber ?? profile.displayName)}',
+              '/contacts/${Uri.encodeComponent(profile.matrixUserId ?? profile.phoneNumber ?? profile.displayName)}',
               extra: profile,
             );
           },
@@ -184,7 +184,7 @@ void confirmUnfriend(
     context: context,
     builder: (context) => shadcn.ShadcnUI(
       child: shadcn.AlertDialog(
-        title: Text('Remove \${profile.displayName}?'),
+        title: Text('Remove ${profile.displayName}?'),
         content: const Text('This will end your friendship.'),
         actions: [
           TextButton(
@@ -225,7 +225,7 @@ void confirmDeleteGroup(
     context: context,
     builder: (context) => shadcn.ShadcnUI(
       child: shadcn.AlertDialog(
-        title: Text('Delete "\${group.name}"?'),
+        title: Text('Delete "${group.name}"?'),
         content: const Text(
           'This will remove the group. Your friendships are not affected.',
         ),
