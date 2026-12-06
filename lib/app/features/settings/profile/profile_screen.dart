@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/settings/profile/edit_profile_photo_sheet.dart';
+import 'package:murmr_mobile_app/app/features/settings/profile/profile_settings_widgets.dart';
 import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
 import 'package:murmr_mobile_app/shared/providers/auth_provider.dart';
 import 'package:murmr_mobile_app/shared/ui/cached_avatar.dart';
@@ -59,34 +59,27 @@ class ProfileSettingsScreen extends HookConsumerWidget {
               SizedBox(height: 32),
 
               /// Display Name
-              _inputPopup(
+              ProfileFieldTile(
                 label: 'Display name',
                 data: displayname,
-                context: context,
-                ref: ref,
-                sheet: _buildDisplayNameSheet(context, ref, displayname),
+                sheet: DisplayNameSheet(initialValue: displayname),
                 //data: user.displayname ?? 'No Display Name'
               ),
               SizedBox(height: 32),
 
               /// Username Display
-              _inputPopup(
+              ProfileFieldTile(
                 label: 'Username',
                 data: userId,
-                context: context,
-                ref: ref,
-                sheet: null,
                 //data: user.displayname ?? 'No Display Name'
               ),
               SizedBox(height: 32),
 
               /// Display Name
-              _inputPopup(
+              ProfileFieldTile(
                 label: 'Phone number',
                 data: displayname,
-                context: context,
-                ref: ref,
-                sheet: _buildDisplayNameSheet(context, ref, displayname),
+                sheet: DisplayNameSheet(initialValue: displayname),
                 //data: user.displayname ?? 'No Display Name'
               ),
               SizedBox(height: 32),
@@ -94,136 +87,6 @@ class ProfileSettingsScreen extends HookConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _inputPopup({
-    required String label,
-    required String data,
-    required BuildContext context,
-    required WidgetRef ref,
-    required Widget? sheet,
-  }) {
-    return shadcn.ShadcnUI(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SizedBox(width: 16),
-              Text(label, style: TextStyle(color: Colors.grey)).bold.small,
-            ],
-          ),
-          SizedBox(height: 8),
-
-          // card button
-          shadcn.Button(
-            style: shadcn.ButtonVariance.card,
-            onPressed: () {
-              // open dialogue sheeet
-              if (sheet == null) return;
-              shadcn.openSheet(
-                context: context,
-                builder: (context) => sheet,
-                position: shadcn.OverlayPosition.bottom,
-              );
-            },
-            child: Row(
-              children: [
-                Expanded(child: Text(data, overflow: TextOverflow.ellipsis)),
-
-                // Right Arrow
-                shadcn.Icon(Icons.chevron_right, size: 20),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Sheet at the bottom of the settings screen to change display name
-  Widget _buildDisplayNameSheet(
-    BuildContext context,
-    WidgetRef ref,
-    String initialValue,
-  ) {
-    final controller = TextEditingController(text: initialValue);
-
-    /// Avoid a display name that will break screen
-    const int maxDisplayNameLength = 15;
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      behavior: HitTestBehavior.translucent,
-      child: SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsetsGeometry.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // --- Top bar ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                shadcn.Button.text(
-                  onPressed: () => shadcn.closeSheet(context),
-                  child: Text('Cancel'),
-                ),
-                Spacer(),
-                Text('Name').h4,
-                Spacer(),
-                shadcn.Button.text(
-                  onPressed: () async {
-                    // logic for updating state based on controller value
-                    final value = controller.text.trim();
-                    if (value.isEmpty || value.length > maxDisplayNameLength) {
-                      return;
-                    }
-
-                    // Update state via riverpod notifier
-                    await ref.read(userDisplayNameProvider.notifier).set(value);
-
-                    if (!context.mounted) return;
-                    await shadcn.closeSheet(context);
-                  },
-
-                  /// TODO: change faded out or not based on if values diff
-                  child: Text('Save'),
-                ),
-              ],
-            ),
-
-            SizedBox(height: 32),
-
-            // --- Input ---
-            shadcn.TextField(
-              controller: controller,
-              placeholder: Text('Enter your display name'),
-              textInputAction: TextInputAction.done,
-              textCapitalization: TextCapitalization.words,
-              autocorrect: false,
-              inputFormatters: [
-                LengthLimitingTextInputFormatter(maxDisplayNameLength),
-              ],
-            ),
-
-            SizedBox(height: 32),
-
-            // --- Background text
-            Padding(
-              padding: EdgeInsetsGeometry.all(16),
-              child: Text(
-                'This is the name other users will see',
-                style: TextStyle(fontSize: 16),
-              ).muted,
-            ),
-          ],
-        ),
-      ),
-    ),
     );
   }
 }
