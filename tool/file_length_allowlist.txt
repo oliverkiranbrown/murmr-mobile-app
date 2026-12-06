@@ -7,4 +7,3 @@
 #   Adding an entry requires a comment on the PR explaining why, and Oli's approval.
 #
 # Format: <path> <max-lines>
-lib/app/router/router_provider.dart 292
