@@ -11,7 +11,7 @@ lib/app/matrix/matrix_providers.dart 465
 lib/app/features/contacts/profile_page.dart 420
 lib/app/features/home/event_view_body.dart 414
 lib/app/features/home/event_edit_bodies.dart 382
-lib/app/features/home/event_form/invite_friends.dart 376
+lib/app/features/home/event_form/invite_friends.dart 279
 lib/app/features/home/event_card.dart 367
 lib/app/features/home/event_form/confirm_event.dart 360
 lib/shared/providers/event_actions_provider.dart 345

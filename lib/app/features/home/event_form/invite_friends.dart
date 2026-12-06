@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/group_invite_tile.dart';
 import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
-import 'package:murmr_mobile_app/shared/models/friend_group.dart';
 import 'package:murmr_mobile_app/shared/providers/contact_providers.dart';
 import 'package:murmr_mobile_app/shared/providers/event_actions_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_draft_provider.dart';
@@ -9,16 +9,15 @@ import 'package:murmr_mobile_app/shared/providers/event_drawer_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/group_provider.dart';
 import 'package:murmr_mobile_app/shared/ui/cached_avatar.dart';
 import 'package:murmr_mobile_app/shared/ui/friend_picker_list.dart';
-import 'package:murmr_mobile_app/shared/ui/frosted_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Step of the event creation/edit flow that lets the user invite friends.
 ///
 /// Layout:
-///   1. **Groups** section — tapping a group row calls
-///      [EventDraftNotifier.toggleInviteGroup], which adds all its members if
-///      none are invited, or removes them all if any are. The icon reflects
-///      the current state (checked / unchecked).
+///   1. **Groups** section — tapping a row expands it to list its members
+///      ([GroupInviteTile]); its trailing icon calls
+///      [EventDraftNotifier.toggleInviteGroup] to add all members if none are
+///      invited, or remove them all if any are.
 ///   2. **Friends** section — individual contacts via [FriendPickerList].
 ///   3. **Invitees** summary and a confirm button.
 ///
@@ -122,10 +121,10 @@ class InviteFriends extends HookConsumerWidget {
                 child: Column(
                   children: [
                     ...groups.map(
-                      (group) => _GroupInviteTile(
+                      (group) => GroupInviteTile(
                         group: group,
                         invitedIds: invitedIds,
-                        onTap: () => notifier.toggleInviteGroup(group),
+                        onToggle: () => notifier.toggleInviteGroup(group),
                       ),
                     ),
                   ],
@@ -274,102 +273,6 @@ class InviteFriends extends HookConsumerWidget {
           ),
           const SizedBox(height: 8),
         ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Group invite tile
-// ---------------------------------------------------------------------------
-
-/// A single group row in the [InviteFriends] groups section.
-///
-/// Shows the group avatar (fetched via [roomAvatarProvider]), name, and member
-/// count inside a frosted-glass card. The trailing icon reflects whether any
-/// of the group's members are currently in the invite list:
-///   - **Some/all invited** → green [Icons.check_circle] (tapping removes them)
-///   - **None invited** → [Icons.group_add_outlined] (tapping adds them)
-class _GroupInviteTile extends ConsumerWidget {
-  final FriendGroup group;
-  final Set<String> invitedIds;
-  final VoidCallback onTap;
-
-  const _GroupInviteTile({
-    required this.group,
-    required this.invitedIds,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final memberCount = group.members.length;
-    final subtitle = memberCount == 1 ? '1 member' : '$memberCount members';
-    final asyncAvatar = ref.watch(roomAvatarProvider(group.roomId));
-
-    // A group is considered "selected" only when every member is invited,
-    // not merely when some members happen to overlap with the invite list.
-    final allInvited =
-        group.members.isNotEmpty &&
-        group.members.every((m) {
-          final key = m.matrixUserId ?? m.phoneNumber;
-          return key != null && invitedIds.contains(key);
-        });
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: FrostedCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            CachedAvatar(
-              photo: asyncAvatar,
-              initials: group.name.isNotEmpty
-                  ? group.name[0].toUpperCase()
-                  : '?',
-              size: 40,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    group.name,
-                    style: const TextStyle(
-                      color: Color(0xFF18191B),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: Color(0xFF18191B).withValues(alpha: 0.55),
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            GestureDetector(
-              onTap: onTap,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: allInvited
-                    ? const Icon(
-                        Icons.check_circle,
-                        key: ValueKey('checked'),
-                        color: Colors.green,
-                      )
-                    : Icon(
-                        Icons.group_add_outlined,
-                        key: const ValueKey('unchecked'),
-                        color: Color(0xFF18191B).withValues(alpha: 0.7),
-                      ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
