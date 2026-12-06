@@ -11,7 +11,6 @@ lib/app/router/router_provider.dart 292
 lib/app/features/home/pickers/wheel_time_picker.dart 290
 lib/app/features/home/home_screen.dart 289
 lib/app/matrix/matrix_service.dart 274
-lib/app/features/home/event_form/input_details.dart 268
 lib/app/matrix/matrix_user_providers.dart 258
 lib/shared/ui/home_area_picker.dart 239
 lib/app/features/settings/profile/profile_screen.dart 229
