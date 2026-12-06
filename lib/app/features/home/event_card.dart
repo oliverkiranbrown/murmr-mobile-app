@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
-import 'package:murmr_mobile_app/shared/datetime_formatter.dart';
+import 'package:murmr_mobile_app/app/features/home/event_card_helpers.dart';
+import 'package:murmr_mobile_app/app/features/home/event_card_widgets.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_event.dart';
 import 'package:murmr_mobile_app/shared/ui/rsvp_pill_strip.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -44,9 +43,9 @@ class MurmrEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final showAcceptDecline = !canEdit && !hasAccepted;
-    final multiDayLabel = selectedDate != null
-        ? _multiDayLabel(event, selectedDate!)
-        : null;
+    final dayLabel = selectedDate == null
+        ? null
+        : multiDayLabel(event, selectedDate!);
 
     return Container(
       decoration: BoxDecoration(
@@ -100,26 +99,9 @@ class MurmrEventCard extends StatelessWidget {
                   ],
 
                   // Multi-day progress badge
-                  if (multiDayLabel != null) ...[
+                  if (dayLabel != null) ...[
                     const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7B53B),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        multiDayLabel,
-                        style: const TextStyle(
-                          color: Color(0xFF18191B),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                    EventCardMultiDayBadge(label: dayLabel),
                   ],
 
                   const SizedBox(height: 14),
@@ -137,7 +119,7 @@ class MurmrEventCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          _compactEventTime(event),
+                          compactEventTime(event),
                           style: const TextStyle(
                             color: Color(0xFF18191B),
                             fontSize: 13,
@@ -176,7 +158,7 @@ class MurmrEventCard extends StatelessWidget {
                   // Link row
                   if (event.linkUrl.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    _LinkRow(
+                    EventCardLinkRow(
                       url: event.linkUrl,
                       label: event.linkLabel.isNotEmpty
                           ? event.linkLabel
@@ -197,170 +179,10 @@ class MurmrEventCard extends StatelessWidget {
             ),
 
             // Accept / Decline footer — only for pending invitees
-            if (showAcceptDecline) ...[
-              const Divider(height: 1, color: Color(0xFFFBDA9D)),
-              Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: onDecline,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 14),
-                        child: Center(
-                          child: Text(
-                            'Decline',
-                            style: TextStyle(
-                              color: Color(0xFFB04040),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const VerticalDivider(width: 1, color: Color(0xFFFBDA9D)),
-                  Expanded(
-                    child: InkWell(
-                      onTap: onAccept,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 14),
-                        child: Center(
-                          child: Text(
-                            'Accept',
-                            style: TextStyle(
-                              color: Color(0xFFE48A1B),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            if (showAcceptDecline)
+              EventCardAcceptDecline(onAccept: onAccept, onDecline: onDecline),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/// Returns "Day X of N" if [event] is multi-day and [selectedDate] falls
-/// within its range, otherwise `null`.
-///
-/// [event] — the event to inspect.
-/// [selectedDate] — the currently-selected date in the home feed.
-///
-/// Returns `null` when [event.endDate] is null, equals [event.startDate], or
-/// when [selectedDate] is outside the event's date range.
-String? _multiDayLabel(MurmrEvent event, DateTime selectedDate) {
-  final start = event.startDate;
-  final end = event.endDate;
-  if (start == null || end == null) return null;
-  final startDay = DateTime(start.year, start.month, start.day);
-  final endDay = DateTime(end.year, end.month, end.day);
-  if (!endDay.isAfter(startDay)) return null;
-  final sel = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
-  final x = sel.difference(startDay).inDays + 1;
-  final n = endDay.difference(startDay).inDays + 1;
-  // Hide badge when selected date falls outside the event's range.
-  if (x < 1 || x > n) return null;
-  return 'Day $x of $n';
-}
-
-/// Formats event start date and time into a compact single-line string.
-///
-/// Examples: "Fri 20 Jun · 7PM → 10PM", "Fri 20 Jun", "7PM → 10PM", "TBD".
-///
-/// [event] — the event whose time to format.
-///
-/// Returns a string combining the short date and time range, omitting
-/// whichever parts are absent.
-String _compactEventTime(MurmrEvent event) {
-  const shortWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const shortMonths = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  final date = event.startDate;
-  final timeStr = DateFormatter.formatTimeRange(
-    event.startTime,
-    event.endTime,
-    event.hasEndTime,
-  );
-
-  if (date == null) return timeStr;
-
-  final weekday = shortWeekdays[date.weekday - 1];
-  final month = shortMonths[date.month - 1];
-  final dateStr = '$weekday ${date.day} $month';
-
-  if (event.startTime == null) return dateStr;
-  return '$dateStr · $timeStr';
-}
-
-// ---------------------------------------------------------------------------
-// Private widgets
-// ---------------------------------------------------------------------------
-
-/// A tappable link row showing a link icon, display label, and external link icon.
-///
-/// [url] — the URL to open when tapped.
-/// [label] — the display text; falls back to [url] when no label is set.
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.url, required this.label});
-
-  final String url;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () async {
-        try {
-          await FlutterWebAuth2.authenticate(
-            url: url,
-            callbackUrlScheme: 'murmr',
-          );
-        } on PlatformException catch (e) {
-          if (e.code == 'CANCELED') return;
-          rethrow;
-        }
-      },
-      child: Row(
-        children: [
-          const Icon(Icons.link, size: 16, color: Color(0xFF797D86)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFFE48A1B),
-                fontSize: 13,
-                decoration: TextDecoration.underline,
-                decorationColor: Color(0xFFE48A1B),
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const Icon(Icons.open_in_new, size: 13, color: Color(0xFF797D86)),
-        ],
       ),
     );
   }
