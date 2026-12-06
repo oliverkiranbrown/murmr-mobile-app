@@ -37,5 +37,3 @@ lib/shared/providers/group_provider.dart 220
 lib/app/features/home/event_view_body.dart 219
 lib/app/features/settings/settings_screen.dart 217
 lib/app/features/contacts/group_drawer.dart 208
-lib/app/features/home/pickers/compact_time_picker.dart 205
-lib/shared/providers/nominatim_provider.dart 202
