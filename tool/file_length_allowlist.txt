@@ -1,9 +1,10 @@
 # Files exempt from the 200-line ceiling, pinned at their current length.
 #
-# The end state (tracked in #82) is an EMPTY list: nothing here is meant to
-# stay. Work a file down and delete its line in the same commit.
+# EMPTY, on purpose. The migration tracked in #82 is finished: every hand-written
+# file under lib/ is at or below the ceiling. This file is now only the escape
+# hatch for a single documented exception.
 #
-#   Reduce, never increase. Delete a line once its file drops under 200.
-#   Adding an entry requires a comment on the PR explaining why, and Oli's approval.
+#   Adding an entry requires a comment on the PR explaining why, and Oli's
+#   approval. Pins are reduced, never raised.
 #
 # Format: <path> <max-lines>
