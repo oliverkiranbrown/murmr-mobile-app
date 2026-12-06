@@ -7,7 +7,6 @@
 #   Adding an entry requires a comment on the PR explaining why, and Oli's approval.
 #
 # Format: <path> <max-lines>
-lib/shared/models/murmr_event.dart 250
 lib/app/router/router_provider.dart 292
 lib/app/features/home/pickers/wheel_time_picker.dart 290
 lib/app/features/home/home_screen.dart 289
@@ -15,13 +14,11 @@ lib/app/features/home/event_form/invitee_card.dart 288
 lib/app/features/home/event_form/invite_friends.dart 279
 lib/app/matrix/matrix_service.dart 274
 lib/app/features/home/event_form/input_details.dart 268
-lib/shared/models/murmr_profile.dart 265
 lib/app/matrix/matrix_user_providers.dart 258
 lib/app/features/contacts/contacts_menus.dart 248
 lib/shared/providers/friendship_provider.dart 247
 lib/app/features/home/pickers/compact_date_picker.dart 243
 lib/shared/ui/home_area_picker.dart 239
-lib/shared/models/murmr_event_room.dart 230
 lib/app/features/settings/profile/profile_screen.dart 229
 lib/shared/ui/static_map_tile.dart 229
 lib/shared/ui/share_app_sheet.dart 223

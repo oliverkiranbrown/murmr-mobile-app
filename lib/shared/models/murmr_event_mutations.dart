@@ -1,5 +1,9 @@
 part of 'murmr_event.dart';
 
+/// Sentinel value used by [MurmrEvent.copyWith] to distinguish "keep current
+/// value (even if null)" from "set to a new value".
+const _sentinel = Object();
+
 /// Derived values and copy-with helpers for [MurmrEvent].
 ///
 /// A part file cannot extend a class body, so this lives as an extension of

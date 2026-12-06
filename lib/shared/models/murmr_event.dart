@@ -7,17 +7,8 @@ import 'package:shadcn_flutter/shadcn_flutter_experimental.dart';
 part 'murmr_event_json.dart';
 part 'murmr_event_room.dart';
 part 'murmr_event_mutations.dart';
-
-/// Sentinel value used by [MurmrEvent.copyWith] to distinguish "keep current
-/// value (even if null)" from "set to a new value".
-const _sentinel = Object();
-
-/// Matrix user ID of the hookshot bot that services external RSVP lookups.
-///
-/// The bot is invited to every event room at creation time and auto-joins via
-/// the appservice registration. It must remain in the room to write state
-/// events, but should never appear in any UI participant list.
-const externalInviteBotId = '@hookshot:murmr.coop';
+part 'murmr_event_organisers.dart';
+part 'murmr_event_equality.dart';
 
 /// Represents a murmr event, mapping to a Matrix room of type
 /// `coop.murmr.event`.
@@ -170,57 +161,10 @@ class MurmrEvent {
       _eventFromJson(json);
 
   @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! MurmrEvent) return false;
-    if (title != other.title) return false;
-    if (description != other.description) return false;
-    if (location != other.location) return false;
-    if (startDate != other.startDate) return false;
-    if (startTime != other.startTime) return false;
-    if (endDate != other.endDate) return false;
-    if (endTime != other.endTime) return false;
-    if (hasEndTime != other.hasEndTime) return false;
-    if (linkUrl != other.linkUrl) return false;
-    if (linkLabel != other.linkLabel) return false;
-    if (rsvpVisibility != other.rsvpVisibility) return false;
-    if (invitedUsers.length != other.invitedUsers.length) return false;
-    for (int i = 0; i < invitedUsers.length; i++) {
-      if (invitedUsers[i] != other.invitedUsers[i]) return false;
-    }
-    if (acceptedUsers.length != other.acceptedUsers.length) return false;
-    for (int i = 0; i < acceptedUsers.length; i++) {
-      if (acceptedUsers[i] != other.acceptedUsers[i]) return false;
-    }
-    if (declinedUsers.length != other.declinedUsers.length) return false;
-    for (int i = 0; i < declinedUsers.length; i++) {
-      if (declinedUsers[i] != other.declinedUsers[i]) return false;
-    }
-    if (organisers.length != other.organisers.length) return false;
-    for (int i = 0; i < organisers.length; i++) {
-      if (organisers[i] != other.organisers[i]) return false;
-    }
-    return true;
-  }
+  bool operator ==(Object other) => _eventEquals(this, other);
 
   @override
-  int get hashCode => Object.hash(
-    title,
-    description,
-    location,
-    startDate,
-    startTime,
-    endDate,
-    endTime,
-    hasEndTime,
-    linkUrl,
-    linkLabel,
-    rsvpVisibility,
-    Object.hashAll(invitedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
-    Object.hashAll(acceptedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
-    Object.hashAll(declinedUsers.map((p) => p.matrixUserId ?? p.phoneNumber)),
-    Object.hashAll(organisers),
-  );
+  int get hashCode => _eventHashCode(this);
 
   /// Constructs a [MurmrEvent] from the state events of a Matrix [room] of
   /// type `coop.murmr.event`.
