@@ -1,14 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:murmr_mobile_app/shared/models/murmr_location.dart';
-
-/// Nominatim search endpoint used for all location lookups.
-const _kNominatimUrl = 'https://nominatim.openstreetmap.org/search';
-
-/// HTTP headers required by the Nominatim usage policy.
-const _kHeaders = {'User-Agent': 'murmr-app/1.0 (contact@murmr.coop)'};
+import 'package:murmr_mobile_app/shared/providers/nominatim_client.dart';
 
 /// Nominatim result `type` values that represent broad administrative areas.
 ///
@@ -29,40 +21,6 @@ const _kBroadAreaTypes = {
   'state_district',
   'administrative',
 };
-
-// ---------------------------------------------------------------------------
-// Shared fetch helper
-// ---------------------------------------------------------------------------
-
-/// Fetches Nominatim search results for [query], returning up to 5 matches
-/// within Great Britain.
-///
-/// [query] — the free-text search string forwarded to Nominatim.
-///
-/// Returns a list of raw Nominatim result maps. Throws an [Exception] if the
-/// HTTP request fails (non-200 status).
-Future<List<Map<String, Object?>>> _fetchNominatim(String query) async {
-  final uri = Uri.parse(_kNominatimUrl).replace(
-    queryParameters: {
-      'q': query,
-      'format': 'json',
-      'countrycodes': 'gb',
-      'limit': '5',
-      // Structured address breakdown used by MurmrLocation.fromNominatim to
-      // build a short display name rather than using the full display_name string.
-      'addressdetails': '1',
-    },
-  );
-
-  final response = await http.get(uri, headers: _kHeaders);
-
-  if (response.statusCode != 200) {
-    throw Exception('Nominatim request failed: ${response.statusCode}');
-  }
-
-  final decoded = json.decode(response.body) as List<dynamic>;
-  return decoded.cast<Map<String, Object?>>();
-}
 
 // ---------------------------------------------------------------------------
 // Event location search
@@ -118,7 +76,7 @@ class EventLocationSearchNotifier extends AsyncNotifier<List<MurmrLocation>> {
       if (_token != myToken) return;
 
       try {
-        final results = await _fetchNominatim(query);
+        final results = await fetchNominatim(query);
         if (_token != myToken) return;
 
         state = AsyncData(results.map(MurmrLocation.fromNominatim).toList());
@@ -183,7 +141,7 @@ class HomeAreaSearchNotifier extends AsyncNotifier<List<MurmrLocation>> {
       if (_token != myToken) return;
 
       try {
-        final results = await _fetchNominatim(query);
+        final results = await fetchNominatim(query);
         if (_token != myToken) return;
 
         // Keep only broad administrative area types.

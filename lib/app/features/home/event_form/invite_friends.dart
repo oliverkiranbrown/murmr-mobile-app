@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/event_form/group_invite_tile.dart';
-import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/invite_friends_header.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/selected_invitees_list.dart';
 import 'package:murmr_mobile_app/shared/providers/contact_providers.dart';
 import 'package:murmr_mobile_app/shared/providers/event_actions_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_draft_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_drawer_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/group_provider.dart';
-import 'package:murmr_mobile_app/shared/ui/cached_avatar.dart';
 import 'package:murmr_mobile_app/shared/ui/friend_picker_list.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
@@ -59,46 +59,7 @@ class InviteFriends extends HookConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Header ────────────────────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Back',
-                  icon: const Icon(
-                    Icons.chevron_left,
-                    color: Color(0xFF18191B),
-                  ),
-                  onPressed: () => ref
-                      .read(eventCreationPageProvider.notifier)
-                      .goTo(EventDrawerPage.inputDetails),
-                ),
-                const Expanded(
-                  child: Center(
-                    child: Text(
-                      'Invite Friends',
-                      style: TextStyle(
-                        color: Color(0xFF18191B),
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Confirm selection',
-                  icon: const Icon(
-                    Icons.chevron_right,
-                    color: Color(0xFF18191B),
-                  ),
-                  onPressed: () => ref
-                      .read(eventCreationPageProvider.notifier)
-                      .goTo(EventDrawerPage.confirmation),
-                ),
-              ],
-            ),
-          ),
+          const InviteFriendsHeader(),
 
           // ── Groups section ────────────────────────────────────────────────────────
           if (groups.isNotEmpty) ...[
@@ -185,60 +146,10 @@ class InviteFriends extends HookConsumerWidget {
           Divider(color: Color(0xFF18191B).withValues(alpha: 0.2)),
           const SizedBox(height: 12),
 
-          // ── Invitees summary ───────────────────────────────────────────────────────
-          Center(
-            child: Text(
-              'Invitees (${invitedUsers.length})',
-              style: TextStyle(
-                color: Color(0xFF18191B).withValues(alpha: 0.7),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          SelectedInviteesList(
+            invitedUsers: invitedUsers,
+            onRemove: notifier.removeInvite,
           ),
-          const SizedBox(height: 8),
-
-          if (invitedUsers.isNotEmpty)
-            SizedBox(
-              height: 100,
-              child: shadcn.ShadcnUI(
-                child: ListView.builder(
-                  itemCount: invitedUsers.length,
-                  itemBuilder: (context, index) {
-                    final p = invitedUsers[index];
-                    final asyncPhoto = ref.watch(
-                      profileThumbnailProvider(p.userId),
-                    );
-                    return ListTile(
-                      dense: true,
-                      leading: CachedAvatar(
-                        photo: asyncPhoto,
-                        initials: p.displayName.isNotEmpty
-                            ? p.displayName[0].toUpperCase()
-                            : (p.userId ?? '?')[0].toUpperCase(),
-                        size: 36,
-                      ),
-                      trailing: Tooltip(
-                        message: 'Remove',
-                        child: Icon(
-                          Icons.cancel,
-                          color: Color(0xFF18191B).withValues(alpha: 0.5),
-                          size: 18,
-                        ),
-                      ),
-                      title: Text(
-                        p.displayName,
-                        style: const TextStyle(
-                          color: Color(0xFF18191B),
-                          fontSize: 13,
-                        ),
-                      ),
-                      onTap: () => notifier.removeInvite(p),
-                    );
-                  },
-                ),
-              ),
-            ),
 
           const SizedBox(height: 16),
 

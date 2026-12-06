@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/invitee_actions.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/invitee_avatar.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/invitee_matrix_badge.dart';
 import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
 import 'package:murmr_mobile_app/shared/event_share.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
-import 'package:murmr_mobile_app/shared/mxc_to_http.dart';
 import 'package:murmr_mobile_app/shared/ui/frosted_card.dart';
 import 'package:murmr_mobile_app/shared/ui/share_app_sheet.dart';
 import 'package:murmr_mobile_app/shared/ui/warning_popup.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:url_launcher/url_launcher.dart';
 
 /// A frosted card showing one invitee with action buttons adapted to their
@@ -126,162 +127,21 @@ class InviteeCard extends HookConsumerWidget {
 
           if (hasMatrix) ...[
             // ── Matrix invitee: greyed badge, long-press to uninvite ──
-            GestureDetector(
+            InviteeMatrixBadge(
+              isKicking: isKicking.value,
+              isUninvited: isUninvited.value,
               onLongPress: (isUninvited.value || isKicking.value)
                   ? null
                   : uninvite,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 16,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF18191B).withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFF18191B).withValues(alpha: 0.12),
-                  ),
-                ),
-                child: isKicking.value
-                    ? const Center(
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            isUninvited.value
-                                ? Icons.person_remove_outlined
-                                : Icons.check_circle_outline,
-                            size: 16,
-                            color: const Color(
-                              0xFF18191B,
-                            ).withValues(alpha: 0.4),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            isUninvited.value
-                                ? 'Uninvited'
-                                : 'Invited on Murmr',
-                            style: TextStyle(
-                              color: const Color(
-                                0xFF18191B,
-                              ).withValues(alpha: 0.4),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ] else ...[
-            // ── Non-Matrix invitee: Invite to Murmr ──────────────────────────────────
-            SizedBox(
-              width: double.infinity,
-              child: shadcn.Button(
-                style: const shadcn.ButtonStyle(
-                  variance: shadcn.ButtonVariance.primary,
-                ),
-                onPressed: _launchEventLink,
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.download_outlined, size: 16),
-                    SizedBox(width: 8),
-                    Text('Invite to Murmr'),
-                  ],
-                ),
-              ),
             ),
           ],
-          // ── Send invite: shown for all invitees ──────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: shadcn.Button(
-                style: const shadcn.ButtonStyle(
-                  variance: shadcn.ButtonVariance.outline,
-                ),
-                onPressed: () => _sendInvite(context),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.send_outlined, size: 16),
-                    SizedBox(width: 8),
-                    Text('Send Invite'),
-                  ],
-                ),
-              ),
-            ),
+          InviteeActions(
+            hasMatrix: hasMatrix,
+            isUninvited: isUninvited.value,
+            onLaunchEventLink: _launchEventLink,
+            onSendInvite: () => _sendInvite(context),
           ),
-          if (hasMatrix && !isUninvited.value)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Center(
-                child: Text(
-                  'Hold badge to uninvite',
-                  style: TextStyle(
-                    color: const Color(0xFF18191B).withValues(alpha: 0.5),
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-            ),
         ],
-      ),
-    );
-  }
-}
-/// A circular avatar showing the profile photo or a monogram fallback.
-///
-/// Converts the `mxc://` avatar URI to raw bytes via the Matrix client before
-/// rendering, since Flutter's image loaders only accept `http(s)://` URLs.
-class InviteeAvatar extends HookConsumerWidget {
-  /// Creates an [InviteeAvatar].
-  ///
-  /// [profile] — the profile whose avatar or initials are displayed.
-  const InviteeAvatar({super.key, required this.profile});
-
-  final MurmrProfile profile;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final avatarUrl = profile.avatarUrl;
-
-    final imageFuture = useMemoized(() async {
-      if (avatarUrl == null) return null;
-      final matrix = await ref.read(matrixServiceProvider.future);
-      final [serverName, mediaId] = mxcToHttp(avatarUrl.toString());
-      return matrix.client.getContent(serverName, mediaId);
-    }, [avatarUrl]);
-
-    final imageSnapshot = useFuture(imageFuture);
-
-    if (imageSnapshot.hasData && imageSnapshot.data != null) {
-      return CircleAvatar(
-        radius: 22,
-        backgroundImage: MemoryImage(imageSnapshot.data!.data),
-      );
-    }
-
-    return CircleAvatar(
-      radius: 22,
-      backgroundColor: const Color(0xFFE48A1B).withValues(alpha: 0.15),
-      child: Text(
-        profile.displayName.isNotEmpty
-            ? profile.displayName[0].toUpperCase()
-            : '?',
-        style: const TextStyle(
-          color: Color(0xFFE48A1B),
-          fontWeight: FontWeight.w600,
-          fontSize: 16,
-        ),
       ),
     );
   }

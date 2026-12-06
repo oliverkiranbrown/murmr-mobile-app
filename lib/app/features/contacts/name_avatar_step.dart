@@ -4,98 +4,11 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:matrix/matrix_api_lite/generated/fixed_model.dart';
+import 'package:murmr_mobile_app/app/features/contacts/group_avatar_picker.dart';
+import 'package:murmr_mobile_app/app/features/contacts/group_delete_dialog.dart';
 import 'package:murmr_mobile_app/app/matrix/matrix_providers.dart';
-import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
-import 'package:murmr_mobile_app/shared/ui/friend_picker_list.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-/// Internal widget for the member-selection step of [GroupDrawer].
-///
-/// Delegates the contact list to [FriendPickerList]. "Next" is disabled until
-/// at least one member is selected.
-class SelectMembersStep extends ConsumerWidget {
-  final AsyncValue<List<MurmrProfile>> asyncContacts;
-  final ValueNotifier<Set<String>> selectedIds;
-  final bool isEditing;
-  final VoidCallback onClose;
-  final VoidCallback onNext;
-
-  const SelectMembersStep({super.key, 
-    required this.asyncContacts,
-    required this.selectedIds,
-    required this.isEditing,
-    required this.onClose,
-    required this.onNext,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final canProceed = selectedIds.value.isNotEmpty;
-
-    return Column(
-      children: [
-        AppBar(
-          title: Center(
-            child: shadcn.Text(isEditing ? 'Edit Members' : 'Create Group').h4,
-          ),
-          leading: Tooltip(
-            message: 'Close',
-            child: shadcn.IconButton(
-              icon: const Icon(Icons.close),
-              variance: shadcn.ButtonStyle.ghost(),
-              onPressed: onClose,
-            ),
-          ),
-          actions: [
-            Tooltip(
-              message: 'Next',
-              child: shadcn.IconButton(
-                icon: const Icon(Icons.chevron_right),
-                variance: shadcn.ButtonStyle.ghost(),
-                onPressed: canProceed ? onNext : null,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: shadcn.ShadcnUI(
-            child: asyncContacts.when(
-              data: (contacts) => FriendPickerList(
-                contacts: contacts,
-                selectedIds: selectedIds.value,
-                onToggle: (p) {
-                  final key = p.selectionKey;
-                  final next = Set<String>.from(selectedIds.value);
-                  next.contains(key) ? next.remove(key) : next.add(key);
-                  selectedIds.value = next;
-                },
-              ),
-              error: (e, _) => Center(child: Text('Error: $e')),
-              loading: () => const Center(child: CircularProgressIndicator()),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        shadcn.ShadcnUI(
-          child: shadcn.Card(
-            padding: const EdgeInsets.all(24),
-            child: shadcn.Button(
-              enabled: canProceed,
-              style: const shadcn.ButtonStyle(
-                variance: shadcn.ButtonVariance.secondary,
-                size: shadcn.ButtonSize.normal,
-              ),
-              onPressed: canProceed ? onNext : null,
-              child: const Text('Next'),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
-  }
-}
 /// Internal widget for the name-and-avatar step of [GroupDrawer].
 ///
 /// When [existingRoomId] is non-null (edit mode), the avatar is pre-populated
@@ -124,7 +37,8 @@ class NameAvatarStep extends HookConsumerWidget {
 
   final VoidCallback onConfirm;
 
-  const NameAvatarStep({super.key, 
+  const NameAvatarStep({
+    super.key,
     required this.nameController,
     required this.descriptionController,
     required this.pickedAvatar,
@@ -190,7 +104,10 @@ class NameAvatarStep extends HookConsumerWidget {
                 child: shadcn.IconButton(
                   icon: const Icon(Icons.delete_outline),
                   variance: shadcn.ButtonStyle.ghost(),
-                  onPressed: () => _confirmDelete(context),
+                  onPressed: () => showDeleteGroupDialog(
+                    context,
+                    onDelete: () => onDelete?.call(),
+                  ),
                 ),
               ),
           ],
@@ -209,40 +126,12 @@ class NameAvatarStep extends HookConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Avatar picker — tapping opens the image gallery.
-                Center(
-                  child: GestureDetector(
-                    onTap: () async {
-                      final picker = ImagePicker();
-                      final image = await picker.pickImage(
-                        source: ImageSource.gallery,
-                      );
-                      if (image != null) pickedAvatar.value = image;
-                    },
-                    child: Stack(
-                      alignment: Alignment.bottomRight,
-                      children: [
-                        shadcn.Avatar(
-                          initials: nameController.text.trim().isNotEmpty
-                              ? nameController.text.trim()[0].toUpperCase()
-                              : '?',
-                          provider: avatarProvider,
-                          size: 80,
-                        ),
-                        Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.black54,
-                            shape: BoxShape.circle,
-                          ),
-                          padding: const EdgeInsets.all(4),
-                          child: const Icon(
-                            Icons.camera_alt,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                GroupAvatarPicker(
+                  initials: nameController.text.trim().isNotEmpty
+                      ? nameController.text.trim()[0].toUpperCase()
+                      : '?',
+                  avatarProvider: avatarProvider,
+                  onPicked: (image) => pickedAvatar.value = image,
                 ),
                 const SizedBox(height: 24),
 
@@ -287,32 +176,6 @@ class NameAvatarStep extends HookConsumerWidget {
         ),
         const SizedBox(height: 8),
       ],
-    );
-  }
-
-  /// Shows a confirmation dialog; calls [onDelete] if the user confirms.
-  void _confirmDelete(BuildContext context) {
-    shadcn.showDialog<void>(
-      context: context,
-      builder: (ctx) => shadcn.AlertDialog(
-        title: const Text('Delete group?'),
-        content: const Text(
-          'This will remove the group. Your friendships are not affected.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              onDelete?.call();
-            },
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
     );
   }
 }

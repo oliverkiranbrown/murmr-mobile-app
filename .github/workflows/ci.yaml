@@ -1,7 +1,7 @@
 name: CI
 
 # Quality gate for every change that targets `main`: analyze (fatal on warnings
-# and infos), the test suite, and the 400-line file-length ceiling. This is the
+# and infos), the test suite, and the 200-line file-length ceiling. This is the
 # analyze/test half of #55.
 on:
   pull_request:

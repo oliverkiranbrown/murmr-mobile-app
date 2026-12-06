@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Enforces the 400-line ceiling for hand-written Dart under lib/.
+# Enforces the 200-line ceiling for hand-written Dart under lib/.
 #
 # Files listed in tool/file_length_allowlist.txt are pinned to a maximum line
 # count (their length at the time the ceiling was introduced): they must never
@@ -14,12 +14,12 @@
 #
 # INTERIM GATE: scheduled for replacement. Once the toolchain reaches Dart
 # >= 3.12 (blocked by #82) this script, its self-test and the allowlist are
-# deleted in favour of the `kx_lints` `file_length` rule (max_lines: 400)
+# deleted in favour of a linter rule (max_lines: 200)
 # configured in analysis_options.yaml. Tracking issue: #89.
 # Do not extend this script; fix the migration instead.
 set -euo pipefail
 
-CEILING=400
+CEILING=200
 ALLOWLIST="tool/file_length_allowlist.txt"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

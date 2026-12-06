@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:murmr_mobile_app/app/features/contacts/group_drawer_steps.dart';
+import 'package:murmr_mobile_app/app/features/contacts/name_avatar_step.dart';
+import 'package:murmr_mobile_app/app/features/contacts/select_members_step.dart';
 import 'package:murmr_mobile_app/shared/models/friend_group.dart';
 import 'package:murmr_mobile_app/shared/models/murmr_profile.dart';
 import 'package:murmr_mobile_app/shared/providers/contact_providers.dart';
@@ -160,7 +160,6 @@ class GroupDrawer extends HookConsumerWidget {
   /// Only calls [GroupsNotifier] actions for fields that actually changed:
   /// rename if the name differs, update avatar if a new image was picked,
   /// invite newly selected members, kick deselected members.
-  /// Applies the minimal set of edits needed to update [group] to the new state.
   ///
   /// Matrix members are added/removed granularly via [GroupsNotifier.addMember]
   /// and [GroupsNotifier.removeMember]. Phone-only members are re-written as a
@@ -196,13 +195,3 @@ class GroupDrawer extends HookConsumerWidget {
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Step 1: select members
-// ---------------------------------------------------------------------------
-
-
-// ---------------------------------------------------------------------------
-// Step 2: name & avatar
-// ---------------------------------------------------------------------------
-

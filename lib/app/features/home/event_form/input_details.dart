@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/home/date_time_summary_row.dart';
-import 'package:murmr_mobile_app/app/features/home/event_form/event_drawer_header.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/event_toggle_row.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/input_details_action_bar.dart';
+import 'package:murmr_mobile_app/app/features/home/event_form/input_details_header.dart';
 import 'package:murmr_mobile_app/app/features/home/link_summary_row.dart';
 import 'package:murmr_mobile_app/app/features/home/location_summary_row.dart';
 import 'package:murmr_mobile_app/shared/models/event_draft_readiness.dart';
 import 'package:murmr_mobile_app/shared/providers/event_actions_provider.dart';
 import 'package:murmr_mobile_app/shared/providers/event_draft_provider.dart';
-import 'package:murmr_mobile_app/shared/providers/event_drawer_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 /// Step 1 of the event creation/edit flow: title, description, date/time,
@@ -55,30 +56,9 @@ class InputEventDetails extends HookConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // ── Header ─────────────────────────────────────────────────
-          EventDrawerHeader(
-            title: editRoomId != null ? 'Edit Event' : 'Create Event',
-            leading: IconButton(
-              icon: const Icon(Icons.close, color: Color(0xFF18191B)),
-              onPressed: () => shadcn.closeDrawer(context),
-            ),
-            trailing: editRoomId == null
-                ? IconButton(
-                    tooltip: 'Invite friends',
-                    icon: Icon(
-                      Icons.chevron_right,
-                      color: draftEvent.isReadyToInvite
-                          ? const Color(0xFF18191B)
-                          : const Color(0xFFBFC2C8),
-                    ),
-                    // Title + start date are required before the flow can move
-                    // on to inviting people (issue #75).
-                    onPressed: draftEvent.isReadyToInvite
-                        ? () => ref
-                              .read(eventCreationPageProvider.notifier)
-                              .goTo(EventDrawerPage.inviteUsers)
-                        : null,
-                  )
-                : null,
+          InputDetailsHeader(
+            editRoomId: editRoomId,
+            isReadyToInvite: draftEvent.isReadyToInvite,
           ),
 
           // ── Title ───────────────────────────────────────────────────
@@ -145,79 +125,34 @@ class InputEventDetails extends HookConsumerWidget {
           const SizedBox(height: 12),
 
           // ── RSVP visibility ──────────────────────────────────────────
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Show RSVP breakdown to attendees',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Attendees can see who accepted, declined, or is pending',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF797D86)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              shadcn.Switch(
-                value: draftEvent.rsvpVisibility,
-                onChanged: (value) => ref
-                    .read(eventDraftProvider.notifier)
-                    .setRsvpVisibility(value),
-              ),
-            ],
+          EventToggleRow(
+            title: 'Show RSVP breakdown to attendees',
+            description:
+                'Attendees can see who accepted, declined, or is pending',
+            value: draftEvent.rsvpVisibility,
+            onChanged: (value) => ref
+                .read(eventDraftProvider.notifier)
+                .setRsvpVisibility(value),
           ),
 
           // ── Public link ────────────────────────────────────────────────
           // Create-only: once the event exists, this is changed via the
-          // standalone immediate-effect toggle on the event's own screen
-          // instead (see _PublicLinkToggle in event_screen.dart), not here.
+          // standalone immediate-effect [PublicLinkToggle] on the event's own
+          // screen instead, not here.
           if (editRoomId == null) ...[
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'Public link',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Anyone with the link can see the title, time, '
-                        'location, and RSVP count — not the guest list',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF797D86),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                shadcn.Switch(
-                  value: publicLinkEnabled.value,
-                  onChanged: (value) {
-                    publicLinkEnabled.value = value;
-                    ref
-                        .read(eventDraftProvider.notifier)
-                        .setPublicLinkEnabled(value);
-                  },
-                ),
-              ],
+            EventToggleRow(
+              title: 'Public link',
+              description:
+                  'Anyone with the link can see the title, time, '
+                  'location, and RSVP count — not the guest list',
+              value: publicLinkEnabled.value,
+              onChanged: (value) {
+                publicLinkEnabled.value = value;
+                ref
+                    .read(eventDraftProvider.notifier)
+                    .setPublicLinkEnabled(value);
+              },
             ),
           ],
 
@@ -225,41 +160,7 @@ class InputEventDetails extends HookConsumerWidget {
           Spacer(),
 
           // ── Action button ───────────────────────────────────────────
-          // Editing saves immediately; creating needs title + start date (#75).
-          SafeArea(
-            top: false,
-            child: SizedBox(
-              width: double.infinity,
-              child: shadcn.Button(
-                enabled: editRoomId != null || draftEvent.isReadyToInvite,
-                style: const shadcn.ButtonStyle(
-                  variance: shadcn.ButtonVariance.primary,
-                  size: shadcn.ButtonSize.large,
-                ),
-                onPressed: editRoomId != null
-                    ? () {
-                        ref
-                            .read(murmrEventActionsProvider)
-                            .updateEvent(editRoomId!, draftEvent);
-                        shadcn.closeDrawer(context);
-                      }
-                    : () => ref
-                          .read(eventCreationPageProvider.notifier)
-                          .goTo(EventDrawerPage.inviteUsers),
-                child: Center(
-                  child: Text(editRoomId != null ? 'Update Event' : 'Invite'),
-                ).h4,
-              ),
-            ),
-          ),
-          if (editRoomId == null && !draftEvent.isReadyToInvite)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: Text(
-                'Add a title and start date to invite people',
-                style: TextStyle(color: Color(0xFF797D86), fontSize: 12),
-              ),
-            ),
+          InputDetailsActionBar(editRoomId: editRoomId, event: draftEvent),
         ],
       ),
     ),

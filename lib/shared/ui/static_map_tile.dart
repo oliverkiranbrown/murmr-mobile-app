@@ -1,46 +1,5 @@
-import 'dart:math';
-
 import 'package:flutter/widgets.dart';
-
-// ---------------------------------------------------------------------------
-// Tile math helpers
-// ---------------------------------------------------------------------------
-
-/// Converts a longitude in decimal degrees to the integer tile X index at
-/// [zoom] level.
-///
-/// [lon] — longitude in decimal degrees (-180..180).
-/// [zoom] — OSM zoom level.
-int _lon2tileX(double lon, int zoom) =>
-    ((lon + 180) / 360 * (1 << zoom)).floor();
-
-/// Converts a latitude in decimal degrees to the integer tile Y index at
-/// [zoom] level using the Web Mercator projection.
-///
-/// [lat] — latitude in decimal degrees (-85.05..85.05).
-/// [zoom] — OSM zoom level.
-int _lat2tileY(double lat, int zoom) {
-  final latRad = lat * pi / 180;
-  return ((1 - log(tan(latRad) + 1 / cos(latRad)) / pi) / 2 * (1 << zoom))
-      .floor();
-}
-
-/// Returns the fractional tile X position (including sub-tile offset) for
-/// [lon] at [zoom], used to compute the pixel-precise pin position.
-///
-/// [lon] — longitude in decimal degrees.
-/// [zoom] — OSM zoom level.
-double _tileXFrac(double lon, int zoom) => (lon + 180) / 360 * (1 << zoom);
-
-/// Returns the fractional tile Y position (including sub-tile offset) for
-/// [lat] at [zoom], used to compute the pixel-precise pin position.
-///
-/// [lat] — latitude in decimal degrees.
-/// [zoom] — OSM zoom level.
-double _tileYFrac(double lat, int zoom) {
-  final latRad = lat * pi / 180;
-  return (1 - log(tan(latRad) + 1 / cos(latRad)) / pi) / 2 * (1 << zoom);
-}
+import 'package:murmr_mobile_app/shared/ui/tile_projection.dart';
 
 // ---------------------------------------------------------------------------
 // Widget
@@ -109,11 +68,11 @@ class StaticMapTile extends StatelessWidget {
     // Brand accent — used for the location pin dot.
     const pinColour = Color(0xFFE48A1B); // sandy-clay-500
 
-    final tx = _lon2tileX(lng, zoom);
-    final ty = _lat2tileY(lat, zoom);
+    final tx = lonToTileX(lng, zoom);
+    final ty = latToTileY(lat, zoom);
 
-    final fracX = _tileXFrac(lng, zoom);
-    final fracY = _tileYFrac(lat, zoom);
+    final fracX = tileXFraction(lng, zoom);
+    final fracY = tileYFraction(lat, zoom);
 
     // Pixel position of the pin within the 768×768 grid.
     final pinX = (fracX - (tx - 1)) * tileSize;

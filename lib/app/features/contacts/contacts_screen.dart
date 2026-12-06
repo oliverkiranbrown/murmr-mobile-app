@@ -2,12 +2,14 @@
 // contacts, with pull-to-refresh.
 //
 // The app bar, the empty/error states and every menu or dialog live in their
-// own files (contacts_app_bar.dart, contacts_states.dart, contacts_menus.dart)
+// own files (contacts_app_bar.dart, contacts_states.dart, contacts_menus.dart,
+// contacts_confirm_dialogs.dart)
 // so this file only has to describe how the list is composed.
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:murmr_mobile_app/app/features/contacts/contacts_app_bar.dart';
+import 'package:murmr_mobile_app/app/features/contacts/contacts_confirm_dialogs.dart';
 import 'package:murmr_mobile_app/app/features/contacts/contacts_menus.dart';
 import 'package:murmr_mobile_app/app/features/contacts/contacts_states.dart';
 import 'package:murmr_mobile_app/app/features/contacts/contacts_tiles.dart';
